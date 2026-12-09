@@ -1,11 +1,15 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LCA Workflow</title>
+<meta name="claude:search" content="Interaktives Ablaufdiagramm eines LCA-Workflows (Ökobilanz) in sechs Phasen, von KBOB- und EPD-Werten über Revit, IFC und die Validierung in Excel bis zum Variantenvergleich in einem Power-BI-Dashboard. Ein Klick auf einen Schritt öffnet Details und hebt seine Verbindungen hervor, Filter nach Phase und nach manuell oder automatisch. Karopapier-Fläche mit farbigen Phasenspalten, ähnlich einem Flussdiagramm oder Swimlane-Diagramm.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: Karopapier-Fläche mit fünf Phasenspalten (Vorgaben bis Ausgabe), Detailfeld rechts bzw. darunter */
+/* Layout: Karopapier-Fläche mit Phasenspalten, Detailfeld rechts bzw. darunter */
 :root {
   --bg: #eef1f4;
   --paper: #f9fafb;
@@ -16,16 +20,14 @@
   --grid: #e3e8ec;
   --edge: #7d8996;
   --accent: #1f4e8c;
-  --p-vor: #2e7d4f;
-  --p-mod: #5d6873;
-  --p-val: #2a5db0;
-  --p-aus: #8a4f9e;
-  --p-dat: #a0612a;
+  --p1: #2e7d4f;
+  --p2: #5d6873;
+  --p3: #2a5db0;
+  --p4: #8a4f9e;
+  --p5: #a0612a;
+  --p6: #0e7c86;
   --auto: #f2c200;
   --on-auto: #2a2100;
-  --p-out: #0e7c86;
-  --star: #c4382c;
-  --on-star: #ffffff;
   --warn: #a96a00;
   --on-warn: #ffffff;
   --warn-bg: #fbefd5;
@@ -36,16 +38,16 @@
   :root:not([data-theme="light"]) {
     --bg: #12171c; --paper: #171d23; --panel: #1d252d; --ink: #e7ecf0; --muted: #9aa6b2;
     --line: #33404b; --grid: #222b33; --edge: #7f8c99; --accent: #7fb0ff;
-    --p-vor: #5fbf86; --p-mod: #a2adb8; --p-val: #78a6f0; --p-aus: #c996dc; --p-dat: #e0a070; --p-out: #4fc3cc;
-    --star: #ff7b6b; --on-star: #2a0805; --warn: #f0b44c; --on-warn: #1a1200; --warn-bg: #3a2d14;
+    --p1: #5fbf86; --p2: #a2adb8; --p3: #78a6f0; --p4: #c996dc; --p5: #e0a070; --p6: #4fc3cc;
+    --warn: #f0b44c; --on-warn: #1a1200; --warn-bg: #3a2d14;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #12171c; --paper: #171d23; --panel: #1d252d; --ink: #e7ecf0; --muted: #9aa6b2;
   --line: #33404b; --grid: #222b33; --edge: #7f8c99; --accent: #7fb0ff;
-  --p-vor: #5fbf86; --p-mod: #a2adb8; --p-val: #78a6f0; --p-aus: #c996dc; --p-dat: #e0a070; --p-out: #4fc3cc;
-  --star: #ff7b6b; --on-star: #2a0805; --warn: #f0b44c; --on-warn: #1a1200; --warn-bg: #3a2d14;
+  --p1: #5fbf86; --p2: #a2adb8; --p3: #78a6f0; --p4: #c996dc; --p5: #e0a070; --p6: #4fc3cc;
+  --warn: #f0b44c; --on-warn: #1a1200; --warn-bg: #3a2d14;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -131,9 +133,9 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 .node .ttl { font-weight: 600; font-size: 15px; line-height: 1.2; }
 .node .sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .node .top { display: flex; align-items: center; justify-content: space-between; height: 18px; }
+.modes { display: flex; align-items: center; gap: 4px; }
 .mode { position: relative; flex: none; width: 18px; height: 18px; border-radius: 4px; display: grid; place-items: center; }
 .mode svg { width: 14px; height: 14px; display: block; }
-.modes { display: flex; align-items: center; gap: 8px; }
 .mode.man { color: var(--ink); border: 1.5px solid var(--muted); }
 .mode.auto { color: var(--on-auto); background: var(--auto); }
 .mode.auto::after { content: ""; position: absolute; inset: -3px; border-radius: 7px; border: 1.5px solid var(--auto); opacity: 0; animation: pulse 2.4s ease-out infinite; }
@@ -141,8 +143,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 @keyframes flow { to { stroke-dashoffset: -13; } }
 .edge.auto { stroke-dasharray: 7 6; animation: flow 1.2s linear infinite; }
 .node .badges { position: absolute; top: -9px; right: 8px; display: flex; gap: 4px; }
-.badge { width: 19px; height: 19px; border-radius: 50%; font: 600 11px/19px var(--font-mono); text-align: center; background: var(--star); color: var(--on-star); }
-.badge.q { background: var(--warn); color: var(--on-warn); }
+.badge { width: 19px; height: 19px; border-radius: 50%; font: 600 11px/19px var(--font-mono); text-align: center; background: var(--warn); color: var(--on-warn); }
 .node:hover { border-color: var(--accent); }
 .node.sel { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent); }
 .node:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -158,7 +159,6 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 .panel .sub { margin: 2px 0 0; color: var(--muted); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag { font: 500 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--pc, var(--muted)) 55%, var(--line)); color: var(--pc, var(--muted)); }
-.tag.star { --pc: var(--star); }
 .sec { display: flex; flex-direction: column; gap: 6px; }
 .sec h3 { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .sec p { margin: 0; max-width: 62ch; }
@@ -176,15 +176,13 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 .back { align-self: flex-start; background: none; border: none; padding: 0; cursor: pointer; color: var(--accent); font-size: 13px; }
 .back:hover { text-decoration: underline; }
 .legend { display: grid; grid-template-columns: 34px 1fr; gap: 8px 10px; align-items: center; color: var(--muted); font-size: 13px; }
-.sw { width: 34px; height: 18px; border-radius: 3px; border: 1.5px solid color-mix(in srgb, var(--p-val) 50%, var(--line)); background: var(--panel); }
-.sw.proc { background: color-mix(in srgb, var(--p-val) 12%, var(--panel)); border-color: var(--p-val); }
+.sw { width: 34px; height: 18px; border-radius: 3px; border: 1.5px solid color-mix(in srgb, var(--p3) 50%, var(--line)); background: var(--panel); }
+.sw.proc { background: color-mix(in srgb, var(--p3) 12%, var(--panel)); border-color: var(--p3); }
 .sw.b { display: grid; place-items: center; border: none; background: none; }
 .sw.b .badge { width: 17px; height: 17px; line-height: 17px; font-size: 10px; }
 .hint { margin: 0; color: var(--muted); font-size: 12px; }
 .foot { margin: 0; color: var(--muted); font-size: 12px; max-width: 80ch; }
 @media (prefers-reduced-motion: reduce) { .node, .edge, .elabel { transition: none; } .edge.auto, .mode.auto::after { animation: none; } }
-
-/* Seiten-Navigation */
 .sitenav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--rule,var(--line));font-family:inherit;font-size:13px}
 .sitenav .brand{font-weight:600;color:var(--muted);margin-right:8px;letter-spacing:.02em}
 .sitenav a{color:var(--ink);text-decoration:none;padding:5px 12px;border:1px solid var(--rule,var(--line));border-radius:999px;background:var(--paper)}
@@ -199,7 +197,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     <div>
       <p class="kicker">Dashboard LCA · Entwurf</p>
       <h1>LCA Workflow</h1>
-      <p class="lead">Von den KBOB- und EPD-Werten über Revit, IFC und Validierung, dann über Quantity Takeoff und Material in eine Liste bis zur adressatengerechten Visualisierung. Klicke einen Schritt an, um Details und Verbindungen zu sehen.</p>
+      <p class="lead">Von den KBOB- und EPD-Werten über Revit und IFC zur Validierung in Excel mit dem Flinker-Add-in, dann über die Ablage im SharePoint-Ordner bis zum Vergleich von Varianten und Ständen in Power BI. Klicke einen Schritt an, um Details und Verbindungen zu sehen.</p>
     </div>
     <div class="tools" role="group" aria-label="Zoom">
       <button class="tbtn" id="zout" type="button" aria-label="Verkleinern">−</button>
@@ -218,28 +216,22 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
 
-  <p class="foot">Entwurf nach handschriftlicher Skizze vom 14.10.2026, angepasst am 16.11.2026 und 23.11.2026.</p>
+  <p class="foot">Entwurf nach handschriftlicher Skizze vom 14.10.2026, angepasst am 16.11.2026, 23.11.2026 und 09.12.2026.</p>
 </div>
 
 <script>
 (function () {
-  var NW = 210, NH = 96, GX = 72, GY = 40, PX = 32, TOP = 72, COLS = 10, ROWS = 4;
-  var SW = PX * 2 + COLS * NW + (COLS - 1) * GX;
-  var SH = TOP + ROWS * NH + (ROWS - 1) * GY + 32;
+  var NW = 210, NH = 96, GX = 72, GY = 40, PX = 32, TOP = 72;
 
+  /* DATA START: nur diesen Block pro Workflow ersetzen */
   var PH = [
-    { id: 'vor', name: 'Daten', c: '--p-vor', d: 'KBOB, EPD und eBKP-H' },
-    { id: 'mod', name: 'Modellierung', c: '--p-mod', d: 'Revit und IFC', cols: 2 },
-    { id: 'val', name: 'Validierung', c: '--p-val', d: 'Modell.ifc, Smart-Views', cols: 2 },
-    { id: 'aus', name: 'Datenauswertung', c: '--p-aus', d: 'Quantities, Material, Listen', cols: 3 },
-    { id: 'dat', name: 'Datenverwaltung', c: '--p-dat', d: 'Liste und FIS' },
-    { id: 'out', name: 'Visualisierung', c: '--p-out', d: 'adressatengerecht' }
+    { id: 'vor', name: 'Daten', c: '--p1', d: 'KBOB, EPD und eBKP-H' },
+    { id: 'mod', name: 'Modellierung', c: '--p2', d: 'Revit und IFC', cols: 2 },
+    { id: 'val', name: 'Validierung', c: '--p3', d: 'Excel mit Flinker-Add-in' },
+    { id: 'auf', name: 'Aufbereitung', c: '--p4', d: 'Werte in Excel' },
+    { id: 'dat', name: 'Datenverwaltung', c: '--p5', d: 'SharePoint und FIS' },
+    { id: 'out', name: 'Visualisierung', c: '--p6', d: 'Power BI Dashboard', cols: 2 }
   ];
-  var cc = 0;
-  PH.forEach(function (p) { p.cols = p.cols || 1; p.c0 = cc; cc += p.cols; });
-  var MODETXT = { man: 'Manuell', auto: 'Automatisch', both: 'Manuell und automatisch' };
-  var KIND = { daten: 'Daten', datei: 'Datei', schritt: 'Schritt', vorgabe: 'Vorgabe', system: 'System' };
-
   var NODES = [
     { id: 'kbob', ph: 'vor', col: 0, row: 0, kind: 'daten', t: 'KBOB-Werte', s: 'Tabelle mit Umweltkennwerten',
       was: 'Ausgangsdaten für die Ökobilanz: eine Tabelle mit KBOB-Werten.' },
@@ -254,39 +246,34 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     { id: 'vbt', ph: 'mod', col: 1, row: 1, kind: 'daten', t: 'Bauteil', s: 'mit eBKP-H-Nr.',
       was: 'Das Bauteil mit seiner eBKP-H-Nummer, wie es in die Modellierung in Revit eingeht.' },
     { id: 'revit', ph: 'mod', col: 2, row: 0, kind: 'schritt', mode: 'man', t: 'Modellierung in Revit', s: 'mit Material und Bauteilen',
-      was: 'Das Gebäudemodell wird in Revit erstellt, mit dem Material aus der Materialdatenbank und den Bauteilen mit eBKP-H-Nr.' },
+      was: 'Das Gebäudemodell wird in Revit erstellt, mit dem Material aus der Materialdatenbank und den Bauteilen mit eBKP-H-Nr. Gibt es Issues aus der Kontrolle, wird das Modell hier geändert und nochmals ausgegeben.' },
     { id: 'ifcx', ph: 'mod', col: 2, row: 1, kind: 'schritt', mode: 'auto', t: 'IFC-Export', s: 'aus Revit',
-      was: 'Das Revit-Modell wird automatisch als IFC exportiert.' },
-    { id: 'ifc', ph: 'val', col: 3, row: 1, kind: 'datei', t: 'Modell.ifc', s: 'Grundlage der Validierung',
-      was: 'Die exportierte IFC-Datei ist die Grundlage für die Validierung.' },
-    { id: 'presets', ph: 'val', col: 3, row: 0, kind: 'vorgabe', t: 'Smart-Views', s: 'in BIMcollab vorbereitet',
-      was: 'In BIMcollab vorbereitete Smart-Views, mit denen das Modell geprüft wird.' },
-    { id: 'valid', ph: 'val', col: 4, row: 1, kind: 'schritt', mode: 'both', t: 'Validierung', s: 'mit Smart-Views',
-      was: 'Das IFC-Modell wird mit den vorbereiteten Smart-Views validiert. Der Schritt läuft teils automatisch und wird teils von Hand ausgeführt.' },
-    { id: 'vmodell', ph: 'val', col: 4, row: 2, kind: 'datei', t: 'Validiertes Modell', s: 'geprüfte Grundlage',
-      was: 'Das Modell nach der Validierung. Von hier gehen zwei Pfeile weg: Quantity Takeoff und Material.' },
-    { id: 'qto', ph: 'aus', col: 5, row: 1, kind: 'schritt', mode: 'auto', t: 'Quantity Takeoff', s: 'Ausmass, Mengenlisten',
-      was: 'Aus dem validierten Modell werden die Mengen ausgezogen. Dazu gehören Bauteile und Schichten mit eBKP-H-Nr., der Bewehrungsgehalt und der Holz-Ständeranteil.' },
-    { id: 'mat', ph: 'aus', col: 5, row: 3, kind: 'schritt', mode: 'auto', prov: true, t: 'Material', s: 'Materialien aus dem Modell',
-      was: 'Aus dem validierten Modell werden die Materialien ausgezogen. Die Bilanzwerte gehören dazu.' },
-    { id: 'bt', ph: 'aus', col: 6, row: 0, kind: 'daten', t: 'Bauteile und Schichten', s: 'mit eBKP-H-Nr.',
-      was: 'Bauteile mit ihren Schichten und der eBKP-H-Nummer. Sie gehören zu den Quantities.' },
-    { id: 'bew', ph: 'aus', col: 6, row: 1, kind: 'daten', t: 'Bewehrungsgehalt', s: 'zu den Quantities',
-      was: 'Der Bewehrungsgehalt gehört zu den Quantities.' },
-    { id: 'holz', ph: 'aus', col: 6, row: 2, kind: 'daten', t: 'Holz-Ständeranteil', s: 'zu den Quantities',
-      was: 'Der Holz-Ständeranteil gehört zu den Quantities.' },
-    { id: 'bil', ph: 'aus', col: 6, row: 3, kind: 'daten', t: 'Bilanzwerte', s: 'zu Material',
-      was: 'Die Bilanzwerte gehören zum Material.' },
-    { id: 'lausg', ph: 'aus', col: 7, row: 1, kind: 'schritt', mode: 'man', t: 'Listenausgabe', s: 'Ausgabe von Listen in BIMcollab Zoom',
-      was: 'Quantities und Material werden als Listen in BIMcollab Zoom ausgegeben. Daraus entsteht die Liste.' },
-    { id: 'liste', ph: 'dat', col: 8, row: 1, kind: 'datei', t: 'Liste', s: 'Quantities und Material',
-      was: 'Quantities und Material werden in einer Liste zusammengeführt. Sie speist die Visualisierung, das FIS ist daran angehängt.' },
-    { id: 'fis', ph: 'dat', col: 8, row: 2, kind: 'system', t: 'FIS', s: 'internes System',
-      was: 'Das FIS ist das interne System und hängt hinter der Liste.' },
-    { id: 'stake', ph: 'out', col: 9, row: 0, kind: 'daten', t: 'Interessen Stakeholder', s: 'wer braucht was',
-      was: 'Die Interessen der Stakeholder bestimmen, wie die Visualisierung aufbereitet wird.' },
-    { id: 'viz', ph: 'out', col: 9, row: 1, kind: 'schritt', mode: 'both', t: 'Visualisierung', s: 'adressatengerecht',
-      was: 'Die Ergebnisse aus der Liste werden so aufbereitet, dass sie zu den Interessen der jeweiligen Adressaten passen. Der Schritt läuft teils automatisch und wird teils von Hand ausgeführt.' },
+      was: 'Das Revit-Modell wird automatisch als IFC exportiert, nach einer Änderung erneut.' },
+    { id: 'ifc', ph: 'val', col: 3, row: 0, kind: 'datei', t: 'Modell.ifc', s: 'Grundlage der Validierung',
+      was: 'Die exportierte IFC-Datei. Sie wird in Excel geöffnet und dort geprüft.' },
+    { id: 'laden', ph: 'val', col: 3, row: 1, kind: 'schritt', mode: 'both', prov: true, t: 'IFC in Excel laden', s: 'Flinker IFC-Add-in',
+      was: 'Das IFC wird mit dem Excel-Add-in von Flinker geöffnet und die Modelldaten werden in Excel geladen. Attribute, Property Sets und Quantity Sets stehen dann als Tabelle in Excel, über die GlobalId mit dem 3D-Modell verknüpft.' },
+    { id: 'kontr', ph: 'val', col: 3, row: 2, kind: 'schritt', mode: 'man', prov: true, t: 'Kontrolle in Excel', s: 'Modelldaten prüfen',
+      was: 'Die Modelldaten werden in Excel kontrolliert. Eine Auswahl in der Tabelle hebt die Elemente im 3D-Viewer des Add-ins hervor und umgekehrt.' },
+    { id: 'issues', ph: 'val', col: 3, row: 3, kind: 'daten', t: 'Issues', s: 'Mängel aus der Kontrolle', flag: true,
+      was: 'Findet die Kontrolle Mängel, werden Issues erstellt. Das Modell wird dann in Revit geändert und nochmals ausgegeben.',
+      klaeren: 'Wo werden die Issues erstellt und wie kommen sie zu Revit (Liste in Excel, BCF, BIMcollab)? Die Doku des Flinker-Add-ins für Excel beschreibt keine Issues. BCF unterstützt nur der Flinker-Viewer für SharePoint und Teams.' },
+    { id: 'werte', ph: 'auf', col: 4, row: 2, kind: 'schritt', mode: 'man', prov: true, t: 'Werte anpassen', s: 'in Excel', flag: true,
+      was: 'Stimmt die Qualität, werden die Werte in Excel angepasst.',
+      klaeren: 'Welche Werte werden angepasst? In der früheren Fassung standen hier Bewehrungsgehalt, Holz-Ständeranteil und Bilanzwerte.' },
+    { id: 'xls', ph: 'auf', col: 4, row: 3, kind: 'datei', t: 'Excel-Datei', s: 'Modelldaten und Werte',
+      was: 'Die geprüfte Excel-Datei mit den Modelldaten und den angepassten Werten. Sie wird im SharePoint-Ordner abgelegt.' },
+    { id: 'fis', ph: 'dat', col: 5, row: 2, kind: 'system', t: 'FIS', s: 'internes System', flag: true,
+      was: 'Das FIS ist das interne System. In der früheren Fassung hing es hinter der Liste.',
+      klaeren: 'Hängt das FIS jetzt an der abgelegten Excel-Datei, am SharePoint-Ordner oder fällt es weg?' },
+    { id: 'sp', ph: 'dat', col: 5, row: 3, kind: 'system', t: 'SharePoint-Ordner', s: 'Ablage der Excel-Dateien',
+      was: 'Im SharePoint-Ordner liegen die abgelegten Excel-Dateien. Power BI greift auf diesen Ordner zu.' },
+    { id: 'pbi', ph: 'out', col: 6, row: 3, kind: 'schritt', mode: 'auto', prov: true, t: 'Daten laden in Power BI', s: 'Connector SharePoint-Ordner',
+      was: 'Power BI greift mit dem Connector «SharePoint-Ordner» auf die abgelegten Dateien zu. Dateien mit gleichem Aufbau fasst er zu einer Tabelle zusammen.' },
+    { id: 'stake', ph: 'out', col: 7, row: 2, kind: 'daten', t: 'Interessen Stakeholder', s: 'wer braucht was',
+      was: 'Die Interessen der Stakeholder bestimmen, wie das Dashboard aufbereitet wird.' },
+    { id: 'dash', ph: 'out', col: 7, row: 3, kind: 'schritt', mode: 'both', prov: true, t: 'Power BI Dashboard', s: 'Varianten und Stände',
+      was: 'Im Power-BI-Dashboard werden verschiedene Projektvarianten und Stände verglichen, aufbereitet für die jeweiligen Adressaten.' }
   ];
   var EDGES = [
     { from: 'kbob', to: 'matdb' },
@@ -297,26 +284,32 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     { from: 'vbt', to: 'revit' },
     { from: 'revit', to: 'ifcx' },
     { from: 'ifcx', to: 'ifc' },
-    { from: 'ifc', to: 'valid' },
-    { from: 'presets', to: 'valid' },
-    { from: 'valid', to: 'vmodell' },
-    { from: 'vmodell', to: 'qto' },
-    { from: 'vmodell', to: 'mat' },
-    { from: 'qto', to: 'bt' },
-    { from: 'qto', to: 'bew' },
-    { from: 'qto', to: 'holz' },
-    { from: 'mat', to: 'bil' },
-    { from: 'bt', to: 'lausg' },
-    { from: 'bew', to: 'lausg' },
-    { from: 'holz', to: 'lausg' },
-    { from: 'bil', to: 'lausg' },
-    { from: 'lausg', to: 'liste' },
-    { from: 'liste', to: 'fis' },
-    { from: 'liste', to: 'viz' },
-    { from: 'stake', to: 'viz', label: 'Adressaten' }
+    { from: 'ifc', to: 'laden' },
+    { from: 'laden', to: 'kontr' },
+    { from: 'kontr', to: 'issues', label: 'wenn nötig' },
+    { from: 'revit', to: 'issues', both: true, label: 'Änderung' },
+    { from: 'kontr', to: 'werte', label: 'Qualität ok' },
+    { from: 'werte', to: 'xls' },
+    { from: 'xls', to: 'sp', label: 'Ablage' },
+    { from: 'xls', to: 'fis' },
+    { from: 'sp', to: 'pbi' },
+    { from: 'pbi', to: 'dash' },
+    { from: 'stake', to: 'dash', label: 'Adressaten' }
   ];
+  /* DATA END */
+
+  var KIND = { daten: 'Daten', datei: 'Datei', schritt: 'Schritt', vorgabe: 'Vorgabe', system: 'System' };
+  var MODETXT = { man: 'Manuell', auto: 'Automatisch', both: 'Manuell und automatisch' };
+  var cc = 0;
+  PH.forEach(function (p) { p.cols = p.cols || 1; p.c0 = cc; cc += p.cols; });
+  var COLS = cc;
+  var ROWS = 1 + Math.max.apply(null, NODES.map(function (n) { return n.row; }));
+
+  var SW = PX * 2 + COLS * NW + (COLS - 1) * GX;
+  var SH = TOP + ROWS * NH + (ROWS - 1) * GY + 32;
 
   var HAS_OPEN = NODES.some(function (n) { return n.flag; });
+  var HAS_BOTH = NODES.some(function (n) { return n.mode === 'both'; });
   var N = {};
   NODES.forEach(function (n) { N[n.id] = n; });
   var PHM = {};
@@ -346,7 +339,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 
   function modeEl(m) {
     var s = mk('span', 'mode ' + m);
-    s.title = m === 'man' ? 'Manuell' : 'Automatisch';
+    s.title = MODETXT[m];
     var v = mks('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' });
     if (m === 'man') {
       v.appendChild(mks('circle', { cx: 10, cy: 10, r: 6, fill: 'currentColor' }));
@@ -441,9 +434,9 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     b.appendChild(top);
     b.appendChild(mk('span', 'ttl', n.t));
     b.appendChild(mk('span', 'sub', n.s));
-    if (n.star || n.flag) {
+    if (n.flag) {
       var bd = mk('span', 'badges');
-      if (n.flag) bd.appendChild(mk('span', 'badge q', '?'));
+      bd.appendChild(mk('span', 'badge', '?'));
       b.appendChild(bd);
     }
     b.addEventListener('click', function (ev) { ev.stopPropagation(); select(n.id === sel ? null : n.id); });
@@ -551,16 +544,17 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     panel.appendChild(tags);
     if (n.mode) {
       var ab = mk('div', 'links');
-      ab.appendChild(mk('p', '', n.mode === 'man'
-        ? 'Dieser Schritt wird von Hand ausgeführt.'
-        : n.mode === 'auto'
-          ? 'Dieser Schritt läuft automatisch, sobald die Eingangsdaten vorliegen.'
-          : 'Dieser Schritt läuft teils automatisch und wird teils von Hand ausgeführt.'));
+      ab.appendChild(mk('p', '', {
+        man: 'Dieser Schritt wird von Hand ausgeführt.',
+        auto: 'Dieser Schritt läuft automatisch, sobald die Eingangsdaten vorliegen.',
+        both: 'Dieser Schritt läuft teils automatisch und wird teils von Hand ausgeführt.'
+      }[n.mode]));
       if (n.prov) ab.appendChild(mk('p', 'hint', 'Vorläufige Einstufung, bitte bestätigen.'));
       panel.appendChild(section('Ablauf', ab));
     }
 
     panel.appendChild(section('Was passiert hier', mk('p', '', n.was)));
+    if (n.skizze) panel.appendChild(section('Herkunft', mk('p', '', n.skizze)));
     if (n.klaeren) {
       var w = section('Zu klären', mk('p', '', n.klaeren), 'warnbox');
       panel.appendChild(w);
@@ -602,14 +596,15 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     row(mk('span', 'sw'), 'Daten, Datei oder System');
     row(modeEl('man'), 'Manuell');
     row(modeEl('auto'), 'Automatisch');
+    if (HAS_BOTH) row(modeSet('both'), 'Manuell und automatisch');
     if (HAS_OPEN) {
-      var b2 = mk('span', 'sw b'); b2.appendChild(mk('span', 'badge q', '?'));
+      var b2 = mk('span', 'sw b'); b2.appendChild(mk('span', 'badge', '?'));
       row(b2, 'Beschriftung zu klären');
     }
     panel.appendChild(section('Legende', lg));
   }
 
-  /* Phasen-Filter */
+  /* Filter */
   var alle = mk('button', 'chip', 'Alle');
   alle.type = 'button';
   chipsEl.appendChild(mk('span', 'lbl', 'Hervorheben'));
@@ -716,5 +711,3 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
   update();
 })();
 </script>
-
-</body></html>
