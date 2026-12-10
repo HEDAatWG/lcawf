@@ -216,7 +216,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
 
-  <p class="foot">Entwurf nach handschriftlicher Skizze vom 14.10.2026, angepasst am 16.11.2026, 23.11.2026 und 09.12.2026.</p>
+  <p class="foot">Entwurf nach handschriftlicher Skizze vom 14.10.2026, angepasst am 16.11.2026, 23.11.2026, 09.12.2026 und 10.12.2026.</p>
 </div>
 
 <script>
@@ -229,7 +229,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     { id: 'mod', name: 'Modellierung', c: '--p2', d: 'Revit und IFC', cols: 2 },
     { id: 'val', name: 'Validierung', c: '--p3', d: 'Excel mit Flinker-Add-in' },
     { id: 'auf', name: 'Aufbereitung', c: '--p4', d: 'Werte in Excel' },
-    { id: 'dat', name: 'Datenverwaltung', c: '--p5', d: 'SharePoint und FIS' },
+    { id: 'dat', name: 'Datenverwaltung', c: '--p5', d: 'Ablage in SharePoint' },
     { id: 'out', name: 'Visualisierung', c: '--p6', d: 'Power BI Dashboard', cols: 2 }
   ];
   var NODES = [
@@ -251,28 +251,23 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
       was: 'Das Revit-Modell wird automatisch als IFC exportiert, nach einer Änderung erneut.' },
     { id: 'ifc', ph: 'val', col: 3, row: 0, kind: 'datei', t: 'Modell.ifc', s: 'Grundlage der Validierung',
       was: 'Die exportierte IFC-Datei. Sie wird in Excel geöffnet und dort geprüft.' },
-    { id: 'laden', ph: 'val', col: 3, row: 1, kind: 'schritt', mode: 'both', prov: true, t: 'IFC in Excel laden', s: 'Flinker IFC-Add-in',
+    { id: 'laden', ph: 'val', col: 3, row: 1, kind: 'schritt', mode: 'both', t: 'IFC in Excel laden', s: 'Flinker IFC-Add-in',
       was: 'Das IFC wird mit dem Excel-Add-in von Flinker geöffnet und die Modelldaten werden in Excel geladen. Attribute, Property Sets und Quantity Sets stehen dann als Tabelle in Excel, über die GlobalId mit dem 3D-Modell verknüpft.' },
-    { id: 'kontr', ph: 'val', col: 3, row: 2, kind: 'schritt', mode: 'man', prov: true, t: 'Kontrolle in Excel', s: 'Modelldaten prüfen',
+    { id: 'kontr', ph: 'val', col: 3, row: 2, kind: 'schritt', mode: 'man', t: 'Kontrolle in Excel', s: 'Modelldaten prüfen',
       was: 'Die Modelldaten werden in Excel kontrolliert. Eine Auswahl in der Tabelle hebt die Elemente im 3D-Viewer des Add-ins hervor und umgekehrt.' },
-    { id: 'issues', ph: 'val', col: 3, row: 3, kind: 'daten', t: 'Issues', s: 'Mängel aus der Kontrolle', flag: true,
-      was: 'Findet die Kontrolle Mängel, werden Issues erstellt. Das Modell wird dann in Revit geändert und nochmals ausgegeben.',
-      klaeren: 'Wo werden die Issues erstellt und wie kommen sie zu Revit (Liste in Excel, BCF, BIMcollab)? Die Doku des Flinker-Add-ins für Excel beschreibt keine Issues. BCF unterstützt nur der Flinker-Viewer für SharePoint und Teams.' },
-    { id: 'werte', ph: 'auf', col: 4, row: 2, kind: 'schritt', mode: 'man', prov: true, t: 'Werte anpassen', s: 'in Excel', flag: true,
-      was: 'Stimmt die Qualität, werden die Werte in Excel angepasst.',
-      klaeren: 'Welche Werte werden angepasst? In der früheren Fassung standen hier Bewehrungsgehalt, Holz-Ständeranteil und Bilanzwerte.' },
+    { id: 'issues', ph: 'val', col: 3, row: 3, kind: 'daten', t: 'Issues', s: 'mit Flinker-Add-in erstellt',
+      was: 'Findet die Kontrolle Mängel, werden mit dem Flinker-Add-in Issues erstellt. Das Modell wird dann in Revit geändert und nochmals ausgegeben.' },
+    { id: 'werte', ph: 'auf', col: 4, row: 2, kind: 'schritt', mode: 'man', t: 'Werte anpassen', s: 'in Excel',
+      was: 'Stimmt die Qualität, werden in Excel diese Werte angepasst: Ständeranteil bei Holzrahmenwänden, Material der Armierung, Aushubvolumen, Folienmaterial, Fläche Baugrubenabschluss und Energiebezugsfläche.' },
     { id: 'xls', ph: 'auf', col: 4, row: 3, kind: 'datei', t: 'Excel-Datei', s: 'Modelldaten und Werte',
       was: 'Die geprüfte Excel-Datei mit den Modelldaten und den angepassten Werten. Sie wird im SharePoint-Ordner abgelegt.' },
-    { id: 'fis', ph: 'dat', col: 5, row: 2, kind: 'system', t: 'FIS', s: 'internes System', flag: true,
-      was: 'Das FIS ist das interne System. In der früheren Fassung hing es hinter der Liste.',
-      klaeren: 'Hängt das FIS jetzt an der abgelegten Excel-Datei, am SharePoint-Ordner oder fällt es weg?' },
     { id: 'sp', ph: 'dat', col: 5, row: 3, kind: 'system', t: 'SharePoint-Ordner', s: 'Ablage der Excel-Dateien',
       was: 'Im SharePoint-Ordner liegen die abgelegten Excel-Dateien. Power BI greift auf diesen Ordner zu.' },
-    { id: 'pbi', ph: 'out', col: 6, row: 3, kind: 'schritt', mode: 'auto', prov: true, t: 'Daten laden in Power BI', s: 'Connector SharePoint-Ordner',
+    { id: 'pbi', ph: 'out', col: 6, row: 3, kind: 'schritt', mode: 'auto', t: 'Daten laden in Power BI', s: 'Connector SharePoint-Ordner',
       was: 'Power BI greift mit dem Connector «SharePoint-Ordner» auf die abgelegten Dateien zu. Dateien mit gleichem Aufbau fasst er zu einer Tabelle zusammen.' },
     { id: 'stake', ph: 'out', col: 7, row: 2, kind: 'daten', t: 'Interessen Stakeholder', s: 'wer braucht was',
       was: 'Die Interessen der Stakeholder bestimmen, wie das Dashboard aufbereitet wird.' },
-    { id: 'dash', ph: 'out', col: 7, row: 3, kind: 'schritt', mode: 'both', prov: true, t: 'Power BI Dashboard', s: 'Varianten und Stände',
+    { id: 'dash', ph: 'out', col: 7, row: 3, kind: 'schritt', mode: 'both', t: 'Power BI Dashboard', s: 'Varianten und Stände',
       was: 'Im Power-BI-Dashboard werden verschiedene Projektvarianten und Stände verglichen, aufbereitet für die jeweiligen Adressaten.' }
   ];
   var EDGES = [
@@ -291,7 +286,6 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
     { from: 'kontr', to: 'werte', label: 'Qualität ok' },
     { from: 'werte', to: 'xls' },
     { from: 'xls', to: 'sp', label: 'Ablage' },
-    { from: 'xls', to: 'fis' },
     { from: 'sp', to: 'pbi' },
     { from: 'pbi', to: 'dash' },
     { from: 'stake', to: 'dash', label: 'Adressaten' }
