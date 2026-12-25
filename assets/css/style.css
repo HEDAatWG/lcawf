@@ -1,0 +1,176 @@
+/*
+ * Gestaltung des LCA Workflows.
+ * 1 Farben und Schrift (hell und dunkel)   2 Seitenaufbau   3 BPMN-Diagramm   4 Detailfeld   5 Dialog
+ */
+
+/* 1 Farben und Schrift ---------------------------------------------------- */
+:root {
+  --bg: #eef1f4; --paper: #fbfcfd; --panel: #ffffff; --ink: #18212b; --muted: #566270;
+  --line: #d3d9df; --grid: #e6eaee; --accent: #1f4e8c; --accent-weich: #dbe6f5;
+  --lane1: #f3f5f7; --lane2: #f1f5fb; --lane3: #eef7f8;
+  --task1: #e3e7eb; --task2: #dce7f7; --task3: #d5eef0;
+  --warn: #8a5700; --warn-bg: #fbefd5;
+  --font: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171c; --paper: #161c22; --panel: #1d252d; --ink: #e7ecf0; --muted: #9aa6b2;
+    --line: #33404b; --grid: #1f272e; --accent: #8db8ff; --accent-weich: #22344d;
+    --lane1: #1a2026; --lane2: #182230; --lane3: #16262a;
+    --task1: #29323b; --task2: #24344a; --task3: #1f3a3f;
+    --warn: #f0b44c; --warn-bg: #3a2d14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171c; --paper: #161c22; --panel: #1d252d; --ink: #e7ecf0; --muted: #9aa6b2;
+  --line: #33404b; --grid: #1f272e; --accent: #8db8ff; --accent-weich: #22344d;
+  --lane1: #1a2026; --lane2: #182230; --lane3: #16262a;
+  --task1: #29323b; --task2: #24344a; --task3: #1f3a3f;
+  --warn: #f0b44c; --warn-bg: #3a2d14;
+  color-scheme: dark;
+}
+
+/* 2 Seitenaufbau ---------------------------------------------------------- */
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font);
+  padding: 20px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+}
+button { font: inherit; color: inherit; }
+a { color: var(--accent); }
+.app { max-width: 1560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.kicker { margin: 0 0 6px; font: 500 12px var(--mono); color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 600; text-wrap: balance; }
+.lead { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+
+.tools { display: flex; align-items: center; gap: 6px; }
+.tbtn { min-width: 36px; height: 36px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.tbtn:hover { border-color: var(--accent); }
+.zoomval { font: 500 12px var(--mono); color: var(--muted); min-width: 50px; text-align: center; }
+
+.leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.pfad { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; }
+.pfad .krume { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font-weight: 600; }
+.pfad .krume:hover { text-decoration: underline; }
+.pfad .trenner { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chips .lbl { font: 500 12px var(--mono); color: var(--muted); }
+.chip { height: 32px; padding: 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-weich); }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .main { grid-template-columns: minmax(0, 1fr); } }
+
+.viewport {
+  overflow: auto; height: clamp(420px, 72vh, 760px); border: 1px solid var(--line); border-radius: 6px;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+@media (max-width: 700px) { .viewport { height: auto; max-height: 70vh; } }
+.viewport.zieht { cursor: grabbing; user-select: none; }
+.stage { padding: 8px; width: max-content; }
+.foot { color: var(--muted); font-size: 13px; }
+
+/* 3 BPMN-Diagramm --------------------------------------------------------- */
+svg.bpmn { display: block; font-family: var(--font); }
+.bpmn text { fill: var(--ink); }
+.lane { stroke: var(--muted); stroke-width: 1; }
+.lane.f1 { fill: var(--lane1); } .lane.f2 { fill: var(--lane2); } .lane.f3 { fill: var(--lane3); }
+.lanekopf, .poolkopf { fill: var(--panel); stroke: var(--muted); stroke-width: 1; }
+.lanename { font-size: 11.5px; font-weight: 600; }
+.lanetool { font-size: 10px; fill: var(--muted) !important; }
+.poolname { font-size: 13px; font-weight: 600; }
+
+.el { cursor: pointer; transition: opacity .15s; }
+.el .treffer { fill: transparent; }
+.el .form { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; }
+.el.f1 > rect.form { fill: var(--task1); } .el.f2 > rect.form { fill: var(--task2); } .el.f3 > rect.form { fill: var(--task3); }
+.el .form.ende { stroke-width: 3.6; }
+.el .kreuz { fill: none; stroke: var(--ink); stroke-width: 2.6; }
+.el .falz, .el .plus { fill: none; stroke: var(--ink); stroke-width: 1; }
+.el .ic { fill: none; stroke: var(--ink); stroke-width: 1; }
+.el .ic .zahn { stroke-width: 2.2; }
+.el .ic .voll { fill: var(--panel); }
+.el .tt { font-size: 11px; }
+.el .bs { font-size: 10px; }
+.el .bs2 { fill: var(--muted); }
+.el.t-gateway .bs { font-weight: 600; }
+.el:hover .form, .el:focus-visible .form { stroke: var(--accent); }
+.el:focus { outline: none; }
+.el:focus-visible .treffer { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.el.sel .form { stroke: var(--accent); stroke-width: 2.6; }
+.el.dim, .fl.dim, .fll.dim { opacity: .25; }
+
+.fl { fill: none; stroke: var(--ink); stroke-width: 1.3; transition: opacity .15s; }
+.fl.daten { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 1.5 3; }
+.fl.an { stroke: var(--accent); stroke-width: 2.2; }
+.fll { font-size: 10.5px; }
+.spitze { fill: var(--ink); }
+.spitze-offen { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+.spitze.an { fill: var(--accent); } .spitze-offen.an { stroke: var(--accent); }
+
+/* 4 Detailfeld ------------------------------------------------------------ */
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px;
+  display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+@media (min-width: 1001px) { .panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; } }
+.panel p { margin: 0; }
+.panel h2 { margin: 2px 0 0; font-size: 21px; line-height: 1.2; text-wrap: balance; }
+.typ { font: 500 12px var(--mono); color: var(--muted); }
+.zurueck { align-self: flex-start; background: none; border: none; padding: 0 0 6px; color: var(--accent); cursor: pointer; }
+.ausfuehrung { color: var(--muted); }
+.abschnitt { display: flex; flex-direction: column; gap: 6px; }
+.abschnitt h3 { margin: 0; font: 500 12px var(--mono); color: var(--muted); }
+.abschnitt ol, .abschnitt ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.hinweis { background: var(--warn-bg); border-radius: 4px; padding: 10px 12px; }
+.hinweis h3 { color: var(--warn); }
+.baum { margin: 0; font: 12.5px/1.5 var(--mono); background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 10px; overflow-x: auto; }
+.haupt-knopf {
+  align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 4px; cursor: pointer;
+  background: var(--accent); color: var(--panel); border: none; font-weight: 500;
+}
+.rundgang { display: flex; align-items: center; gap: 8px; }
+.rundgang .rk { width: 40px; height: 36px; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; cursor: pointer; }
+.rundgang .rk:disabled { opacity: .35; cursor: default; }
+.rtext { font: 500 12px var(--mono); color: var(--muted); }
+.verweise { display: flex; flex-direction: column; gap: 6px; }
+.verweis, .unterlage {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; text-align: left; text-decoration: none; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
+}
+.verweis:hover, .unterlage:hover { border-color: var(--accent); }
+.vname { flex: 1; min-width: 0; }
+.vzusatz { font: 12px var(--mono); color: var(--muted); }
+.vtyp { flex: none; width: 14px; height: 10px; border: 1.3px solid var(--ink); border-radius: 3px; }
+.vtyp.t-gateway { width: 10px; height: 10px; border-radius: 0; transform: rotate(45deg); }
+.vtyp.t-start, .vtyp.t-ende { width: 11px; height: 11px; border-radius: 50%; }
+.vtyp.t-ende { border-width: 3px; }
+.vtyp.t-datenobjekt { width: 9px; height: 12px; border-radius: 0; }
+.uart { flex: none; font: 500 11px var(--mono); color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 1px 5px; }
+.bilder { display: grid; gap: 10px; }
+.bilder figure { margin: 0; }
+.bilder img { width: 100%; border: 1px solid var(--line); border-radius: 4px; cursor: zoom-in; }
+.bilder figcaption { font-size: 13px; color: var(--muted); }
+.legende { display: grid; grid-template-columns: 46px 1fr; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.legende .muster { width: 46px; height: 32px; overflow: visible; }
+.legende .el { cursor: default; }
+
+/* 5 Dialog für Unterlagen ------------------------------------------------- */
+.dialog { width: min(1400px, 96vw); height: min(900px, 92vh); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog::backdrop { background: rgb(0 0 0 / .45); }
+.dkopf { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.dkopf h2 { margin: 0; flex: 1; font-size: 16px; min-width: 0; }
+.dinhalt { flex: 1; min-height: 0; overflow: auto; }
+.dinhalt iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.dinhalt img { display: block; max-width: 100%; margin: 0 auto; }
+
+@media (prefers-reduced-motion: reduce) { .el, .fl { transition: none; } }

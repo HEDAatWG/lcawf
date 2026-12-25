@@ -1,1 +1,78 @@
-# lcawf
+# LCA Workflow
+
+Interaktives Prozessmodell (BPMN 2.0) der Bachelorarbeit: Ökobilanz des Tragwerks nach SIA 2032,
+von den Modelldaten in Revit bis zum Dashboard in Power BI. Die Seite dient als Übersicht und als
+Anleitung für neue Nutzerinnen und Nutzer des Workflows.
+
+Online: <https://hedaatwg.github.io/lcawf/>
+
+## Aufbau
+
+| Ordner / Datei | Inhalt | Ändern für neue Inhalte? |
+|---|---|---|
+| `index.html` | Seitengerüst | nein |
+| `assets/css/style.css` | Gestaltung, hell und dunkel | nein |
+| `assets/js/app.js` | zeichnet das BPMN-Diagramm, Detailfeld, Rundgang, Zoom | nein |
+| `daten/prozess.js` | **der ganze Inhalt**: Bahnen, Elemente, Flüsse, Texte, Unterlagen | **ja** |
+| `dokumente/` | Unterlagen, die zu einem Element gehören (HTML-Seiten, PDF) | ja |
+| `bilder/` | Bilder für das Detailfeld (PNG, JPG, WebP, SVG) | ja |
+| `werkzeuge/pruefen.js` | prüft `daten/prozess.js` vor dem Hochladen | nein |
+
+Nach jeder Änderung prüfen und dann im Browser ansehen:
+
+```
+node werkzeuge/pruefen.js
+```
+
+`index.html` lässt sich direkt per Doppelklick öffnen, ein Webserver ist nicht nötig.
+
+## Element ergänzen
+
+Ein Element ist ein Eintrag in `elemente` eines Diagramms in `daten/prozess.js`:
+
+```js
+{ id: 'export', typ: 'service', lane: 'modellierung', x: 474, y: 240, titel: 'IFC exportieren',
+  text: 'Was hier passiert, in ein bis zwei Sätzen.',
+  anleitung: ['Erster Schritt.', 'Zweiter Schritt.'],          // nummerierte Anleitung
+  hinweise: ['Wichtiger Hinweis.'],                              // gelb hervorgehoben
+  werkzeuge: ['Autodesk Revit'],
+  bilder: [{ datei: 'bilder/ifc-export-einstellungen.png', text: 'Export-Einstellungen in Revit' }],
+  unterlagen: [{ titel: 'IFC Materialkette DTV', datei: 'dokumente/ifc-materialkette-dtv.html', art: 'seite' }] }
+```
+
+- `id`: nur Kleinbuchstaben, Ziffern und `-`. Sie steht in der Adresse, z. B. `index.html#export`,
+  und lässt sich so aus der Arbeit direkt verlinken.
+- `typ` (BPMN): `start`, `ende`, `benutzer` (von Hand am Computer), `service` (automatisch),
+  `skript`, `manuell` (ohne Computer), `teilprozess`, `gateway` (exklusiv), `datenobjekt`, `datenspeicher`.
+- `x`, `y`: Mitte des Elements. Eine Aufgabe ist 104 × 62 gross, ein Gateway 40 × 40.
+- `zeilen`: optional, bricht den Titel von Hand um, z. B. `['Daten exportieren', '(Voreinstellung)']`.
+- `beschriftung`: optional für Gateways, Ereignisse und Daten: `{ x, y, anker: 'start' | 'middle' | 'end' }`.
+- `baum`: optional, ein Ordner- oder Dateibaum als Text (siehe `sharepoint`).
+
+Unterlagen (`art`): `seite` und `bild` öffnen sich in einem Fenster auf der Seite, `pdf` und `link`
+in einem neuen Tab.
+
+## Fluss ergänzen
+
+```js
+{ von: 'pruefen', nach: 'qualitaet' }                                   // Ablauf, gerade Linie
+{ von: 'qualitaet', nach: 'bcf', label: 'nein', labelBei: [597, 428, 'start'] }
+{ von: 'anpassen', nach: 'zusammen-modell', punkte: [[590, 209], [590, 160], [383, 160], [383, 220]] }
+{ art: 'daten', von: 'export', nach: 'modell-ifc' }                     // Daten lesen oder schreiben
+```
+
+Ohne `punkte` wird ein Ablauf gerade bzw. mit einem Knick gezeichnet. Für Schleifen und Umwege die
+Punkte selbst angeben: erster Punkt auf dem Rand der Quelle, letzter auf dem Rand des Ziels.
+
+## Teilprozess ergänzen
+
+1. Unter `diagramme` ein neues Diagramm mit eigener id, Bahnen, Elementen und Flüssen anlegen
+   (Vorlage: `office-skript`).
+2. Im übergeordneten Diagramm ein Element mit `typ: 'teilprozess'` und `diagramm: '<id>'` setzen.
+
+Der Teilprozess öffnet sich über das Detailfeld oder mit Doppelklick, die Adresse ist `#<id>`.
+
+## Rundgang
+
+`rundgang` in `daten/prozess.js` legt die Reihenfolge fest, in der neue Nutzer durch den Ablauf
+geführt werden. Neue Elemente an der passenden Stelle einfügen.

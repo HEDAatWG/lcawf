@@ -1,0 +1,100 @@
+/*
+ * Prüft daten/prozess.js, bevor eine Änderung veröffentlicht wird.
+ * Aufruf im Ordner des Repositorys:  node werkzeuge/pruefen.js
+ *
+ * Fehler   verhindern eine saubere Darstellung und müssen behoben werden.
+ * Hinweise sind Empfehlungen (z. B. Gateway ohne Beschriftung der Ausgänge).
+ */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+
+const wurzel = path.join(__dirname, '..');
+const quelle = fs.readFileSync(path.join(wurzel, 'daten', 'prozess.js'), 'utf8');
+const ctx = { window: {} };
+try { vm.runInNewContext(quelle, ctx, { filename: 'daten/prozess.js' }); }
+catch (e) { console.log('FEHLER daten/prozess.js lässt sich nicht lesen: ' + e.message); process.exit(1); }
+const P = ctx.window.PROZESS;
+
+let fehler = 0, hinweise = 0;
+const F = (...a) => { fehler++; console.log('FEHLER  ', ...a); };
+const H = (...a) => { hinweise++; console.log('HINWEIS ', ...a); };
+
+const TYPEN = ['start', 'ende', 'benutzer', 'service', 'skript', 'manuell', 'teilprozess', 'gateway', 'datenobjekt', 'datenspeicher'];
+const AUFGABE = ['benutzer', 'service', 'skript', 'manuell', 'teilprozess'];
+const HALB = { aufgabe: [52, 31], gateway: [20, 20], start: [16, 16], ende: [16, 16], datenobjekt: [13, 17], datenspeicher: [20, 18] };
+const halb = e => HALB[AUFGABE.includes(e.typ) ? 'aufgabe' : e.typ] || [0, 0];
+const IDFORM = /^[a-z0-9-]+$/;
+
+function datei(d, wo) {
+  if (!d || /^https?:\/\//.test(d)) return;
+  if (!fs.existsSync(path.join(wurzel, d))) F(wo + ': Datei fehlt: ' + d);
+}
+
+const alle = {};
+let anzahl = 0;
+for (const [did, d] of Object.entries(P.diagramme)) {
+  if (!IDFORM.test(did)) F('Diagramm-id «' + did + '»: nur a-z, 0-9 und -');
+  const lanes = Object.fromEntries(d.lanes.map(l => [l.id, l]));
+  const x0 = 40 + 28 + 36, x1 = d.breite - 40;
+  for (const e of d.elemente) {
+    anzahl++;
+    const wo = did + '/' + e.id;
+    if (!IDFORM.test(e.id)) F(wo + ': id nur mit a-z, 0-9 und - (sie steht in der Adresse #id)');
+    if (alle[e.id]) F(wo + ': id gibt es schon in ' + alle[e.id].did);
+    alle[e.id] = { e, did };
+    if (!TYPEN.includes(e.typ)) F(wo + ': unbekannter typ «' + e.typ + '»');
+    if (!e.titel) F(wo + ': titel fehlt');
+    if (!e.text) H(wo + ': kein text für das Detailfeld');
+    const l = lanes[e.lane];
+    if (!l) F(wo + ': lane «' + e.lane + '» gibt es nicht');
+    else {
+      const [hw, hh] = halb(e);
+      if (e.y - hh < l.y0 || e.y + hh > l.y1) F(wo + ': liegt nicht ganz in der Bahn ' + l.id);
+      if (e.x - hw < x0 || e.x + hw > x1) F(wo + ': liegt ausserhalb des Pools (x ' + x0 + ' bis ' + x1 + ')');
+    }
+    if (AUFGABE.includes(e.typ)) {
+      const z = e.zeilen || [];
+      if (z.length > 3 || z.some(s => s.length > 19)) F(wo + ': zeilen zu lang (höchstens 3 Zeilen mit 19 Zeichen)');
+    }
+    if (e.typ === 'teilprozess' && !P.diagramme[e.diagramm]) F(wo + ': Teilprozess ohne gültiges diagramm');
+    (e.unterlagen || []).forEach(u => datei(u.datei, wo));
+    (e.bilder || []).forEach(b => datei(b.datei, wo));
+  }
+  // Überlappungen
+  for (let i = 0; i < d.elemente.length; i++) for (let j = i + 1; j < d.elemente.length; j++) {
+    const a = d.elemente[i], b = d.elemente[j], [aw, ah] = halb(a), [bw, bh] = halb(b);
+    if (Math.abs(a.x - b.x) < aw + bw + 6 && Math.abs(a.y - b.y) < ah + bh + 6) F(did + ': ' + a.id + ' und ' + b.id + ' überlappen');
+  }
+  // Flüsse
+  const idx = Object.fromEntries(d.elemente.map(e => [e.id, e]));
+  const aus = {};
+  for (const f of d.fluesse) {
+    const wo = did + ': Fluss ' + f.von + ' → ' + f.nach, a = idx[f.von], b = idx[f.nach];
+    if (!a || !b) { F(wo + ': Element fehlt in diesem Diagramm'); continue; }
+    const art = f.art || 'ablauf';
+    const daten = x => x.typ === 'datenobjekt' || x.typ === 'datenspeicher';
+    if (art === 'ablauf') {
+      if (daten(a) || daten(b)) F(wo + ': Sequenzfluss mit Datenobjekt, art: «daten» verwenden');
+      if (a.typ === 'ende') F(wo + ': ein Endereignis hat keinen Ausgang');
+      if (b.typ === 'start') F(wo + ': ein Startereignis hat keinen Eingang');
+      (aus[f.von] = aus[f.von] || []).push(f);
+      if (!f.punkte && a.x !== b.x && a.y !== b.y) H(wo + ': nicht gerade, wird automatisch geknickt; mit punkte genau festlegen');
+    } else if (art === 'daten') {
+      if (!daten(a) && !daten(b)) F(wo + ': Datenassoziation ohne Datenobjekt oder Datenspeicher');
+    } else F(wo + ': unbekannte art «' + art + '»');
+    if (f.label && f.label.length > 14) H(wo + ': label länger als 14 Zeichen');
+  }
+  for (const e of d.elemente) {
+    const o = aus[e.id] || [];
+    if (e.typ === 'gateway' && o.length > 1 && o.some(f => !f.label)) H(did + '/' + e.id + ': Gateway mit mehreren Ausgängen, nicht alle beschriftet');
+    if (AUFGABE.includes(e.typ) && !o.length) H(did + '/' + e.id + ': Aufgabe ohne Ausgang');
+  }
+  if (!d.elemente.some(e => e.typ === 'start')) H(did + ': kein Startereignis');
+  if (!d.elemente.some(e => e.typ === 'ende')) H(did + ': kein Endereignis');
+}
+Object.keys(P.diagramme).forEach(did => { if (alle[did]) F('Diagramm «' + did + '» hat dieselbe id wie ein Element (Adresse #' + did + ' wäre doppelt)'); });
+(P.rundgang || []).forEach(id => { if (!alle[id]) F('rundgang: «' + id + '» gibt es nicht'); });
+(P.unterlagen || []).forEach(u => datei(u.datei, 'unterlagen'));
+
+console.log(`${anzahl} Elemente in ${Object.keys(P.diagramme).length} Diagrammen: ${fehler} Fehler, ${hinweise} Hinweise`);
+process.exit(fehler ? 1 : 0);
