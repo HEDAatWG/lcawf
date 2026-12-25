@@ -79,6 +79,7 @@ window.PROZESS = {
           ],
           hinweise: ['Die IFC-Datei wird nach dem Export nie bearbeitet. Fehler werden im Modell in Revit behoben und neu exportiert.'],
           werkzeuge: ['Autodesk Revit, IFC-Export'],
+          siehe: ['sharepoint'],
           unterlagen: [{ titel: 'IFC Materialkette DTV: so hängen Bauteil, Material und Code im IFC zusammen', datei: 'dokumente/ifc-materialkette-dtv.html', art: 'seite' }] },
 
         { id: 'modell-ifc', typ: 'datenobjekt', lane: 'oekobilanz', x: 390, y: 344, titel: 'Modell.ifc',
@@ -146,6 +147,7 @@ window.PROZESS = {
           text: 'Das Office-Skript rechnet aus Rohtabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben beim Aktualisieren erhalten.',
           anleitung: ['In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
           hinweise: ['Office-Skripte liegen nicht in der Mappe, sondern als .osts-Datei. Im SharePoint-Ordner «Office-Skripte» sind sie für alle zugänglich.'],
+          siehe: ['sharepoint'],
           werkzeuge: ['Microsoft Excel, Automatisieren'],
           unterlagen: [{ titel: 'Office-Skript Aktualisieren.ts (GitHub)', datei: 'https://github.com/HEDAatWG/ifc-to-excel/blob/main/office_scripts/Aktualisieren.ts', art: 'link' },
             { titel: 'Rechenregeln der Ökobilanz-Mappe (GitHub)', datei: 'https://github.com/HEDAatWG/ifc-to-excel/blob/main/docs/Rechenregeln.md', art: 'link' }] },
@@ -164,11 +166,18 @@ window.PROZESS = {
 
         { id: 'ablegen', typ: 'benutzer', lane: 'oekobilanz', x: 900, y: 555, titel: 'Excel-Datei ablegen',
           text: 'Die geprüfte Mappe wird im Projektordner auf SharePoint abgelegt, neben der IFC-Datei mit demselben Namen.',
-          anleitung: ['Die Mappe wie die IFC-Datei benennen, zum Beispiel Projekt_Variante1_Stand1.xlsx.', 'Im Projektordner auf SharePoint speichern.'] },
+          anleitung: ['Die Mappe wie die IFC-Datei benennen, zum Beispiel Projekt_Variante1_Stand1.xlsx.', 'Im Projektordner auf SharePoint speichern.'],
+          siehe: ['sharepoint'] },
 
         { id: 'sharepoint', typ: 'datenspeicher', lane: 'oekobilanz', x: 785, y: 555, titel: 'SharePoint-Ordner',
           beschriftung: { x: 782, y: 600, anker: 'start' },
-          text: 'Ein Ordner je Projekt, alle gleich aufgebaut. Pro Variante und Stand liegen eine IFC- und eine Excel-Datei darin, dazu die Power-BI-Datei des Projekts.',
+          text: 'Die Ablage aller Projekte auf SharePoint. Jedes Projekt hat einen eigenen Ordner, alle gleich aufgebaut. Die Office-Skripte liegen in einem eigenen Ordner, damit alle sie ausführen können.',
+          anleitung: [
+            'Für ein neues Projekt einen Projektordner anlegen, aufgebaut wie die bestehenden.',
+            'Pro Variante und Stand eine .ifc und eine .xlsx mit demselben Namen ablegen: Projekt_VarianteN_StandM.',
+            'Projekt.pbix liegt im Projektordner und liest alle .xlsx dieses Ordners.'
+          ],
+          dateien: [['.ifc', 'IFC-Export aus Revit'], ['.xlsx', 'geprüfte Excel-Datei'], ['.pbix', 'Power BI, liest alle .xlsx'], ['.osts', 'Office-Skript, im Ordner Office-Skripte']],
           baum: 'SharePoint/\n├── Office-Skripte/\n├── Projektordner_1/\n│   ├── Projekt.pbix\n│   ├── Projekt_Variante1_Stand1.ifc\n│   ├── Projekt_Variante1_Stand1.xlsx\n│   ├── Projekt_Variante1_Stand2.ifc\n│   ├── Projekt_Variante1_Stand2.xlsx\n│   ├── Projekt_Variante2_Stand1.ifc\n│   ├── Projekt_Variante2_Stand1.xlsx\n│   ├── Projekt_Variante2_Stand2.ifc\n│   └── Projekt_Variante2_Stand2.xlsx\n├── Projektordner_2/\n└── …' },
 
         { id: 'laden', typ: 'service', lane: 'auswertung', x: 900, y: 690, titel: 'Daten laden',
@@ -176,6 +185,7 @@ window.PROZESS = {
           anleitung: ['In Projekt.pbix die Daten aktualisieren.', 'Im Power Query nach Projektordner und Endung .xlsx filtern.'],
           hinweise: ['Power BI übernimmt die Spalten der ersten Datei als Vorlage. Prüfen, ob Spalten fehlen, die nur in anderen Dateien vorkommen.'],
           werkzeuge: ['Microsoft Power BI'],
+          siehe: ['sharepoint'],
           unterlagen: [{ titel: 'Microsoft: Connector SharePoint-Ordner', datei: 'https://learn.microsoft.com/power-query/connectors/sharepointfolder', art: 'link' }] },
 
         { id: 'vergleich', typ: 'benutzer', lane: 'auswertung', x: 1040, y: 690, titel: 'Varianten und Stände vergleichen',

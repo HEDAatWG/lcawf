@@ -58,6 +58,7 @@ for (const [did, d] of Object.entries(P.diagramme)) {
     }
     if (e.typ === 'teilprozess' && !P.diagramme[e.diagramm]) F(wo + ': Teilprozess ohne gültiges diagramm');
     (e.unterlagen || []).forEach(u => datei(u.datei, wo));
+    (e.siehe || []).forEach(id => { if (!quelle.includes("id: '" + id + "'")) F(wo + ': siehe «' + id + '» gibt es nicht'); });
     (e.bilder || []).forEach(b => datei(b.datei, wo));
   }
   // Überlappungen

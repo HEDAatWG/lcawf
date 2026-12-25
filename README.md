@@ -48,6 +48,8 @@ Ein Element ist ein Eintrag in `elemente` eines Diagramms in `daten/prozess.js`:
 - `zeilen`: optional, bricht den Titel von Hand um, z. B. `['Daten exportieren', '(Voreinstellung)']`.
 - `beschriftung`: optional für Gateways, Ereignisse und Daten: `{ x, y, anker: 'start' | 'middle' | 'end' }`.
 - `baum`: optional, ein Ordner- oder Dateibaum als Text (siehe `sharepoint`).
+- `dateien`: optional, Dateitypen mit Erklärung, z. B. `[['.ifc', 'IFC-Export aus Revit']]`.
+- `siehe`: optional, ids anderer Elemente, auf die das Detailfeld unter «Siehe auch» verweist.
 
 Unterlagen (`art`): `seite` und `bild` öffnen sich in einem Fenster auf der Seite, `pdf` und `link`
 in einem neuen Tab.

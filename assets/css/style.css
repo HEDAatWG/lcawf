@@ -133,6 +133,9 @@ svg.bpmn { display: block; font-family: var(--font); }
 .hinweis { background: var(--warn-bg); border-radius: 4px; padding: 10px 12px; }
 .hinweis h3 { color: var(--warn); }
 .baum { margin: 0; font: 12.5px/1.5 var(--mono); background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 10px; overflow-x: auto; }
+.dateien { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.dateien dt { font: 500 13px var(--mono); color: var(--accent); }
+.dateien dd { margin: 0; }
 .haupt-knopf {
   align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 4px; cursor: pointer;
   background: var(--accent); color: var(--panel); border: none; font-weight: 500;

@@ -310,7 +310,12 @@
     if (e.text) p.append(abschnitt('Was passiert hier', mk('p', null, e.text)));
     if (e.typ === 'teilprozess' && e.diagramm) p.append(knopf('Teilprozess öffnen ⊞', 'haupt-knopf', () => waehle(null, e.diagramm)));
     if (e.anleitung) p.append(abschnitt('So gehst du vor', liste(e.anleitung, true)));
-    if (e.baum) p.append(abschnitt('Aufbau', mk('pre', 'baum', e.baum)));
+    if (e.baum) p.append(abschnitt('Ordnerstruktur', mk('pre', 'baum', e.baum)));
+    if (e.dateien) {
+      const dl = mk('dl', 'dateien');
+      e.dateien.forEach(([k, t]) => dl.append(mk('dt', null, k), mk('dd', null, t)));
+      p.append(abschnitt('Dateien', dl));
+    }
     if (e.hinweise) p.append(abschnitt('Wichtig', liste(e.hinweise), 'hinweis'));
     if (e.werkzeuge) p.append(abschnitt('Werkzeuge', liste(e.werkzeuge)));
     if (e.bilder) {
@@ -327,6 +332,11 @@
       p.append(abschnitt('Bilder', g));
     }
     if (e.unterlagen) p.append(abschnitt('Unterlagen', unterlagenListe(e.unterlagen)));
+    if (e.siehe) {
+      const box = mk('div', 'verweise');
+      e.siehe.forEach(id => box.append(verweis(id, ALLE[id].baum ? 'Ordnerstruktur' : null)));
+      p.append(abschnitt('Siehe auch', box));
+    }
 
     const gruppen = { 'Kommt von': [], 'Geht weiter an': [], 'Liest': [], 'Schreibt': [] };
     D.fluesse.forEach(f => {
