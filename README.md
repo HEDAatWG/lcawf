@@ -17,12 +17,19 @@ Online: <https://hedaatwg.github.io/lcawf/>
 | `dokumente/` | Unterlagen, die zu einem Element gehören (HTML-Seiten, PDF) | ja |
 | `bilder/` | Bilder für das Detailfeld (PNG, JPG, WebP, SVG) | ja |
 | `werkzeuge/pruefen.js` | prüft `daten/prozess.js` vor dem Hochladen | nein |
+| `werkzeuge/pdf_erstellen.py` | erzeugt das PDF aus `daten/prozess.js` | nein |
 
-Nach jeder Änderung prüfen und dann im Browser ansehen:
+Nach jeder Änderung prüfen, das PDF neu erzeugen und im Browser ansehen:
 
 ```
 node werkzeuge/pruefen.js
+python werkzeuge/pdf_erstellen.py
 ```
+
+Das PDF (`dokumente/lca-workflow-bpmn.pdf`, Knopf «PDF ↓» auf der Seite) entsteht aus derselben
+Datendatei: Diagramme mit nummerierten Schritten, Legende und eine Beschreibung aller Schritte.
+So lässt sich der Prozess auch nur mit dem PDF verstehen. Das Skript braucht Node.js und
+`pip install reportlab`. `pruefen.js` meldet, wenn das PDF älter ist als die Daten.
 
 `index.html` lässt sich direkt per Doppelklick öffnen, ein Webserver ist nicht nötig.
 

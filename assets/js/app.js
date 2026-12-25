@@ -477,11 +477,35 @@
     $('dneu').href = u.datei;
     inhalt.textContent = '';
     if (u.art === 'bild') { const img = mk('img'); img.src = u.datei; img.alt = u.titel; inhalt.append(img); }
-    else { const f = mk('iframe'); f.src = u.datei; f.title = u.titel; inhalt.append(f); }
+    else {
+      const f = mk('iframe');
+      f.src = u.datei; f.title = u.titel;
+      f.onload = () => { try { f.contentDocument.documentElement.dataset.theme = istDunkel() ? 'dark' : 'light'; } catch (e) { /* fremde Seite */ } };
+      inhalt.append(f);
+    }
     dlg.showModal();
   }
   $('dzu').onclick = () => $('dialog').close();
   $('dialog').addEventListener('click', ev => { if (ev.target === $('dialog')) $('dialog').close(); });
+
+  // Hell oder dunkel, die Wahl bleibt im Browser gespeichert
+  const wurzel = document.documentElement;
+  const istDunkel = () => wurzel.dataset.theme ? wurzel.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  function themaKnopf() {
+    const b = $('thema'), d = istDunkel();
+    b.textContent = d ? '☀' : '☾';
+    b.setAttribute('aria-label', d ? 'Helles Design' : 'Dunkles Design');
+    b.title = b.getAttribute('aria-label');
+  }
+  $('thema').onclick = () => {
+    wurzel.dataset.theme = istDunkel() ? 'light' : 'dark';
+    try { localStorage.setItem('lcawf-thema', wurzel.dataset.theme); } catch (e) { /* ohne Speicher gilt die Wahl bis zum Neuladen */ }
+    themaKnopf();
+  };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themaKnopf);
+  themaKnopf();
+  if (P.pdf) $('pdf').href = P.pdf;
+  $('pdf').title = 'BPMN-Modell mit Beschreibung aller Schritte als PDF (Stand ' + P.stand + ')';
 
   // Start: Element oder Teilprozess aus der Adresse
   function ausAdresse() {

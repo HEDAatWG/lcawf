@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <script>try { const t = localStorage.getItem('lcawf-thema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LCA Workflow</title>
   <meta name="claude:search" content="Interaktives BPMN-2.0-Prozessmodell eines LCA-Workflows (Ökobilanz des Tragwerks nach SIA 2032) von Revit über IFC, Excel und SharePoint bis zum Power-BI-Dashboard. Ein Klick auf ein Element zeigt Beschreibung, Anleitung und Unterlagen, ein Rundgang führt Schritt für Schritt durch den Ablauf, Teilprozesse lassen sich öffnen. Swimlane-Diagramm mit Bahnen, Aufgaben, Gateways und Datenobjekten, ähnlich einem Prozesshandbuch.">
@@ -18,11 +19,14 @@
         <h1 id="titel">LCA Workflow</h1>
         <p class="lead" id="untertitel"></p>
       </div>
-      <div class="tools" role="group" aria-label="Zoom">
+      <div class="tools" role="group" aria-label="Ansicht">
         <button class="tbtn" id="zout" type="button" aria-label="Verkleinern">−</button>
         <span class="zoomval" id="zval" aria-live="polite">100 %</span>
         <button class="tbtn" id="zin" type="button" aria-label="Vergrössern">+</button>
         <button class="tbtn" id="zfit" type="button">Einpassen</button>
+        <span class="trenn" aria-hidden="true"></span>
+        <a class="tbtn" id="pdf" href="dokumente/lca-workflow-bpmn.pdf" download="LCA-Workflow-BPMN.pdf" target="_blank" rel="noopener">PDF ↓</a>
+        <button class="tbtn" id="thema" type="button" aria-label="Dunkles Design">☾</button>
       </div>
     </header>
 

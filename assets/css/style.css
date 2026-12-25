@@ -51,6 +51,8 @@ h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 600; text-wrap: 
 .tools { display: flex; align-items: center; gap: 6px; }
 .tbtn { min-width: 36px; height: 36px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
 .tbtn:hover { border-color: var(--accent); }
+.tbtn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink); }
+.trenn { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
 .zoomval { font: 500 12px var(--mono); color: var(--muted); min-width: 50px; text-align: center; }
 
 .leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }

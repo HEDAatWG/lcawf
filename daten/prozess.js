@@ -19,12 +19,13 @@ window.PROZESS = {
   titel: 'LCA Workflow',
   untertitel: 'Ökobilanz des Tragwerks nach SIA 2032, von den Modelldaten bis zum Dashboard',
   stand: '25.12.2026',
+  adresse: 'https://hedaatwg.github.io/lcawf/',   // Online-Adresse, für Links im PDF
+  pdf: 'dokumente/lca-workflow-bpmn.pdf',         // erzeugt mit: python werkzeuge/pdf_erstellen.py
   einstieg: [
     'Das Diagramm zeigt den ganzen Ablauf in der Notation BPMN 2.0. Jede Bahn steht für eine Tätigkeit und das Programm, in dem sie stattfindet.',
     'Ein Klick auf ein Element zeigt, was dort passiert, wie man vorgeht und welche Unterlagen es gibt. Der Rundgang führt Schritt für Schritt durch den ganzen Ablauf.'
   ],
   unterlagen: [
-    { titel: 'BPMN-Modell als PDF (Stand 21.12.2026)', datei: 'dokumente/lca-workflow-bpmn.pdf', art: 'pdf' },
     { titel: 'Repository ifc-to-excel (Skripte und Rechenregeln)', datei: 'https://github.com/HEDAatWG/ifc-to-excel', art: 'link' }
   ],
   rundgang: ['start', 'grundlagen', 'materialdatenbank', 'modell', 'export', 'modell-ifc', 'pruefen', 'qualitaet',

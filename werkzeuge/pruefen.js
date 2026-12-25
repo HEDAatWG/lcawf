@@ -97,5 +97,10 @@ Object.keys(P.diagramme).forEach(did => { if (alle[did]) F('Diagramm «' + did +
 (P.rundgang || []).forEach(id => { if (!alle[id]) F('rundgang: «' + id + '» gibt es nicht'); });
 (P.unterlagen || []).forEach(u => datei(u.datei, 'unterlagen'));
 
+if (P.pdf) {
+  const pdf = path.join(wurzel, P.pdf), daten = path.join(wurzel, 'daten', 'prozess.js');
+  if (!fs.existsSync(pdf)) F('PDF fehlt: ' + P.pdf + ' (python werkzeuge/pdf_erstellen.py)');
+  else if (fs.statSync(pdf).mtimeMs < fs.statSync(daten).mtimeMs) H('Das PDF ist älter als daten/prozess.js. Neu erzeugen: python werkzeuge/pdf_erstellen.py');
+}
 console.log(`${anzahl} Elemente in ${Object.keys(P.diagramme).length} Diagrammen: ${fehler} Fehler, ${hinweise} Hinweise`);
 process.exit(fehler ? 1 : 0);
