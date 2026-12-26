@@ -31,6 +31,9 @@ Datendatei: Diagramme mit nummerierten Schritten, Legende und eine Beschreibung 
 So lässt sich der Prozess auch nur mit dem PDF verstehen. Das Skript braucht Node.js und
 `pip install reportlab`. `pruefen.js` meldet, wenn das PDF älter ist als die Daten.
 
+`pruefen.js` setzt ausserdem die Versionsnummer `?v=…` in `index.html`. So lädt der Browser nach
+einer Änderung die neuen Dateien und nicht alte aus seinem Zwischenspeicher.
+
 `index.html` lässt sich direkt per Doppelklick öffnen, ein Webserver ist nicht nötig.
 
 ## Element ergänzen

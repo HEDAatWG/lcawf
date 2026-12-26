@@ -97,6 +97,18 @@ Object.keys(P.diagramme).forEach(did => { if (alle[did]) F('Diagramm «' + did +
 (P.rundgang || []).forEach(id => { if (!alle[id]) F('rundgang: «' + id + '» gibt es nicht'); });
 (P.unterlagen || []).forEach(u => datei(u.datei, 'unterlagen'));
 
+// Versionsnummer in index.html: neue Dateien werden geladen statt alter aus dem Browser-Speicher
+const DATEIEN = ['assets/css/style.css', 'assets/js/app.js', 'daten/prozess.js'];
+const version = require('crypto').createHash('sha1')
+  .update(DATEIEN.map(d => fs.readFileSync(path.join(wurzel, d), 'utf8').replace(/\r\n/g, '\n')).join('\n')).digest('hex').slice(0, 8);
+const indexPfad = path.join(wurzel, 'index.html');
+let index = fs.readFileSync(indexPfad, 'utf8');
+const neu = DATEIEN.reduce((h, d) => h.replace(new RegExp('"' + d.replace(/[./]/g, '\\$&') + '(\\?v=[0-9a-f]*)?"'), '"' + d + '?v=' + version + '"'), index);
+if (neu !== index) {
+  fs.writeFileSync(indexPfad, neu);
+  console.log('GESETZT  Versionsnummer in index.html: ' + version);
+}
+
 if (P.pdf) {
   const pdf = path.join(wurzel, P.pdf), daten = path.join(wurzel, 'daten', 'prozess.js');
   if (!fs.existsSync(pdf)) F('PDF fehlt: ' + P.pdf + ' (python werkzeuge/pdf_erstellen.py)');
