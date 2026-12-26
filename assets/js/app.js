@@ -122,6 +122,7 @@
       s = `<circle class="form ${e.typ}" cx="${x}" cy="${y}" r="16"/>`;
     } else if (e.typ === 'datenobjekt') {
       s = `<path class="form" d="M${x - 13} ${y - 17}h18l8 8v26h-26z"/><path class="falz" d="M${x + 5} ${y - 17}v8h8"/>`;
+      if (e.sammlung) s += `<path class="sammlung" d="M${x - 4} ${y + 5}v8M${x} ${y + 5}v8M${x + 4} ${y + 5}v8"/>`;   // BPMN: mehrere Dateien
     } else if (e.typ === 'datenspeicher') {
       s = `<path class="form" d="M${x - 20} ${y - 13}v26a20 5 0 0 0 40 0v-26"/><ellipse class="form" cx="${x}" cy="${y - 13}" rx="20" ry="5"/>` +
         `<path class="falz" d="M${x - 20} ${y - 8}a20 5 0 0 0 40 0M${x - 20} ${y - 3}a20 5 0 0 0 40 0"/>`;
@@ -316,6 +317,7 @@
       e.dateien.forEach(([k, t]) => dl.append(mk('dt', null, k), mk('dd', null, t)));
       p.append(abschnitt('Dateien', dl));
     }
+    if (e.offen) p.append(abschnitt('Noch offen', liste(e.offen), 'offen'));
     if (e.hinweise) p.append(abschnitt('Wichtig', liste(e.hinweise), 'hinweis'));
     if (e.werkzeuge) p.append(abschnitt('Werkzeuge', liste(e.werkzeuge)));
     if (e.bilder) {
@@ -373,7 +375,7 @@
     const eintraege = [
       ['start', 'Start'], ['ende', 'Ende'], ['benutzer', 'Aufgabe von Hand'], ['service', 'Automatische Aufgabe'],
       ['skript', 'Skript'], ['teilprozess', 'Teilprozess, zum Öffnen'], ['gateway', 'Entscheid oder Zusammenführung'],
-      ['datenobjekt', 'Datei'], ['datenspeicher', 'Ablage oder Datenbank'], ['ablauf', 'Ablauf (Sequenzfluss)'], ['daten', 'Daten lesen oder schreiben']
+      ['datenobjekt', 'Datei'], ['sammlung', 'Mehrere Dateien'], ['datenspeicher', 'Ablage oder Datenbank'], ['ablauf', 'Ablauf (Sequenzfluss)'], ['daten', 'Daten lesen oder schreiben']
     ];
     for (const [typ, t] of eintraege) {
       const m = document.createElementNS(SVGNS, 'svg');
@@ -382,7 +384,7 @@
       m.setAttribute('aria-hidden', 'true');
       if (typ === 'ablauf' || typ === 'daten') m.innerHTML = `<path class="fl ${typ}" d="M-22 0H20" marker-end="url(#l-${typ})"/><defs><marker id="l-${typ}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="${typ === 'ablauf' ? 'spitze' : 'spitze-offen'}" d="M0 0L10 5L0 10${typ === 'ablauf' ? 'z' : ''}"/></marker></defs>`;
       else {
-        const e = { id: 'x', typ, x: 0, y: 0, titel: '', ohneBeschriftung: true, zeilen: [] };
+        const e = { id: 'x', typ: typ === 'sammlung' ? 'datenobjekt' : typ, sammlung: typ === 'sammlung', x: 0, y: 0, titel: '', ohneBeschriftung: true, zeilen: [] };
         m.innerHTML = `<g transform="scale(${istAufgabe(e) ? 0.4 : 0.8})">${element(e, { nr: 1 })}</g>`;
         m.querySelector('.el').removeAttribute('tabindex');
         m.querySelector('.el').removeAttribute('role');

@@ -57,6 +57,7 @@ for (const [did, d] of Object.entries(P.diagramme)) {
       if (z.length > 3 || z.some(s => s.length > 19)) F(wo + ': zeilen zu lang (höchstens 3 Zeilen mit 19 Zeichen)');
     }
     if (e.typ === 'teilprozess' && !P.diagramme[e.diagramm]) F(wo + ': Teilprozess ohne gültiges diagramm');
+    (e.offen || []).forEach(t => H(wo + ': noch offen: ' + t));
     (e.unterlagen || []).forEach(u => datei(u.datei, wo));
     (e.siehe || []).forEach(id => { if (!quelle.includes("id: '" + id + "'")) F(wo + ': siehe «' + id + '» gibt es nicht'); });
     (e.bilder || []).forEach(b => datei(b.datei, wo));

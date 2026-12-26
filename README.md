@@ -45,6 +45,7 @@ Ein Element ist ein Eintrag in `elemente` eines Diagramms in `daten/prozess.js`:
   text: 'Was hier passiert, in ein bis zwei Sätzen.',
   anleitung: ['Erster Schritt.', 'Zweiter Schritt.'],          // nummerierte Anleitung
   hinweise: ['Wichtiger Hinweis.'],                              // gelb hervorgehoben
+  offen: ['Was noch geklärt werden muss.'],                     // «Noch offen», pruefen.js meldet es
   werkzeuge: ['Autodesk Revit'],
   bilder: [{ datei: 'bilder/ifc-export-einstellungen.png', text: 'Export-Einstellungen in Revit' }],
   unterlagen: [{ titel: 'IFC Materialkette DTV', datei: 'dokumente/ifc-materialkette-dtv.html', art: 'seite' }] }
@@ -59,6 +60,7 @@ Ein Element ist ein Eintrag in `elemente` eines Diagramms in `daten/prozess.js`:
 - `beschriftung`: optional für Gateways, Ereignisse und Daten: `{ x, y, anker: 'start' | 'middle' | 'end' }`.
 - `baum`: optional, ein Ordner- oder Dateibaum als Text (siehe `sharepoint`).
 - `dateien`: optional, Dateitypen mit Erklärung, z. B. `[['.ifc', 'IFC-Export aus Revit']]`.
+- `sammlung: true`: bei einem Datenobjekt, zeichnet das BPMN-Zeichen für mehrere Dateien.
 - `siehe`: optional, ids anderer Elemente, auf die das Detailfeld unter «Siehe auch» verweist.
 
 Unterlagen (`art`): `seite` und `bild` öffnen sich in einem Fenster auf der Seite, `pdf` und `link`

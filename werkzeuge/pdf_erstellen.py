@@ -172,6 +172,9 @@ class Diagramm(Flowable):
                 pa = c.beginPath(); pa.moveTo(X(x - 13), Y(y - 17)); pa.lineTo(X(x + 5), Y(y - 17)); pa.lineTo(X(x + 13), Y(y - 9))
                 pa.lineTo(X(x + 13), Y(y + 17)); pa.lineTo(X(x - 13), Y(y + 17)); pa.close(); c.drawPath(pa, fill=1)
                 c.setLineWidth(s); c.line(X(x + 5), Y(y - 17), X(x + 5), Y(y - 9)); c.line(X(x + 5), Y(y - 9), X(x + 13), Y(y - 9))
+                if e.get('sammlung'):   # BPMN: mehrere Dateien
+                    c.setLineWidth(1.4 * s)
+                    for k in (-4, 0, 4): c.line(X(x + k), Y(y + 5), X(x + k), Y(y + 13))
             elif e['typ'] == 'datenspeicher':
                 c.rect(X(x - 20), Y(y + 13), 40 * s, 26 * s, fill=1, stroke=0)
                 c.ellipse(X(x - 20), Y(y + 18), X(x + 20), Y(y + 8), fill=1)
@@ -214,7 +217,7 @@ class Legende(Flowable):
         n = 2 + len(P['diagramme']) - 1
         self.eintraege = [('start', 'Start'), ('ende', 'Ende'), ('benutzer', 'Aufgabe von Hand'), ('service', 'automatische Aufgabe'),
                           ('skript', 'Skript'), ('teilprozess', 'Teilprozess (eigene Seite)'), ('gateway', 'Entscheid oder Zusammenführung'),
-                          ('datenobjekt', 'Datei'), ('datenspeicher', 'Ablage oder Datenbank'), ('ablauf', 'Ablauf'),
+                          ('datenobjekt', 'Datei'), ('sammlung', 'mehrere Dateien'), ('datenspeicher', 'Ablage oder Datenbank'), ('ablauf', 'Ablauf'),
                           ('daten', 'Daten lesen oder schreiben'), ('nummer', f'Schritt, beschrieben ab Seite {n}')]
         self.zeilen = self.umbrechen()
         self.height = 24 * len(self.zeilen)
@@ -249,8 +252,10 @@ class Legende(Flowable):
             c.setLineWidth(1.6); c.line(x - 3, y - 3, x + 3, y + 3); c.line(x - 3, y + 3, x + 3, y - 3)
         elif typ in ('start', 'ende'):
             c.setLineWidth(2.6 if typ == 'ende' else 1.1); c.circle(x, y, 8, fill=1)
-        elif typ == 'datenobjekt':
+        elif typ in ('datenobjekt', 'sammlung'):
             pa = c.beginPath(); pa.moveTo(x - 7, y + 9); pa.lineTo(x + 3, y + 9); pa.lineTo(x + 7, y + 5); pa.lineTo(x + 7, y - 9); pa.lineTo(x - 7, y - 9); pa.close(); c.drawPath(pa, fill=1)
+            if typ == 'sammlung':
+                for k in (-3, 0, 3): c.line(x + k, y - 7, x + k, y - 2)
         elif typ == 'datenspeicher':
             c.rect(x - 10, y - 7, 20, 14, fill=1, stroke=0); c.line(x - 10, y - 7, x - 10, y + 7); c.line(x + 10, y - 7, x + 10, y + 7)
             c.ellipse(x - 10, y + 4, x + 10, y + 10, fill=1)
@@ -300,6 +305,9 @@ def schritt(e):
     if e.get('anleitung'):
         teile.append(Paragraph('So gehst du vor', ST['z']))
         teile += [Paragraph(escape(t), ST['li'], bulletText=f'{i}.') for i, t in enumerate(e['anleitung'], 1)]
+    if e.get('offen'):
+        teile.append(Paragraph('Noch offen', ST['z']))
+        teile += [Paragraph(escape(t), ST['wichtig'], bulletText='?') for t in e['offen']]
     if e.get('hinweise'):
         teile.append(Paragraph('Wichtig', ST['z']))
         teile += [Paragraph(escape(t), ST['wichtig'], bulletText='!') for t in e['hinweise']]
