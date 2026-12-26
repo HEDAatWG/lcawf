@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ISO 19650 im LCA Workflow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <style>
+    :root { --bg: #f9fafb; --panel: #fff; --ink: #18212b; --muted: #566270; --line: #d3d9df; --accent: #1f4e8c;
+      --s1: #fbefd5; --s2: #dce7f7; --s3: #d5eef0; --s4: #e3e7eb; color-scheme: light; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161c22; --panel: #1d252d; --ink: #e7ecf0; --muted: #9aa6b2;
+      --line: #33404b; --accent: #8db8ff; --s1: #3a2d14; --s2: #24344a; --s3: #1f3a3f; --s4: #29323b; color-scheme: dark; } }
+    :root[data-theme="dark"] { --bg: #161c22; --panel: #1d252d; --ink: #e7ecf0; --muted: #9aa6b2; --line: #33404b; --accent: #8db8ff;
+      --s1: #3a2d14; --s2: #24344a; --s3: #1f3a3f; --s4: #29323b; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "IBM Plex Sans", system-ui, sans-serif; padding: 32px max(16px, 4vw) 56px; }
+    main { max-width: 980px; margin: 0 auto; }
+    a { color: var(--accent); }
+    .zurueck { font-size: 14px; margin: 0 0 18px; }
+    h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+    h2 { font-size: 20px; margin: 36px 0 10px; }
+    .lead { color: var(--muted); margin: 0 0 8px; max-width: 70ch; }
+    p { max-width: 70ch; }
+    .kette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+    .zustand { border: 1px solid var(--line); border-radius: 6px; padding: 12px; position: relative; }
+    .zustand:nth-child(1) { background: var(--s1); } .zustand:nth-child(2) { background: var(--s2); }
+    .zustand:nth-child(3) { background: var(--s3); } .zustand:nth-child(4) { background: var(--s4); }
+    .zustand b { display: block; }
+    .zustand code { font: 13px "IBM Plex Mono", monospace; }
+    .zustand p { margin: 6px 0 0; font-size: 14px; }
+    .uebergang { color: var(--muted); font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font: 500 13px "IBM Plex Mono", monospace; color: var(--muted); }
+    .fuss { margin-top: 40px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+    @media (max-width: 700px) { .kette { grid-template-columns: minmax(0, 1fr); } table { font-size: 14px; } }
+  </style>
+</head>
+<body>
+<main>
+  <p class="zurueck"><a href="../index.html#sp-geteilt" target="_top">← LCA Workflow: SharePoint-Ordner</a></p>
+  <h1>ISO 19650 im LCA Workflow</h1>
+  <p class="lead">Der Workflow übernimmt aus der ISO 19650 nur zwei Teile: die Rollen für die Bahnen im Diagramm und die Zustände der gemeinsamen Datenumgebung (CDE) für den SharePoint-Ordner. Beschaffung, BIM-Abwicklungsplan und Verträge regelt er nicht.</p>
+
+  <h2>Zustände der gemeinsamen Datenumgebung</h2>
+  <p>Jede Datei durchläuft vier Zustände. Im SharePoint-Ordner ist jeder Zustand ein Unterordner des Projektordners.</p>
+  <div class="kette">
+    <div class="zustand"><b>In Arbeit</b><code>01_In_Arbeit</code><p>Die Mappe wird befüllt und angereichert. Nur das Informationsmanagement arbeitet daran.</p></div>
+    <div class="zustand"><b>Geteilt</b><code>02_Geteilt</code><p>IFC nach dem Export, Mappe nach der Aufbereitung. Bereit zur Prüfung und Freigabe.</p></div>
+    <div class="zustand"><b>Veröffentlicht</b><code>03_Veroeffentlicht</code><p>Von der Projektleitung freigegeben. Nur diese Dateien liest Power BI.</p></div>
+    <div class="zustand"><b>Archiviert</b><code>04_Archiviert</code><p>Überholte Stände. Sie bleiben nachvollziehbar, erscheinen aber nicht mehr im Dashboard.</p></div>
+  </div>
+  <p class="uebergang">In Arbeit → Geteilt: «Mappe zur Freigabe teilen» · Geteilt → Veröffentlicht: «Stand prüfen und freigeben», dann «Stand veröffentlichen» · Veröffentlicht → Archiviert: wenn ein neuer Stand den alten ersetzt.</p>
+
+  <h2>Rollen in den Bahnen</h2>
+  <table>
+    <thead><tr><th>Bahn</th><th>Begriff in ISO 19650</th><th>Aufgaben im Workflow</th></tr></thead>
+    <tbody>
+      <tr><td>Autor:in</td><td>Aufgabenteam, das die Information erstellt</td><td>Modell in Revit erstellen und anpassen, IFC exportieren</td></tr>
+      <tr><td>Informationsmanagement</td><td>Informationsmanagement-Funktion: prüft Informationen und führt die gemeinsame Datenumgebung</td><td>IDS-Prüfung, Aufbereitung in Excel, Ablage und Veröffentlichung, Daten in Power BI laden</td></tr>
+      <tr><td>Projektleitung</td><td>gibt Informationen frei, bevor sie veröffentlicht werden</td><td>Stand prüfen und freigeben, Varianten und Stände vergleichen</td></tr>
+    </tbody>
+  </table>
+  <p>Der Workflow läuft innerhalb einer Firma. Darum sind alle Rollen Bahnen in einem Pool. Arbeiten Autor:in und Informationsmanagement in verschiedenen Firmen, wären es zwei Pools mit Nachrichten dazwischen.</p>
+
+  <h2>IDS als Informationsanforderung</h2>
+  <p>ISO 19650 verlangt, dass festgelegt ist, welche Informationen geliefert werden müssen (Informationsanforderungen). Das IDS (Information Delivery Specification von buildingSMART) hält einen Teil davon maschinenlesbar fest: welche Eigenschaften ein IFC enthalten muss. Darum kann der Viewer in einem Schritt prüfen und die Daten ausgeben. Das Ergebnis steht als IDS-Prüfbericht in der Mappe und belegt die Prüfung.</p>
+
+  <p class="fuss">Grundlage: ISO 19650-1 (Begriffe und Grundsätze) und ISO 19650-2 (Lieferphase). In der Schweiz ergänzt das SIA-Merkblatt 2051 die Anwendung von BIM. Diese Seite fasst nur zusammen, was der LCA Workflow davon verwendet.</p>
+</main>
+</body>
+</html>

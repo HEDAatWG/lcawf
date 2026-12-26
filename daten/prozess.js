@@ -3,7 +3,9 @@
  *
  * Nur diese Datei wird für neue Inhalte geändert. Darstellung (assets/css) und Logik (assets/js)
  * bleiben gleich. Wie man Elemente, Flüsse, Bilder und Dokumente ergänzt, steht in README.md.
- * Nach jeder Änderung prüfen: node werkzeuge/pruefen.js
+ * Nach jeder Änderung prüfen und das PDF neu erzeugen:
+ *   node werkzeuge/pruefen.js
+ *   python werkzeuge/pdf_erstellen.py
  *
  * Koordinaten: x und y sind die Mitte des Elements in Zeichnungseinheiten (wie Punkte im PDF).
  * Typen (BPMN 2.0):
@@ -14,6 +16,9 @@
  *   gateway                         exklusives Gateway (Entscheid oder Zusammenführung)
  *   datenobjekt, datenspeicher      Datei bzw. Ablage oder Datenbank (sammlung: true = mehrere Dateien)
  * Flüsse: art 'ablauf' (Sequenzfluss) oder 'daten' (Datenassoziation).
+ * Diagramme: 'haupt' ist der Ablauf pro Modellstand. Diagramme mit «uebergeordnet» sind eigene
+ * Prozesse mit anderem Takt, Diagramme eines Teilprozesses werden ohne Pool gezeichnet.
+ * Bahnen: Rollen nach ISO 19650 (Autor:in, Informationsmanagement, Projektleitung).
  */
 window.PROZESS = {
   titel: 'LCA Workflow',
@@ -22,43 +27,35 @@ window.PROZESS = {
   adresse: 'https://hedaatwg.github.io/lcawf/',   // Online-Adresse, für Links im PDF
   pdf: 'dokumente/lca-workflow-bpmn.pdf',         // erzeugt mit: python werkzeuge/pdf_erstellen.py
   einstieg: [
-    'Das Diagramm zeigt den ganzen Ablauf in der Notation BPMN 2.0. Jede Bahn steht für eine Tätigkeit und das Programm, in dem sie stattfindet.',
-    'Ein Klick auf ein Element zeigt, was dort passiert, wie man vorgeht und welche Unterlagen es gibt. Der Rundgang führt Schritt für Schritt durch den ganzen Ablauf.'
+    'Das Diagramm zeigt den Ablauf für einen Modellstand in der Notation BPMN 2.0. Die Bahnen sind die Rollen nach ISO 19650: Autor:in, Informationsmanagement und Projektleitung.',
+    'Ein Klick auf ein Element zeigt, was dort passiert, wie man vorgeht und welche Unterlagen es gibt. Der Rundgang führt Schritt für Schritt durch alle Prozesse.'
   ],
   unterlagen: [
+    { titel: 'ISO 19650 im LCA Workflow: Rollen und CDE-Zustände', datei: 'dokumente/iso-19650-cde.html', art: 'seite' },
     { titel: 'Repository ifc-to-excel (Skripte und Rechenregeln)', datei: 'https://github.com/HEDAatWG/ifc-to-excel', art: 'link' }
   ],
-  rundgang: ['start', 'grundlagen', 'materialdatenbank', 'modell', 'export', 'sharepoint-ifc', 'modell-ifc', 'vorlage',
-    'viewer', 'ids', 'abfuellen', 'kontrolle', 'qualitaet', 'bcf', 'anpassen', 'werte', 'skript', 'ergebnisse',
-    'anpassung', 'ablegen', 'sharepoint', 'pbi-vorlage', 'laden', 'vergleich', 'ende'],
+  rundgang: ['gp-pflegen', 'pv-ordner', 'pv-pbi',
+    'start', 'materialdatenbank', 'modell', 'export', 'sharepoint-ifc', 'modell-ifc', 'vorlage', 'viewer', 'ids', 'ids-bericht',
+    'abfuellen', 'workbook', 'kontrolle', 'qualitaet', 'bcf', 'anpassen', 'frueher', 'uebernehmen', 'werte', 'aenderungen',
+    'skript', 'ergebnisse', 'anpassung', 'ablegen', 'sp-geteilt', 'freigabe', 'freigegeben', 'veroeffentlichen', 'sp-veroeff',
+    'laden', 'vergleich', 'ende'],
 
   diagramme: {
     haupt: {
       titel: 'LCA Workflow',
-      breite: 1900, hoehe: 840,
+      breite: 2320, hoehe: 840,
       lanes: [
-        { id: 'modellierung', name: 'Modellierung', werkzeug: 'Revit', y0: 100, y1: 300, farbe: 1 },
-        { id: 'oekobilanz', name: 'Prüfung und Aufbereitung', werkzeug: 'Excel', y0: 300, y1: 620, farbe: 2 },
-        { id: 'auswertung', name: 'Auswertung', werkzeug: 'Power BI', y0: 620, y1: 780, farbe: 3 }
+        { id: 'autor', name: 'Autor:in', werkzeug: 'Aufgabenteam · Revit', y0: 100, y1: 300, farbe: 1 },
+        { id: 'im', name: 'Informationsmanagement', werkzeug: 'Prüfung und Ökobilanz · Excel, Power BI', y0: 300, y1: 620, farbe: 2 },
+        { id: 'pl', name: 'Projektleitung', werkzeug: 'Freigabe und Entscheid', y0: 620, y1: 790, farbe: 3 }
       ],
       elemente: [
-        { id: 'start', typ: 'start', lane: 'oekobilanz', x: 140, y: 460, titel: 'Projektstart',
-          text: 'Ein Projekt oder ein neuer Modellstand wird bilanziert. Der Ablauf läuft für jede Variante und jeden Stand einmal durch.' },
+        { id: 'start', typ: 'start', lane: 'autor', x: 140, y: 240, titel: 'Modellstand zu bilanzieren',
+          zeilen: ['Modellstand', 'zu bilanzieren'],
+          text: 'Eine Variante oder ein neuer Modellstand soll bilanziert werden. Der Ablauf läuft für jede Variante und jeden Stand einmal durch. Grundlagen und Projektordner sind vorbereitet.',
+          siehe: ['gp-pflegen', 'pv-ordner'] },
 
-        { id: 'grundlagen', typ: 'benutzer', lane: 'oekobilanz', x: 226, y: 460, titel: 'Grundlagen bereitstellen',
-          text: 'Die KBOB-Werte und die EPD-Werte werden vereinheitlicht und in der Materialdatenbank geführt. Dazu kommen die eBKP-H-Nummern, nach denen die Bauteile eingeteilt werden.',
-          anleitung: [
-            'KBOB-Ökobilanzdaten in der gewünschten Version bereitstellen.',
-            'Fehlende Produkte mit EPD-Werten ergänzen.',
-            'KBOB- und EPD-Werte in der Materialdatenbank vereinheitlichen.',
-            'eBKP-H-Nummern für die Bauteile festlegen.'
-          ] },
-
-        { id: 'materialdatenbank', typ: 'datenspeicher', lane: 'oekobilanz', x: 140, y: 350, titel: 'Materialdatenbank',
-          zeilen: ['Materialdatenbank', 'KBOB, EPD'], beschriftung: { x: 166, y: 346, anker: 'start' },
-          text: 'Die vereinheitlichten Umweltkennwerte aus KBOB und EPD. Daraus kommt das Material für die Modellierung in Revit.' },
-
-        { id: 'modell', typ: 'benutzer', lane: 'modellierung', x: 226, y: 240, titel: 'Modell in Revit erstellen',
+        { id: 'modell', typ: 'benutzer', lane: 'autor', x: 226, y: 240, titel: 'Modell in Revit erstellen',
           text: 'Das Gebäudemodell entsteht in Revit, mit dem Material aus der Materialdatenbank und den Bauteilen mit eBKP-H-Nummer.',
           anleitung: [
             'Materialien aus der Materialdatenbank verwenden. Die KBOB-Kennwerte gehören als Material-Eigenschaften (wg_KBOB_Oeko_…) zum Material.',
@@ -67,118 +64,142 @@ window.PROZESS = {
           ],
           werkzeuge: ['Autodesk Revit'] },
 
-        { id: 'zusammen-modell', typ: 'gateway', lane: 'modellierung', x: 383, y: 240, titel: 'Zusammenführung',
+        { id: 'materialdatenbank', typ: 'datenspeicher', lane: 'im', x: 226, y: 350, titel: 'Materialdatenbank',
+          zeilen: ['Materialdatenbank', 'KBOB, EPD'], beschriftung: { x: 252, y: 346, anker: 'start' },
+          text: 'Die vereinheitlichten Umweltkennwerte aus KBOB und EPD. Sie wird im eigenen Prozess «Grundlagen pflegen» nachgeführt und hier nur gelesen.',
+          siehe: ['gp-pflegen'] },
+
+        { id: 'zusammen-modell', typ: 'gateway', lane: 'autor', x: 383, y: 240, titel: 'Zusammenführung',
           ohneBeschriftung: true,
           text: 'Hier treffen das neue Modell und das angepasste Modell zusammen. Beide gehen in den IFC-Export.' },
 
-        { id: 'export', typ: 'service', lane: 'modellierung', x: 474, y: 240, titel: 'IFC exportieren',
-          text: 'Revit exportiert das Modell als IFC4 im Design Transfer View und legt die Datei im SharePoint-Ordner des Projekts ab. Andere Exporte, zum Beispiel der Reference View, enthalten die nötigen Daten nicht.',
+        { id: 'export', typ: 'benutzer', lane: 'autor', x: 474, y: 240, titel: 'IFC exportieren',
+          text: 'Revit exportiert das Modell als IFC4 im Design Transfer View. Die Datei wird im Projektordner unter «02_Geteilt» abgelegt, damit das Informationsmanagement sie prüfen kann. Andere Exporte, zum Beispiel der Reference View, enthalten die nötigen Daten nicht.',
           anleitung: [
             'In Revit als IFC4 Design Transfer View exportieren.',
             'Die Datei nach Projekt, Variante und Stand benennen, zum Beispiel Projekt_Variante1_Stand1.ifc.',
-            'Die Datei im Projektordner auf SharePoint ablegen, im selben Ordner wie später die Excel-Datei.'
+            'Im Projektordner unter «02_Geteilt» ablegen.'
           ],
           hinweise: ['Die IFC-Datei wird nach dem Export nie bearbeitet. Fehler werden im Modell in Revit behoben und neu exportiert.'],
           werkzeuge: ['Autodesk Revit, IFC-Export'],
-          siehe: ['sharepoint'],
+          siehe: ['sp-geteilt'],
           unterlagen: [{ titel: 'IFC Materialkette DTV: so hängen Bauteil, Material und Code im IFC zusammen', datei: 'dokumente/ifc-materialkette-dtv.html', art: 'seite' }] },
 
-        { id: 'sharepoint-ifc', typ: 'datenspeicher', lane: 'oekobilanz', x: 400, y: 350, titel: 'SharePoint-Ordner',
-          beschriftung: { x: 400, y: 384, anker: 'middle' },
-          text: 'Derselbe SharePoint-Ordner wie bei der Ablage der Excel-Datei. Die IFC-Datei liegt im Projektordner neben der Excel-Datei mit demselben Namen.',
-          siehe: ['sharepoint'] },
+        { id: 'sharepoint-ifc', typ: 'datenspeicher', lane: 'im', x: 400, y: 350, titel: 'SharePoint-Ordner [Geteilt]',
+          zeilen: ['SharePoint-Ordner', '[Geteilt]'], beschriftung: { x: 400, y: 384, anker: 'middle' },
+          text: 'Derselbe Projektordner wie bei der Ablage der Excel-Datei. Die IFC-Datei liegt im Zustand «Geteilt» und wird nach der Freigabe zusammen mit der Mappe veröffentlicht.',
+          siehe: ['sp-geteilt'] },
 
-        { id: 'modell-ifc', typ: 'datenobjekt', lane: 'oekobilanz', x: 560, y: 350, titel: 'Modell.ifc',
+        { id: 'modell-ifc', typ: 'datenobjekt', lane: 'im', x: 560, y: 350, titel: 'Modell.ifc',
           beschriftung: { x: 579, y: 354, anker: 'start' },
           text: 'Die exportierte IFC-Datei, eine pro Variante und Stand. Wie Bauteil, Typ, Schichten, Profile, Material, Material-Eigenschaften und Assembly Code darin zusammenhängen, zeigt das Schema «IFC Materialkette DTV».',
           unterlagen: [{ titel: 'IFC Materialkette DTV', datei: 'dokumente/ifc-materialkette-dtv.html', art: 'seite' }] },
 
-        { id: 'vorlage', typ: 'benutzer', lane: 'oekobilanz', x: 474, y: 460, titel: 'Excel-Vorlage öffnen',
-          text: 'Für jede Variante und jeden Stand wird die Excel-Vorlage des Workflows geöffnet. Sie enthält die Tabellen, das Abfüll-Skript und die Auswertung.',
-          anleitung: ['Die Excel-Vorlage des Workflows öffnen.', 'Als neue Datei speichern, benannt wie die IFC-Datei, zum Beispiel Projekt_Variante1_Stand1.xlsx.'],
+        { id: 'vorlage', typ: 'benutzer', lane: 'im', x: 474, y: 460, titel: 'Excel-Vorlage öffnen',
+          text: 'Die Excel-Vorlage des Workflows wird als neue Mappe geöffnet. Diese Mappe wird im ganzen Ablauf befüllt und angereichert und bleibt dieselbe Datei.',
+          anleitung: ['Die Excel-Vorlage öffnen.', 'Als neue Mappe speichern, benannt wie die IFC-Datei, zum Beispiel Projekt_Variante1_Stand1.xlsx, im Projektordner unter «01_In_Arbeit».'],
           werkzeuge: ['Microsoft Excel'] },
 
-        { id: 'excel-vorlage', typ: 'datenobjekt', lane: 'oekobilanz', x: 474, y: 560, titel: 'Excel-Vorlage',
+        { id: 'excel-vorlage', typ: 'datenobjekt', lane: 'im', x: 474, y: 560, titel: 'Excel-Vorlage',
           text: 'Die Vorlage für diesen Workflow, aus der für jede Variante und jeden Stand eine eigene Mappe entsteht.' },
 
-        { id: 'viewer', typ: 'benutzer', lane: 'oekobilanz', x: 600, y: 460, titel: 'IFC im Viewer öffnen',
+        { id: 'viewer', typ: 'benutzer', lane: 'im', x: 600, y: 460, titel: 'IFC im Viewer öffnen',
           text: 'Die IFC-Datei wird im IFC Viewer von Flinker direkt in Excel geöffnet. Eine Auswahl im 3D-Viewer hebt die passenden Zeilen in Excel hervor und umgekehrt.',
-          anleitung: ['Im Menüband «IFC Viewer» (Flinker Add-in) starten.', 'Die IFC-Datei aus dem Projektordner auf SharePoint laden.'],
+          anleitung: ['Im Menüband «IFC Viewer» (Flinker Add-in) starten.', 'Die IFC-Datei aus «02_Geteilt» laden.'],
           werkzeuge: ['Flinker IFC Viewer for Excel'],
           unterlagen: [{ titel: 'Flinker: IFC Viewer Add-in für Excel (Dokumentation)', datei: 'https://docs.flinker.app/docs/ifc-viewer-for-microsoft-excel.html', art: 'link' }] },
 
-        { id: 'ids', typ: 'service', lane: 'oekobilanz', x: 726, y: 460, titel: 'IDS-Prüfung und Datenausgabe',
+        { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IDS-Prüfung und Datenausgabe',
           zeilen: ['IDS-Prüfung und', 'Datenausgabe'],
-          text: 'Mit einem vorbereiteten IDS gibt der Viewer die nötigen Daten aus. Im gleichen Schritt prüft er die Qualität des IFC gegen die Anforderungen im IDS.',
+          text: 'Mit einem vorbereiteten IDS gibt der Viewer die nötigen Daten aus. Im gleichen Schritt prüft er die Qualität des IFC gegen die Informationsanforderungen im IDS. Das Ergebnis steht als flache Tabelle in der Mappe.',
           anleitung: ['Das vorbereitete IDS laden.', 'Prüfung starten und das Ergebnis ansehen.', 'Die Daten ausgeben lassen.'],
-          werkzeuge: ['Flinker IFC Viewer for Excel'] },
+          werkzeuge: ['Flinker IFC Viewer for Excel'],
+          unterlagen: [{ titel: 'ISO 19650: IDS als Informationsanforderung', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
 
-        { id: 'ids-datei', typ: 'datenobjekt', lane: 'oekobilanz', x: 726, y: 350, titel: 'IDS-Datei',
+        { id: 'ids-datei', typ: 'datenobjekt', lane: 'im', x: 726, y: 350, titel: 'IDS-Datei',
           beschriftung: { x: 745, y: 354, anker: 'start' },
-          text: 'Die vorbereitete IDS-Datei (Information Delivery Specification). Sie legt fest, welche Daten das IFC enthalten muss und welche ausgegeben werden.' },
+          text: 'Die vorbereitete IDS-Datei (Information Delivery Specification). Sie hält die Informationsanforderungen maschinenlesbar fest: welche Daten das IFC enthalten muss und welche ausgegeben werden.' },
 
-        { id: 'abfuellen', typ: 'skript', lane: 'oekobilanz', x: 852, y: 460, titel: 'Tabellen abfüllen',
+        { id: 'ids-bericht', typ: 'datenobjekt', lane: 'im', x: 726, y: 560, titel: 'IDS-Prüfbericht', zeilen: ['IDS-Prüfbericht', 'Tabelle in Excel'],
+          text: 'Das Ergebnis der IDS-Prüfung als flache Tabelle in der Mappe. Sie belegt, welche Anforderungen das IFC erfüllt, und bleibt mit der Mappe abgelegt.' },
+
+        { id: 'abfuellen', typ: 'skript', lane: 'im', x: 852, y: 460, titel: 'Tabellen abfüllen',
           zeilen: ['Tabellen abfüllen', '(Office-Skript)'],
           text: 'Ein Office-Skript füllt die ausgegebenen Daten in die Tabellen der Mappe ab.',
           offen: ['Welche Tabellen das Skript abfüllt, wird noch ergänzt.'],
           werkzeuge: ['Microsoft Excel, Automatisieren'] },
 
-        { id: 'workbook', typ: 'datenobjekt', lane: 'oekobilanz', x: 852, y: 560, titel: 'Excel-Mappe',
-          text: 'Die Mappe dieser Variante bzw. dieses Standes, entstanden aus der Excel-Vorlage. Sie enthält die abgefüllten Tabellen und später die Ergebnisse.' },
+        { id: 'workbook', typ: 'datenobjekt', lane: 'im', x: 852, y: 560, titel: 'Excel-Mappe [abgefüllt]', zeilen: ['Excel-Mappe', '[abgefüllt]'],
+          text: 'Die Mappe dieser Variante bzw. dieses Standes. Sie wird aus der Vorlage geöffnet und bleibt durch den ganzen Ablauf dieselbe Datei: erst abgefüllt, dann angereichert. Sie ist der qualitätsgesicherte Datenpool für Power BI.' },
 
-        { id: 'kontrolle', typ: 'benutzer', lane: 'oekobilanz', x: 978, y: 460, titel: 'Modell in Excel kontrollieren',
+        { id: 'kontrolle', typ: 'benutzer', lane: 'im', x: 978, y: 460, titel: 'Modell in Excel kontrollieren',
           zeilen: ['Modell in Excel', 'kontrollieren'],
           text: 'Zusätzlich zur IDS-Prüfung lässt sich das Modell direkt in Excel mit den Tabellen kontrollieren. Der Viewer zeigt die Elemente zu den gewählten Zeilen.',
           anleitung: ['Die Tabellen durchgehen.', 'Auffällige Zeilen auswählen und im Viewer ansehen.', 'Fehlende oder falsche Daten als Topic erfassen.'] },
 
-        { id: 'qualitaet', typ: 'gateway', lane: 'oekobilanz', x: 1074, y: 460, titel: 'Qualität ok?',
+        { id: 'qualitaet', typ: 'gateway', lane: 'im', x: 1074, y: 460, titel: 'Qualität ok?',
           beschriftung: { x: 1074, y: 497, anker: 'middle' },
-          text: 'Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Modellierung zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.' },
+          text: 'Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.' },
 
-        { id: 'bcf', typ: 'benutzer', lane: 'oekobilanz', x: 1074, y: 354, titel: 'Topics erfassen, BCF speichern',
-          text: 'Mängel werden im IFC Viewer als Topics erfasst und als BCF-Datei gespeichert. Die modellierende Person passt das Modell danach in Revit an.',
+        { id: 'bcf', typ: 'benutzer', lane: 'im', x: 1074, y: 354, titel: 'Topics erfassen, BCF speichern',
+          text: 'Mängel werden im IFC Viewer als Topics erfasst und als BCF-Datei gespeichert. Die Autor:in passt das Modell danach in Revit an.',
           anleitung: [
             'Im IFC Viewer «Add topic» wählen.',
             'Titel, Typ «Issue», Status, Zuständigkeit und Beschreibung ausfüllen, wenn nötig einen Viewpoint ergänzen.',
-            'Mit «Save topics» die BCF-Datei speichern und der modellierenden Person geben.'
+            'Mit «Save topics» die BCF-Datei speichern und der Autor:in geben.'
           ],
           hinweise: ['Revit öffnet BCF-Dateien nur mit einem Plugin, zum Beispiel dem BCF Manager von BIMcollab. Vorher die BCF-Version prüfen (2.1 oder 3.0).'],
           werkzeuge: ['Flinker IFC Viewer for Excel'] },
 
-        { id: 'bcf-datei', typ: 'datenobjekt', lane: 'oekobilanz', x: 1187, y: 352, titel: 'BCF-Datei',
-          beschriftung: { x: 1206, y: 356, anker: 'start' },
+        { id: 'bcf-datei', typ: 'datenobjekt', lane: 'im', x: 960, y: 352, titel: 'BCF-Datei',
+          beschriftung: { x: 941, y: 356, anker: 'end' },
           text: 'Die Topics mit den Mängeln, die in Revit behoben werden müssen.' },
 
-        { id: 'anpassen', typ: 'benutzer', lane: 'modellierung', x: 1074, y: 240, titel: 'Modell anpassen',
-          text: 'Die modellierende Person öffnet die BCF-Datei in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.',
+        { id: 'anpassen', typ: 'benutzer', lane: 'autor', x: 1074, y: 240, titel: 'Modell anpassen',
+          text: 'Die Autor:in öffnet die BCF-Datei in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.',
           anleitung: ['BCF-Datei in Revit öffnen.', 'Die Topics abarbeiten und den Status nachführen.', 'Das Modell neu exportieren.'],
           werkzeuge: ['Autodesk Revit', 'BCF-Plugin für Revit'] },
 
-        { id: 'zusammen-werte', typ: 'gateway', lane: 'oekobilanz', x: 1150, y: 460, titel: 'Zusammenführung',
-          ohneBeschriftung: true,
-          text: 'Hier treffen der erste Durchgang und jede weitere Anpassung zusammen.' },
+        { id: 'frueher', typ: 'gateway', lane: 'im', x: 1150, y: 460, titel: 'Früherer Stand vorhanden?', zeilen: ['Früherer Stand', 'vorhanden?'],
+          beschriftung: { x: 1158, y: 412, anker: 'middle' },
+          text: 'Gibt es von dieser Variante schon einen früheren Stand, werden dessen Eingaben übernommen. Sonst geht es direkt zum Anreichern.' },
 
-        { id: 'werte', typ: 'benutzer', lane: 'oekobilanz', x: 1246, y: 460, titel: 'Modell in Excel anreichern',
+        { id: 'uebernehmen', typ: 'skript', lane: 'im', x: 1246, y: 560, titel: 'Eingaben übernehmen', zeilen: ['Eingaben', 'übernehmen'],
+          text: 'Ein Office-Skript übernimmt die Eingaben aus der Mappe des früheren Standes, damit die Annahmen zwischen den Ständen gleich bleiben und der Vergleich in Power BI stimmt.',
+          offen: ['Das Skript zum Übernehmen der Eingaben wird noch erstellt.'],
+          werkzeuge: ['Microsoft Excel, Automatisieren'] },
+
+        { id: 'zusammen-uebernahme', typ: 'gateway', lane: 'im', x: 1342, y: 460, titel: 'Zusammenführung', ohneBeschriftung: true,
+          text: 'Hier treffen die Wege mit und ohne übernommene Eingaben zusammen.' },
+
+        { id: 'zusammen-werte', typ: 'gateway', lane: 'im', x: 1438, y: 460, titel: 'Zusammenführung', ohneBeschriftung: true,
+          text: 'Hier treffen der erste Durchgang, jede weitere Anpassung und eine abgelehnte Freigabe zusammen.' },
+
+        { id: 'werte', typ: 'benutzer', lane: 'im', x: 1534, y: 460, titel: 'Modell in Excel anreichern',
           zeilen: ['Modell in Excel', 'anreichern'],
           text: 'Das Modell wird in Excel mit Daten angereichert oder verändert, zum Beispiel Ständeranteil bei Holzrahmenwänden, Material der Armierung, Aushubvolumen, Folienmaterial, Fläche Baugrubenabschluss und Energiebezugsfläche.',
           anleitung: [
             'Im Blatt «Annahmen» die Vorgaben setzen, zum Beispiel Armierungsstahl und Holzständeranteil.',
-            'Eingaben in den gelben Spalten machen.'
+            'Eingaben in den gelben Spalten machen.',
+            'Jede Änderung wird im Änderungsblatt festgehalten.'
           ],
           hinweise: ['Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).'],
           werkzeuge: ['Microsoft Excel'] },
 
-        { id: 'skript', typ: 'teilprozess', lane: 'oekobilanz', x: 1372, y: 460, titel: 'Office-Skript «Aktualisieren»',
+        { id: 'aenderungen', typ: 'datenobjekt', lane: 'im', x: 1534, y: 560, titel: 'Änderungsblatt',
+          text: 'Jede Änderung, die in Excel vorgenommen wird, steht im Änderungsblatt der Mappe. Power BI zeigt die Änderungen später zur Einordnung der Ergebnisse.' },
+
+        { id: 'skript', typ: 'teilprozess', lane: 'im', x: 1660, y: 460, titel: 'Office-Skript «Aktualisieren»',
           zeilen: ['Office-Skript', '«Aktualisieren»'], diagramm: 'office-skript',
           text: 'Das Office-Skript rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben beim Aktualisieren erhalten.',
           anleitung: ['In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
           hinweise: ['Office-Skripte liegen nicht in der Mappe, sondern als .osts-Datei. Im SharePoint-Ordner «Office-Skripte» sind sie für alle zugänglich.'],
           werkzeuge: ['Microsoft Excel, Automatisieren'],
-          siehe: ['sharepoint'],
+          siehe: ['sp-veroeff'],
           unterlagen: [{ titel: 'Office-Skript Aktualisieren.ts (GitHub)', datei: 'https://github.com/HEDAatWG/ifc-to-excel/blob/main/office_scripts/Aktualisieren.ts', art: 'link' },
             { titel: 'Rechenregeln der Ökobilanz-Mappe (GitHub)', datei: 'https://github.com/HEDAatWG/ifc-to-excel/blob/main/docs/Rechenregeln.md', art: 'link' }] },
 
-        { id: 'ergebnisse', typ: 'benutzer', lane: 'oekobilanz', x: 1498, y: 460, titel: 'Ergebnisse prüfen',
+        { id: 'ergebnisse', typ: 'benutzer', lane: 'im', x: 1786, y: 460, titel: 'Ergebnisse prüfen',
           text: 'Die Ergebnisse werden geprüft. Materialliste und Bauteilkatalog lassen sich übersteuern, zum Beispiel über die KBOB-Auswahl, die Schichtdicke oder die Lebensdauer.',
           anleitung: [
             'Status und Prüfhinweise in Materialliste und Bauteilen durchgehen.',
@@ -186,59 +207,74 @@ window.PROZESS = {
             'Wenn nötig in Materialliste oder Bauteilkatalog übersteuern und das Skript erneut ausführen.'
           ] },
 
-        { id: 'anpassung', typ: 'gateway', lane: 'oekobilanz', x: 1590, y: 460, titel: 'Anpassung nötig?',
-          zeilen: ['Anpassung', 'nötig?'], beschriftung: { x: 1618, y: 492, anker: 'start' },
-          text: 'Muss noch etwas angepasst werden, geht es zurück zum Anreichern. Sonst wird die Datei abgelegt.' },
+        { id: 'anpassung', typ: 'gateway', lane: 'im', x: 1878, y: 460, titel: 'Anpassung nötig?',
+          zeilen: ['Anpassung', 'nötig?'], beschriftung: { x: 1906, y: 496, anker: 'start' },
+          text: 'Muss in Excel noch etwas angepasst werden, geht es zurück zum Anreichern. Zeigt sich ein Fehler im Modell, geht er als BCF-Datei an die Autor:in. Sonst wird die Mappe zur Freigabe geteilt.' },
 
-        { id: 'ablegen', typ: 'benutzer', lane: 'oekobilanz', x: 1460, y: 555, titel: 'Excel-Datei ablegen',
-          text: 'Die fertige Mappe wird im Projektordner auf SharePoint abgelegt, neben der IFC-Datei mit demselben Namen.',
-          anleitung: ['Die Mappe wie die IFC-Datei benennen, zum Beispiel Projekt_Variante1_Stand1.xlsx.', 'Im Projektordner auf SharePoint speichern.'],
-          siehe: ['sharepoint'] },
+        { id: 'ablegen', typ: 'benutzer', lane: 'im', x: 1748, y: 555, titel: 'Mappe zur Freigabe teilen',
+          zeilen: ['Mappe zur', 'Freigabe teilen'],
+          text: 'Die fertige Mappe, der qualitätsgesicherte Datenpool, wird in den Zustand «Geteilt» verschoben, neben die IFC-Datei mit demselben Namen. Die Projektleitung wird zur Freigabe aufgefordert.',
+          anleitung: ['Die Mappe von «01_In_Arbeit» nach «02_Geteilt» verschieben.', 'Die Projektleitung informieren.'],
+          siehe: ['sp-geteilt'] },
 
-        { id: 'sharepoint', typ: 'datenspeicher', lane: 'oekobilanz', x: 1590, y: 560, titel: 'SharePoint-Ordner',
-          beschriftung: { x: 1616, y: 564, anker: 'start' },
-          text: 'Die Ablage aller Projekte auf SharePoint. Jedes Projekt hat einen eigenen Ordner, alle gleich aufgebaut, mit IFC- und Excel-Dateien. Die Office-Skripte liegen in einem eigenen Ordner, damit alle sie ausführen können.',
+        { id: 'sp-geteilt', typ: 'datenspeicher', lane: 'im', x: 1878, y: 560, titel: 'SharePoint-Ordner [Geteilt]',
+          zeilen: ['SharePoint-Ordner', '[Geteilt]'], beschriftung: { x: 1878, y: 594, anker: 'middle' },
+          text: 'Die Ablage aller Projekte auf SharePoint, die gemeinsame Datenumgebung (CDE) nach ISO 19650. Jedes Projekt hat einen Ordner mit vier Zuständen: In Arbeit, Geteilt, Veröffentlicht, Archiviert. Power BI liest nur «Veröffentlicht».',
           anleitung: [
-            'Für ein neues Projekt einen Projektordner anlegen, aufgebaut wie die bestehenden.',
-            'Pro Variante und Stand eine .ifc und eine .xlsx mit demselben Namen ablegen: Projekt_VarianteN_StandM.',
-            'Projekt.pbix liegt im Projektordner und liest alle .xlsx dieses Ordners.'
+            'Für ein neues Projekt den Projektordner mit den vier Zustandsordnern anlegen.',
+            'Pro Variante und Stand eine .ifc und eine .xlsx mit demselben Namen führen: Projekt_VarianteN_StandM.',
+            'Dateien wandern von «01_In_Arbeit» über «02_Geteilt» nach «03_Veroeffentlicht». Überholte Stände kommen nach «04_Archiviert».'
           ],
-          dateien: [['.ifc', 'IFC-Export aus Revit'], ['.xlsx', 'geprüfte Excel-Datei'], ['.pbix', 'Power BI, liest alle .xlsx'], ['.osts', 'Office-Skript, im Ordner Office-Skripte']],
-          baum: 'SharePoint/\n├── Office-Skripte/\n├── Projektordner_1/\n│   ├── Projekt.pbix\n│   ├── Projekt_Variante1_Stand1.ifc\n│   ├── Projekt_Variante1_Stand1.xlsx\n│   ├── Projekt_Variante1_Stand2.ifc\n│   ├── Projekt_Variante1_Stand2.xlsx\n│   ├── Projekt_Variante2_Stand1.ifc\n│   ├── Projekt_Variante2_Stand1.xlsx\n│   ├── Projekt_Variante2_Stand2.ifc\n│   └── Projekt_Variante2_Stand2.xlsx\n├── Projektordner_2/\n└── …' },
+          dateien: [['.ifc', 'IFC-Export aus Revit'], ['.xlsx', 'Mappe, qualitätsgesicherter Datenpool'], ['.pbix', 'Power BI, liest die .xlsx aus «03_Veroeffentlicht»'], ['.osts', 'Office-Skript, im Ordner Office-Skripte']],
+          baum: 'SharePoint/\n├── Office-Skripte/\n├── Projektordner_1/\n│   ├── Projekt.pbix\n│   ├── 01_In_Arbeit/\n│   │   └── Projekt_Variante2_Stand2.xlsx\n│   ├── 02_Geteilt/\n│   │   └── Projekt_Variante2_Stand2.ifc\n│   ├── 03_Veroeffentlicht/\n│   │   ├── Projekt_Variante1_Stand1.ifc\n│   │   ├── Projekt_Variante1_Stand1.xlsx\n│   │   ├── Projekt_Variante2_Stand1.ifc\n│   │   └── Projekt_Variante2_Stand1.xlsx\n│   └── 04_Archiviert/\n├── Projektordner_2/\n└── …',
+          unterlagen: [{ titel: 'ISO 19650 im LCA Workflow: Rollen und CDE-Zustände', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
 
-        { id: 'pbi-vorlage', typ: 'benutzer', lane: 'auswertung', x: 1460, y: 690, titel: 'Power-BI-Vorlage öffnen',
-          zeilen: ['Power-BI-Vorlage', 'öffnen'],
-          text: 'Für die Visualisierung wird eine der Power-BI-Vorlagen geöffnet, je nachdem, was gezeigt werden soll und für wen.',
-          anleitung: ['Die passende Power-BI-Vorlage wählen.', 'Öffnen und als Projekt.pbix im Projektordner speichern.'],
-          werkzeuge: ['Microsoft Power BI'] },
+        { id: 'freigabe', typ: 'benutzer', lane: 'pl', x: 1748, y: 700, titel: 'Stand prüfen und freigeben',
+          zeilen: ['Stand prüfen', 'und freigeben'],
+          text: 'Die Projektleitung prüft den geteilten Stand nach dem Vier-Augen-Prinzip: IDS-Prüfbericht, QS-Prüfungen, Änderungsblatt und die wichtigsten Kennzahlen.',
+          anleitung: ['IDS-Prüfbericht und QS-Prüfungen der Mappe ansehen.', 'Das Änderungsblatt durchgehen.', 'Freigeben oder mit Begründung zurückweisen.'] },
 
-        { id: 'pbi-vorlagen', typ: 'datenobjekt', sammlung: true, lane: 'auswertung', x: 1340, y: 690, titel: 'Power-BI-Vorlagen',
-          text: 'Mehrere Vorlagen für Power BI, je nach Zweck der Auswertung und Adressaten.' },
+        { id: 'freigegeben', typ: 'gateway', lane: 'pl', x: 1850, y: 700, titel: 'Freigegeben?',
+          beschriftung: { x: 1850, y: 672, anker: 'middle' },
+          text: 'Ist der Stand freigegeben, wird er veröffentlicht. Sonst geht er mit Begründung zurück zum Anreichern.' },
 
-        { id: 'laden', typ: 'service', lane: 'auswertung', x: 1590, y: 690, titel: 'Daten laden',
-          text: 'Power BI liest mit dem Connector «SharePoint-Ordner» alle Excel-Dateien des Projektordners und fasst Dateien mit gleichem Aufbau zusammen.',
-          anleitung: ['In Projekt.pbix die Daten aktualisieren.', 'Im Power Query nach Projektordner und Endung .xlsx filtern.'],
+        { id: 'veroeffentlichen', typ: 'benutzer', lane: 'im', x: 1990, y: 555, titel: 'Stand veröffentlichen',
+          zeilen: ['Stand', 'veröffentlichen'],
+          text: 'Nach der Freigabe werden IFC und Mappe in den Zustand «Veröffentlicht» verschoben. Ein überholter Stand derselben Variante kommt ins Archiv.',
+          anleitung: ['IFC und Mappe von «02_Geteilt» nach «03_Veroeffentlicht» verschieben.', 'Ist der Stand überholt, den alten nach «04_Archiviert» verschieben.'],
+          siehe: ['sp-geteilt'] },
+
+        { id: 'sp-veroeff', typ: 'datenspeicher', lane: 'im', x: 2053, y: 470, titel: 'SharePoint-Ordner [Veröffentlicht]',
+          zeilen: ['SharePoint-Ordner', '[Veröffentlicht]'], beschriftung: { x: 2079, y: 466, anker: 'start' },
+          text: 'Derselbe Projektordner im Zustand «Veröffentlicht». Nur von hier liest Power BI.',
+          siehe: ['sp-geteilt'] },
+
+        { id: 'laden', typ: 'benutzer', lane: 'im', x: 2116, y: 555, titel: 'Daten laden',
+          text: 'Power BI liest mit dem Connector «SharePoint-Ordner» alle Mappen aus «03_Veroeffentlicht» und fasst Dateien mit gleichem Aufbau zusammen.',
+          anleitung: ['Projekt.pbix öffnen und die Daten aktualisieren.', 'Im Power Query nach «03_Veroeffentlicht» und Endung .xlsx filtern.'],
           hinweise: ['Power BI übernimmt die Spalten der ersten Datei als Vorlage. Prüfen, ob Spalten fehlen, die nur in anderen Dateien vorkommen.'],
           werkzeuge: ['Microsoft Power BI'],
-          siehe: ['sharepoint'],
           unterlagen: [{ titel: 'Microsoft: Connector SharePoint-Ordner', datei: 'https://learn.microsoft.com/power-query/connectors/sharepointfolder', art: 'link' }] },
 
-        { id: 'vergleich', typ: 'benutzer', lane: 'auswertung', x: 1716, y: 690, titel: 'Varianten und Stände vergleichen',
+        { id: 'projekt-pbix', typ: 'datenobjekt', lane: 'im', x: 2230, y: 555, titel: 'Projekt.pbix',
+          text: 'Die Power-BI-Datei des Projekts, einmal pro Projekt aus einer Vorlage angelegt.',
+          siehe: ['pv-pbi'] },
+
+        { id: 'vergleich', typ: 'benutzer', lane: 'pl', x: 2116, y: 700, titel: 'Varianten und Stände vergleichen',
           zeilen: ['Varianten und', 'Stände vergleichen'],
           text: 'Im Dashboard werden Varianten und Stände verglichen, aufbereitet für die jeweiligen Adressaten.',
           anleitung: [
             'Kennzahlen lesen: THGE / m²·a, THGE / m³·a, THGE / m³, THGE gesamt, biogener Kohlenstoff (informativ).',
-            'Zur Einordnung Projektdaten, Änderungen in Excel und Modellgenauigkeit beachten.',
+            'Zur Einordnung Projektdaten, Änderungen in Excel (aus dem Änderungsblatt) und Modellgenauigkeit beachten.',
             'Ansichten nutzen: 3D, Karte, Betrachtungszeitraum, Diagramme.'
           ],
           werkzeuge: ['Microsoft Power BI'] },
 
-        { id: 'ende', typ: 'ende', lane: 'auswertung', x: 1814, y: 690, titel: 'Dashboard bereit',
-          text: 'Die Ergebnisse der Variante bzw. des Standes stehen im Dashboard zur Verfügung.' }
+        { id: 'ende', typ: 'ende', lane: 'pl', x: 2214, y: 700, titel: 'Dashboard bereit',
+          text: 'Die Ergebnisse der Variante bzw. des Standes stehen freigegeben im Dashboard zur Verfügung.' }
       ],
       fluesse: [
-        { von: 'start', nach: 'grundlagen' },
-        { von: 'grundlagen', nach: 'modell', punkte: [[262, 429], [262, 271]] },
+        { von: 'start', nach: 'modell' },
         { von: 'modell', nach: 'zusammen-modell' },
         { von: 'zusammen-modell', nach: 'export' },
         { von: 'export', nach: 'vorlage' },
@@ -250,31 +286,119 @@ window.PROZESS = {
         { von: 'qualitaet', nach: 'bcf', label: 'nein', labelBei: [1081, 428, 'start'] },
         { von: 'bcf', nach: 'anpassen' },
         { von: 'anpassen', nach: 'zusammen-modell', punkte: [[1074, 209], [1074, 160], [383, 160], [383, 220]] },
-        { von: 'qualitaet', nach: 'zusammen-werte', label: 'ja', labelBei: [1112, 453, 'middle'] },
+        { von: 'qualitaet', nach: 'frueher', label: 'ja', labelBei: [1112, 453, 'middle'] },
+        { von: 'frueher', nach: 'zusammen-uebernahme', label: 'nein', labelBei: [1196, 453, 'middle'] },
+        { von: 'frueher', nach: 'uebernehmen', label: 'ja', labelBei: [1157, 515, 'start'], punkte: [[1150, 480], [1150, 560], [1194, 560]] },
+        { von: 'uebernehmen', nach: 'zusammen-uebernahme', punkte: [[1298, 560], [1342, 560], [1342, 480]] },
+        { von: 'zusammen-uebernahme', nach: 'zusammen-werte' },
         { von: 'zusammen-werte', nach: 'werte' },
         { von: 'werte', nach: 'skript' },
         { von: 'skript', nach: 'ergebnisse' },
         { von: 'ergebnisse', nach: 'anpassung' },
-        { von: 'anpassung', nach: 'zusammen-werte', label: 'ja', labelBei: [1583, 428, 'end'], punkte: [[1590, 440], [1590, 395], [1150, 395], [1150, 440]] },
-        { von: 'anpassung', nach: 'ablegen', label: 'nein', labelBei: [1583, 500, 'end'], punkte: [[1590, 480], [1590, 506], [1460, 506], [1460, 524]] },
-        { von: 'ablegen', nach: 'pbi-vorlage' },
-        { von: 'pbi-vorlage', nach: 'laden' },
+        { von: 'anpassung', nach: 'zusammen-werte', label: 'ja', labelBei: [1871, 428, 'end'], punkte: [[1878, 440], [1878, 395], [1438, 395], [1438, 440]] },
+        { von: 'anpassung', nach: 'ablegen', label: 'nein', labelBei: [1871, 500, 'end'], punkte: [[1878, 480], [1878, 506], [1748, 506], [1748, 524]] },
+        { von: 'anpassung', nach: 'bcf', label: 'Modellfehler', labelBei: [1906, 452, 'start'], punkte: [[1898, 460], [1948, 460], [1948, 312], [1150, 312], [1150, 354], [1126, 354]] },
+        { von: 'ablegen', nach: 'freigabe' },
+        { von: 'freigabe', nach: 'freigegeben' },
+        { von: 'freigegeben', nach: 'zusammen-werte', label: 'nein', labelBei: [1857, 752, 'start'], punkte: [[1850, 720], [1850, 765], [1438, 765], [1438, 480]] },
+        { von: 'freigegeben', nach: 'veroeffentlichen', label: 'ja', labelBei: [1890, 693, 'middle'], punkte: [[1870, 700], [1990, 700], [1990, 586]] },
+        { von: 'veroeffentlichen', nach: 'laden' },
         { von: 'laden', nach: 'vergleich' },
         { von: 'vergleich', nach: 'ende' },
 
-        { art: 'daten', von: 'grundlagen', nach: 'materialdatenbank', punkte: [[192, 429], [155, 368]] },
-        { art: 'daten', von: 'materialdatenbank', nach: 'modell', punkte: [[140, 332], [140, 240], [174, 240]] },
+        { art: 'daten', von: 'materialdatenbank', nach: 'modell', punkte: [[226, 332], [226, 271]] },
         { art: 'daten', von: 'export', nach: 'sharepoint-ifc', punkte: [[440, 271], [412, 333]] },
         { art: 'daten', von: 'export', nach: 'modell-ifc', punkte: [[510, 271], [552, 333]] },
         { art: 'daten', von: 'modell-ifc', nach: 'viewer', punkte: [[566, 367], [590, 429]] },
         { art: 'daten', von: 'excel-vorlage', nach: 'vorlage', punkte: [[474, 543], [474, 491]] },
         { art: 'daten', von: 'ids-datei', nach: 'ids', punkte: [[726, 367], [726, 429]] },
+        { art: 'daten', von: 'ids', nach: 'ids-bericht', punkte: [[726, 491], [726, 543]] },
         { art: 'daten', von: 'abfuellen', nach: 'workbook', punkte: [[852, 491], [852, 543]] },
-        { art: 'daten', von: 'bcf', nach: 'bcf-datei', punkte: [[1126, 352], [1174, 352]] },
-        { art: 'daten', von: 'bcf-datei', nach: 'anpassen', punkte: [[1187, 335], [1187, 240], [1126, 240]] },
-        { art: 'daten', von: 'ablegen', nach: 'sharepoint', punkte: [[1512, 560], [1570, 560]] },
-        { art: 'daten', von: 'pbi-vorlagen', nach: 'pbi-vorlage', punkte: [[1353, 690], [1408, 690]] },
-        { art: 'daten', von: 'sharepoint', nach: 'laden', punkte: [[1590, 578], [1590, 659]] }
+        { art: 'daten', von: 'bcf', nach: 'bcf-datei', punkte: [[1022, 352], [973, 352]] },
+        { art: 'daten', von: 'bcf-datei', nach: 'anpassen', punkte: [[960, 335], [960, 240], [1022, 240]] },
+        { art: 'daten', von: 'werte', nach: 'aenderungen', punkte: [[1534, 491], [1534, 543]] },
+        { art: 'daten', von: 'ablegen', nach: 'sp-geteilt', punkte: [[1800, 560], [1858, 560]] },
+        { art: 'daten', von: 'veroeffentlichen', nach: 'sp-veroeff', punkte: [[2010, 524], [2038, 488]] },
+        { art: 'daten', von: 'sp-veroeff', nach: 'laden', punkte: [[2068, 488], [2096, 524]] },
+        { art: 'daten', von: 'projekt-pbix', nach: 'laden', punkte: [[2217, 555], [2168, 555]] }
+      ]
+    },
+
+    grundlagen: {
+      titel: 'Grundlagen pflegen',
+      uebergeordnet: 'haupt',
+      beschreibung: 'Eigener Prozess mit eigenem Takt: Die Materialdatenbank wird nachgeführt, wenn eine neue KBOB-Version oder neue EPD vorliegen, nicht bei jedem Modellstand.',
+      breite: 620, hoehe: 260,
+      lanes: [{ id: 'gp-im', name: 'Informationsmanagement', werkzeug: 'Ökobilanz-Grundlagen', y0: 100, y1: 310, farbe: 2 }],
+      elemente: [
+        { id: 'gp-start', typ: 'start', lane: 'gp-im', x: 150, y: 190, titel: 'Neue KBOB-Version oder EPD',
+          zeilen: ['Neue KBOB-Version', 'oder EPD'],
+          text: 'Eine neue Version der KBOB-Ökobilanzdaten erscheint oder für ein Produkt liegt eine neue EPD vor.' },
+        { id: 'gp-pflegen', typ: 'benutzer', lane: 'gp-im', x: 290, y: 190, titel: 'Materialdatenbank pflegen',
+          zeilen: ['Materialdatenbank', 'pflegen'],
+          text: 'Die KBOB-Werte und die EPD-Werte werden vereinheitlicht und in der Materialdatenbank geführt. Dazu gehören die eBKP-H-Nummern, nach denen die Bauteile eingeteilt werden.',
+          anleitung: [
+            'KBOB-Ökobilanzdaten in der gewünschten Version bereitstellen.',
+            'Fehlende Produkte mit EPD-Werten ergänzen.',
+            'KBOB- und EPD-Werte in der Materialdatenbank vereinheitlichen.',
+            'eBKP-H-Nummern für die Bauteile festlegen.'
+          ] },
+        { id: 'gp-db', typ: 'datenspeicher', lane: 'gp-im', x: 290, y: 272, titel: 'Materialdatenbank',
+          beschriftung: { x: 316, y: 276, anker: 'start' },
+          text: 'Die vereinheitlichten Umweltkennwerte aus KBOB und EPD. Revit liest sie bei der Modellierung.',
+          siehe: ['materialdatenbank'] },
+        { id: 'gp-ende', typ: 'ende', lane: 'gp-im', x: 440, y: 190, titel: 'Materialdatenbank aktuell',
+          zeilen: ['Materialdatenbank', 'aktuell'],
+          text: 'Die Materialdatenbank ist auf dem neuen Stand und steht für die Modellierung bereit.' }
+      ],
+      fluesse: [
+        { von: 'gp-start', nach: 'gp-pflegen' },
+        { von: 'gp-pflegen', nach: 'gp-ende' },
+        { art: 'daten', von: 'gp-pflegen', nach: 'gp-db', punkte: [[290, 221], [290, 254]] }
+      ]
+    },
+
+    projekt: {
+      titel: 'Projekt vorbereiten',
+      uebergeordnet: 'haupt',
+      beschreibung: 'Eigener Prozess, einmal pro Projekt: Projektordner mit den CDE-Zuständen anlegen und die passende Power-BI-Vorlage öffnen. Danach läuft der LCA Workflow für jeden Modellstand.',
+      breite: 780, hoehe: 280,
+      lanes: [{ id: 'pv-im', name: 'Informationsmanagement', werkzeug: 'SharePoint, Power BI', y0: 100, y1: 330, farbe: 2 }],
+      elemente: [
+        { id: 'pv-start', typ: 'start', lane: 'pv-im', x: 150, y: 210, titel: 'Neues Projekt',
+          text: 'Ein neues Projekt soll mit dem LCA Workflow bilanziert werden.' },
+        { id: 'pv-ordner', typ: 'benutzer', lane: 'pv-im', x: 280, y: 210, titel: 'Projektordner anlegen',
+          zeilen: ['Projektordner', 'anlegen'],
+          text: 'Auf SharePoint entsteht der Projektordner mit den vier Zustandsordnern nach ISO 19650.',
+          anleitung: ['Projektordner anlegen, aufgebaut wie die bestehenden.', 'Darin «01_In_Arbeit», «02_Geteilt», «03_Veroeffentlicht» und «04_Archiviert» anlegen.'],
+          siehe: ['sp-geteilt'] },
+        { id: 'pv-sp', typ: 'datenspeicher', lane: 'pv-im', x: 280, y: 298, titel: 'SharePoint-Ordner',
+          beschriftung: { x: 306, y: 302, anker: 'start' },
+          text: 'Der neue Projektordner mit den Zustandsordnern.',
+          siehe: ['sp-geteilt'] },
+        { id: 'pv-pbi', typ: 'benutzer', lane: 'pv-im', x: 450, y: 210, titel: 'Power-BI-Vorlage wählen und öffnen',
+          zeilen: ['Power-BI-Vorlage', 'wählen und öffnen'],
+          text: 'Je nach Zweck und Adressaten wird eine der Power-BI-Vorlagen gewählt und als Projekt.pbix im Projektordner gespeichert.',
+          anleitung: ['Die passende Power-BI-Vorlage wählen.', 'Öffnen und als Projekt.pbix im Projektordner speichern.', 'Die Datenquelle auf «03_Veroeffentlicht» des Projektordners setzen.'],
+          werkzeuge: ['Microsoft Power BI'] },
+        { id: 'pv-vorlagen', typ: 'datenobjekt', sammlung: true, lane: 'pv-im', x: 450, y: 126, titel: 'Power-BI-Vorlagen',
+          beschriftung: { x: 469, y: 130, anker: 'start' },
+          text: 'Mehrere Vorlagen für Power BI, je nach Zweck der Auswertung und Adressaten.' },
+        { id: 'pv-pbix', typ: 'datenobjekt', lane: 'pv-im', x: 450, y: 296, titel: 'Projekt.pbix',
+          beschriftung: { x: 469, y: 300, anker: 'start' },
+          text: 'Die Power-BI-Datei des Projekts. Sie liest im LCA Workflow die veröffentlichten Mappen.',
+          siehe: ['laden'] },
+        { id: 'pv-ende', typ: 'ende', lane: 'pv-im', x: 590, y: 210, titel: 'Projekt bereit',
+          text: 'Projektordner und Power-BI-Datei sind bereit. Der LCA Workflow kann für jeden Modellstand laufen.',
+          siehe: ['start'] }
+      ],
+      fluesse: [
+        { von: 'pv-start', nach: 'pv-ordner' },
+        { von: 'pv-ordner', nach: 'pv-pbi' },
+        { von: 'pv-pbi', nach: 'pv-ende' },
+        { art: 'daten', von: 'pv-ordner', nach: 'pv-sp', punkte: [[280, 241], [280, 280]] },
+        { art: 'daten', von: 'pv-vorlagen', nach: 'pv-pbi', punkte: [[450, 143], [450, 179]] },
+        { art: 'daten', von: 'pv-pbi', nach: 'pv-pbix', punkte: [[450, 241], [450, 279]] }
       ]
     },
 

@@ -153,6 +153,12 @@
     const marker = (id, cls, d) => `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="${cls}" d="${d}"/></marker>`;
     let s = '<defs>' + marker('m-ablauf', 'spitze', 'M0 0L10 5L0 10z') + marker('m-ablauf-an', 'spitze an', 'M0 0L10 5L0 10z') +
       marker('m-daten', 'spitze-offen', 'M0 0L10 5L0 10') + marker('m-daten-an', 'spitze-offen an', 'M0 0L10 5L0 10') + '</defs><g class="bahnen">';
+    if (ELTERN[d.id]) {
+      // Aufgeklappter Teilprozess: in BPMN ohne eigenen Pool, nur der Rahmen der Aktivität mit ihrem Namen
+      const f = d.lanes[0].farbe || 2;
+      s += `<rect class="tp-rahmen f${f}" x="${POOL_X}" y="${y0}" width="${x1 - POOL_X}" height="${y1 - y0}" rx="14"/>` +
+        `<text class="tp-name" x="${POOL_X + 16}" y="${y0 + 24}">${esc(d.titel)}</text></g>`;
+    } else {
     for (const l of d.lanes) {
       const lx = POOL_X + POOL_KOPF;
       s += `<rect class="lane f${l.farbe || l.nr + 1}" x="${lx}" y="${l.y0}" width="${x1 - lx}" height="${l.y1 - l.y0}"/>` +
@@ -162,6 +168,7 @@
     }
     s += `<rect class="poolkopf" x="${POOL_X}" y="${y0}" width="${POOL_KOPF}" height="${y1 - y0}"/>` +
       `<text class="poolname" transform="translate(${POOL_X + 18} ${(y0 + y1) / 2}) rotate(-90)" text-anchor="middle">${esc(d.titel)}</text></g>`;
+    }
     s += '<g class="fluesse">' + d.fluesse.map(f => fluss(f, d)).join('') + '</g>';
     const lanes = Object.fromEntries(d.lanes.map(l => [l.id, l]));
     s += '<g class="elemente">' + d.elemente.map(e => element(e, lanes[e.lane])).join('') + '</g>';
@@ -193,7 +200,8 @@
     const nav = $('pfad');
     nav.textContent = '';
     const kette = [];
-    for (let d = D; d; d = ELTERN[d.id] ? P.diagramme[ELTERN[d.id].diagramm_id] : null) kette.unshift(d);
+    const eltern = d => ELTERN[d.id] ? P.diagramme[ELTERN[d.id].diagramm_id] : (d.uebergeordnet ? P.diagramme[d.uebergeordnet] : null);
+    for (let d = D; d; d = eltern(d)) kette.unshift(d);
     kette.forEach((d, i) => {
       if (i) nav.append(mk('span', 'trenner', '›'));
       if (i === kette.length - 1) nav.append(mk('span', 'aktuell', d.titel));
@@ -356,14 +364,22 @@
 
   function uebersicht(p) {
     const kopf = mk('div', 'kopf');
-    kopf.append(mk('p', 'typ', D.id === 'haupt' ? 'Übersicht' : 'Teilprozess'), mk('h2', null, D.titel));
+    kopf.append(mk('p', 'typ', D.id === 'haupt' ? 'Übersicht' : (ELTERN[D.id] ? 'Teilprozess' : 'Eigener Prozess')), mk('h2', null, D.titel));
     p.append(kopf);
     if (D.id === 'haupt') {
       P.einstieg.forEach(t => p.append(mk('p', null, t)));
       p.append(knopf('Rundgang starten →', 'haupt-knopf', () => waehle(P.rundgang[0], null, true)));
+      const weitere = Object.values(P.diagramme).filter(d => d.uebergeordnet === 'haupt');
+      if (weitere.length) {
+        const box = mk('div', 'verweise');
+        weitere.forEach(d => { const b = knopf('', 'verweis', () => waehle(null, d.id)); b.append(mk('span', 'vtyp'), mk('span', 'vname', d.titel)); box.append(b); });
+        p.append(abschnitt('Weitere Prozesse', box));
+      }
       if (P.unterlagen) p.append(abschnitt('Unterlagen', unterlagenListe(P.unterlagen)));
     } else {
       const el = ELTERN[D.id];
+      if (D.beschreibung) p.append(mk('p', null, D.beschreibung));
+      if (D.uebergeordnet) p.append(knopf('← Zurück zu ' + P.diagramme[D.uebergeordnet].titel, 'haupt-knopf', () => waehle(null, D.uebergeordnet)));
       if (el && el.text) p.append(mk('p', null, el.text));
       if (el) p.append(knopf('← Zurück zu ' + P.diagramme[el.diagramm_id].titel, 'haupt-knopf', () => waehle(el.id, null, true)));
     }

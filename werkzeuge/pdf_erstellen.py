@@ -35,6 +35,7 @@ P = json.loads(subprocess.run(['node', '-e', JS], cwd=WURZEL, capture_output=Tru
 ALLE = {}
 for did, d in P['diagramme'].items():
     d['id'] = did
+    d['teilprozess'] = any(e.get('diagramm') == did for x in P['diagramme'].values() for e in x['elemente'])
     for e in d['elemente']:
         e['diagramm_id'] = did
         ALLE[e['id']] = e
@@ -122,12 +123,17 @@ class Diagramm(Flowable):
 
         # Pool und Bahnen
         x1 = d['breite'] - 40
-        for i, l in enumerate(d['lanes']):
+        if d.get('teilprozess'):   # aufgeklappter Teilprozess: kein Pool, nur der Rahmen der Aktivität
+            l = d['lanes'][0]
+            c.setFillColor(HexColor(LANE[l.get('farbe', 2)])); c.setStrokeColor(INK); c.setLineWidth(1.6 * s)
+            c.roundRect(X(40), Y(d['lanes'][-1]['y1']), (x1 - 40) * s, (d['lanes'][-1]['y1'] - l['y0']) * s, 14 * s, fill=1)
+            txt(56, l['y0'] + 24, d['titel'], 13, FB, anker='start')
+        for i, l in ([] if d.get('teilprozess') else enumerate(d['lanes'])):
             fb = l.get('farbe', i + 1)
             c.setFillColor(HexColor(LANE[fb])); c.setStrokeColor(MUT); c.setLineWidth(.8)
             c.rect(X(68), Y(l['y1']), (x1 - 68) * s, (l['y1'] - l['y0']) * s, fill=1)
             kopf(68, l['y0'], l['y1'], 36, l['name'], l.get('werkzeug'))
-        kopf(40, d['lanes'][0]['y0'], d['lanes'][-1]['y1'], 28, d['titel'])
+        if not d.get('teilprozess'): kopf(40, d['lanes'][0]['y0'], d['lanes'][-1]['y1'], 28, d['titel'])
 
         # Flüsse
         for f in d['fluesse']:
@@ -343,10 +349,11 @@ def main():
     for did, d in P['diagramme'].items():
         if did == 'haupt': continue
         eltern = next((e for e in ALLE.values() if e.get('diagramm') == did), None)
-        teile += [PageBreak(), Paragraph('Teilprozess: ' + escape(d['titel']), ST['titel']), Spacer(1, 4),
-                  Paragraph(escape(eltern['text'] if eltern else ''), ST['unter']), Spacer(1, 10),
+        art = 'Teilprozess: ' if eltern else 'Eigener Prozess: '
+        teile += [PageBreak(), Paragraph(art + escape(d['titel']), ST['titel']), Spacer(1, 4),
+                  Paragraph(escape(d.get('beschreibung') or (eltern['text'] if eltern else '')), ST['unter']), Spacer(1, 10),
                   Diagramm(d, bw, bh * .55), Spacer(1, 14)]
-        teile += [schritt(e) for e in d['elemente'] if e['typ'] in AUFGABEN]
+        teile += [schritt(e) for e in d['elemente'] if e['typ'] in AUFGABEN and e['id'] not in NUMMER]   # die übrigen stehen in der Schrittliste
     teile += [NextPageTemplate('text'), PageBreak(), Paragraph('Die Schritte im Einzelnen', ST['titel']), Spacer(1, 4),
               Paragraph('Reihenfolge wie im Diagramm und im Rundgang der Online-Seite.', ST['unter'])]
     teile += [schritt(ALLE[i]) for i in P.get('rundgang', [])]

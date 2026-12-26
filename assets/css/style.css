@@ -88,6 +88,9 @@ svg.bpmn { display: block; font-family: var(--font); }
 .lanekopf, .poolkopf { fill: var(--panel); stroke: var(--muted); stroke-width: 1; }
 .lanename { font-size: 11.5px; font-weight: 600; }
 .lanetool { font-size: 10px; fill: var(--muted) !important; }
+.tp-rahmen { stroke: var(--ink); stroke-width: 1.6; }
+.tp-rahmen.f1 { fill: var(--lane1); } .tp-rahmen.f2 { fill: var(--lane2); } .tp-rahmen.f3 { fill: var(--lane3); }
+.tp-name { font-size: 13px; font-weight: 600; }
 .poolname { font-size: 13px; font-weight: 600; }
 
 .el { cursor: pointer; transition: opacity .15s; }
