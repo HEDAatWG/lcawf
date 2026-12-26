@@ -7,3 +7,7 @@
 # Python
 __pycache__/
 *.pyc
+
+# Nur lokal: Modelle, Exporte, Vorlagen, alte Mappen
+lokal/
+.venv/

@@ -57,6 +57,15 @@ python werkzeuge/md_zu_pdf.py dokumente/office-skripte.md
 ```
 
 Excel-Dateien und IFC-Modelle gehören nicht ins Repository (Projektdaten, Namen von Autorinnen und Autoren).
+Sie liegen nur lokal im Ordner `lokal/`, den Git ignoriert:
+
+| Ordner | Inhalt |
+|---|---|
+| `lokal/modelle/` | IFC-Modelle |
+| `lokal/exporte/` | Exporte aus dem IFC Viewer |
+| `lokal/vorlagen/` | aktuelle Excel-Vorlage und Power-BI-Vorlage |
+| `lokal/mappen/` | aktuelle Projektmappen |
+| `lokal/alt/` | frühere Vorlagen und Mappen |
 
 ## Element ergänzen
 
