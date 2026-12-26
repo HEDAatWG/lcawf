@@ -7,7 +7,7 @@ TypeScript steht in [`dokumente/office-skripte.pdf`](../dokumente/office-skripte
 | Skript | Schritt im Workflow | Stand |
 |---|---|---|
 | [`Aktualisieren.ts`](Aktualisieren.ts) | Office-Skript «Aktualisieren»: rechnet Materialliste, Bauteilkatalog, Bauteile und Masterliste | fertig |
-| `Abfuellen.ts` | Tabellen abfüllen nach der IDS-Prüfung | noch offen, Tabellen werden ergänzt |
+| (kein eigenes Skript) | Export einlesen nach der IDS-Prüfung: erster Lauf von «Aktualisieren» | fertig |
 | `EingabenUebernehmen.ts` | Eingaben aus dem früheren Stand übernehmen | noch offen |
 
 ## Einrichten in Excel
@@ -27,14 +27,31 @@ die Spalten einer Ergebnistabelle ab, bricht es mit einer Meldung ab, ohne etwas
 
 | Art | Namen |
 |---|---|
-| Rohtabellen aus dem Modell | `T_Elemente`, `T_Bauteil_Material`, `T_Materialien`, `T_Profiles` |
+| Export des IFC Viewers | Blatt «IFC Properties» mit den Spalten `GlobalId`, `Entity` und `IfcMaterial…` (Tabellenname beliebig) |
+| Import und Ansichten | benannte Zellen `LCA_Imp_…` (Blatt Import), Pivots `P_Material` und `P_Bauteilkatalog` |
 | Zuordnung und Grundlagen | `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` |
 | Annahmen (benannte Zellen) | `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Holz_Anteil`, `LCA_Holz_Material`, `LCA_Holz_Kennung`, `LCA_Holz_Bauteil`, `LCA_Kennung_Mager`, `LCA_Mat_OhneWirkung`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
 | Eingaben (gelesen und erhalten) | `T_Materialliste`, `T_Bauteilkatalog` |
 | Ergebnisse (geschrieben) | `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile`, `T_Masterliste` |
 
-Die Modellspalten findet das Skript über die Spaltenzuordnung `T_Spalten`. Liefert das Abfüll-Skript andere
-Spaltennamen, genügt es, dort die Zuordnung anzupassen. Die Tabellennamen müssen stimmen.
+Die Vorlage dazu ist `Oekobilanz_template_v2.xlsx` (liegt nicht im Repository, siehe `.gitignore`).
+
+### Export aus dem Viewer
+
+Der Viewer gibt eine Zeile je Bauteil aus, die Schichten stehen nebeneinander in Spalten
+(`IfcMaterial.ForLayerSet.Layer[1]…`). Das Skript macht daraus eine Zeile je Schicht oder Profil.
+
+- **Welcher Export gilt?** Das offene Blatt, wenn es ein Export ist. Sonst der zuletzt verwendete (Blatt Import).
+- **Material am Bauteil und am Typ:** Es gilt das am Bauteil. Der Viewer liefert bei manchen Bauteilen beide.
+- **Spaltennamen** stehen in `T_Spalten`. Bei Materialien steht dort nur das Ende des Namens, z. B. `Material.Name`.
+- **Einheiten:** Längen, Flächen und Volumen müssen in m, m² und m³ sein, sonst bricht das Skript ab.
+- **Nötige Spalten:** alle Namen aus `T_Spalten`, dazu die Spalten `.Unit`, `LayerThickness`, `Profile.XDim` und `Profile.YDim`.
+
+### Bauteile im Viewer zeigen
+
+Die Blätter «Ansicht Material» und «Ansicht Bauteilkatalog» sind Pivots auf der Masterliste. Ein Klick auf eine
+Zeile zeigt die Bauteile im IFC Viewer. Das geht, weil die Masterliste die Spalte `GlobalId` hat. Geändert wird in
+der Materialliste und im Bauteilkatalog, danach «Aktualisieren».
 
 Die Rechenregeln stehen in [`dokumente/rechenregeln.md`](../dokumente/rechenregeln.md).
 

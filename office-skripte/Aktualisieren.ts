@@ -2,7 +2,7 @@
  * Ökobilanz aktualisieren – Office Script der Ökobilanz-Mappe
  *
  * Ablauf (Funktion main, gleich unten)
- *   1. Lesen      Rohdaten des IFC-Imports (Elemente, Bauteil_Material, Materialien, Profiles),
+ *   1. Lesen      Listenexport des Flinker IFC Viewers (eine Zeile je Bauteil, Schichten in Spalten),
  *                 Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C und die Eingaben in
  *                 Materialliste und Bauteilkatalog
  *   2. Rechnen    nur mit diesen Daten, ohne Excel (Funktion compute)
@@ -36,7 +36,8 @@
 
 function main(workbook: ExcelScript.Workbook) {
   // 1. Lesen: alle Daten aus der Mappe holen
-  const input = readInput(workbook);
+  const viewer = findExport(workbook);
+  const input = readInput(workbook, viewer);
 
   // 2. Rechnen: ohne Zugriff auf Excel
   const out = compute(input);
@@ -47,9 +48,11 @@ function main(workbook: ExcelScript.Workbook) {
   writeTable(workbook, "T_Bauteile", out.bauteile);
   writeTable(workbook, "T_Masterliste", out.masterliste);
   writeDropdowns(workbook, materialliste, katalog, out);
+  writeImport(workbook, viewer, input);
+  refreshPivots(workbook);
 
   // Kurzfassung im Ausgabefenster des Scripts
-  for (const line of out.summary) console.log(line);
+  for (const line of input.meldungen.concat(out.summary)) console.log(line);
 }
 
 // =============================================================================
@@ -93,10 +96,13 @@ const KB_COLS = [  // Bauteilkatalog
   "Material Modell", "Material (Wahl)", "Material",
   "Schichtdicke Modell (m)", "Schichtdicke Eingabe (m)", "Schichtdicke (m)",
   "Lebensdauer Modell (a)", "Lebensdauer Anhang C (a)", "Lebensdauer Eingabe (a)",
-  "Lebensdauer (a)", "Volumen Material (m3)",
+  "Lebensdauer (a)",
+  "Bewehrungsgehalt Modell (kg/m3)", "Bewehrungsgehalt Eingabe (kg/m3)", "Bewehrungsgehalt (kg/m3)",
+  "Volumen Material (m3)",
 ];
+// Die Spalte GlobalId braucht der Flinker Viewer, um Zeilen und Pivots den Bauteilen zuzuordnen.
 const BA_COLS = [  // Bauteile
-  "Element-ID", "Klasse", "Name", "Geschoss", "Haus", "eBKP-H Nr", "eBKP-H Bezeichnung",
+  "GlobalId", "Klasse", "Name", "Geschoss", "Haus", "eBKP-H Nr", "eBKP-H Bezeichnung",
   "Prüfhinweis", "Bauteil-Nr", "Bauteiltyp", "Volumen Revit (m3)", "Volumen Qto (m3)",
   "Volumen Qto brutto (m3)", "Volumen verwendet (m3)", "Quelle Volumen", "Ersatzquelle verwendet",
   "Abweichung Revit zu Qto", "Fläche (m2)", "Fläche Qto (m2)", "Fläche Volumen/Dicke (m2)",
@@ -106,7 +112,7 @@ const BA_COLS = [  // Bauteile
   "THG (kg CO2e)", "UBP", "PEnr (kWh)", "C biogen (kg C)", "THG pro Jahr (kg CO2e/a)",
 ];
 const MA_COLS = [  // Masterliste
-  "Zeile", "Element-ID", "Bauteil-Nr", "Klasse", "Name", "Geschoss", "Haus", "eBKP-H Nr",
+  "Zeile", "GlobalId", "Bauteil-Nr", "Klasse", "Name", "Geschoss", "Haus", "eBKP-H Nr",
   "eBKP-H Bezeichnung", "Bauteiltyp", "Katalog-Schlüssel", "Nr", "Komponente", "Material Modell",
   "Material", "Material-Nr", "Quelle Material", "Bewehrbar", "Materialdefinition",
   "Schichtdicke Modell (m)", "Schichtdicke (m)", "Anteilsmethode", "Volumenanteil",
@@ -115,6 +121,7 @@ const MA_COLS = [  // Masterliste
   "Faktoren je", "THG-Faktor (kg CO2e/kg)", "UBP-Faktor (UBP/kg)", "PEnr-Faktor (kWh/kg)",
   "C biogen-Faktor (kg C/kg)", "THG (kg CO2e)", "UBP", "PEnr (kWh)", "C biogen (kg C)",
   "Lebensdauer (a)", "Quelle Lebensdauer", "THG pro Jahr (kg CO2e/a)", "Prüfhinweis",
+  "Anzahl Bauteile",  // 1 in der ersten Zeile je Bauteil und Material, sonst 0 (für die Pivots)
 ];
 
 // Farben (Vorgabe): Eingaben gelb, Zwischenergebnisse grau, Ergebnisse grün, Modellwerte ohne
@@ -129,9 +136,9 @@ const MODEL_COLS = [  // Werte direkt aus dem Modell
   "KBOB-ID Modell", "KBOB-Bezeichnung Modell", "Dichte Modell (kg/m3)", "THG Modell (kg CO2e/kg)",
   "PEnr Modell (kWh/kg)", "UBP Modell (UBP/kg)", "Schlüssel", "eBKP-H Nr", "eBKP-H Bezeichnung",
   "Bauteiltyp", "Nr", "Komponente", "Material Modell", "Schichtdicke Modell (m)",
-  "Lebensdauer Modell (a)", "Element-ID", "Klasse", "Name", "Geschoss", "Haus", "Bauteil-Nr",
+  "Lebensdauer Modell (a)", "Bewehrungsgehalt Modell (kg/m3)", "GlobalId", "Klasse", "Name", "Geschoss", "Haus", "Bauteil-Nr",
   "Volumen Revit (m3)", "Volumen Qto (m3)", "Volumen Qto brutto (m3)", "Bauteildicke Modell (m)",
-  "Bewehrungsgehalt (kg/m3)", "Zeile", "Katalog-Schlüssel", "Materialdefinition",
+  "Zeile", "Katalog-Schlüssel", "Materialdefinition",
   "Mengenbezug Modell", "Summe Schichtdicke (m)",
 ];
 
@@ -194,29 +201,47 @@ interface Input {
   amortisation: Table;     // SIA 2032 Anhang C: eBKP-H Gruppe, Amortisationszeit (a)
   materialliste: Table | null;  // bisherige Materialliste (für die Eingaben)
   katalog: Table | null;        // bisheriger Bauteilkatalog (für die Eingaben)
+  meldungen: string[];          // Hinweise vom Einlesen für das Ausgabefenster
+  kennzahlen: { [name: string]: Cell };  // Angaben zum Import (benannte Zellen LCA_Imp_...)
 }
 
-// Gelesene Spalten der Rohtabellen Elemente und Materialien, mit ihrem technischen Namen.
-// Welche Export-Spalte dazugehört, steht auf dem Blatt Spaltenzuordnung (Tabelle T_Spalten).
+// Gelesene Spalten des Viewer-Exports, mit ihrem technischen Namen. Welche Export-Spalte
+// dazugehört, steht auf dem Blatt Spaltenzuordnung (Tabelle T_Spalten). Bei den Materialien steht
+// dort nur das Ende des Spaltennamens (z.B. "Material.Name"); davor kommt die Schicht oder das
+// Profil, z.B. "IfcMaterial.ForLayerSet.Layer[1].".
 const SP_ELEMENTE = [
   "Sp_ID", "Sp_Klasse", "Sp_Name", "Sp_Geschoss", "Sp_TypName", "Sp_Haus", "Sp_VolRevit",
   "Sp_QNetBeam", "Sp_QNetColumn", "Sp_QNetFooting", "Sp_QNetMember", "Sp_QNetSlab", "Sp_QNetWall",
   "Sp_QGrossBeam", "Sp_QGrossColumn", "Sp_QGrossFooting", "Sp_QGrossMember", "Sp_QGrossSlab",
   "Sp_QGrossWall", "Sp_WandBreite", "Sp_DickeDefault", "Sp_Dicke", "Sp_Bewehrung",
   "Sp_Lebensdauer", "Sp_eBKP_Nr", "Sp_eBKP_Bez", "Sp_FlRevit", "Sp_FlNetSlab", "Sp_FlNetWall",
-  "Sp_FlNetCov", "Sp_FlGrossSlab", "Sp_FlGrossWall", "Sp_FlGrossCov",
+  "Sp_FlNetCov", "Sp_FlGrossSlab", "Sp_FlGrossWall", "Sp_FlGrossCov", "Sp_CovNet", "Sp_CovGross",
 ];
 const SP_MATERIALIEN = [
   "Sp_M_ID", "Sp_M_Name", "Sp_M_Klasse", "Sp_M_Anzahl", "Sp_M_Dichte", "Sp_M_Bez",
   "Sp_M_KBOBID", "Sp_M_THG", "Sp_M_PE", "Sp_M_UBP",
 ];
-// Gelesene Spalten der Rohtabelle Bauteil_Material (Namen wie im IFC-Export)
+// Masse: hier prüft das Script die Einheit in der Spalte "... .Unit"
+const SP_MASSE = SP_ELEMENTE.filter((sp) => /^Sp_(Vol|QNet|QGross|WandBreite|Dicke|Fl|Cov)/.test(sp));
+const EINHEITEN = ["METRE", "SQUARE_METRE", "CUBIC_METRE"];
+
+// Zeilen des Exports, die keine Bauteile sind
+const KEINE_BAUTEILE = ["IfcProject", "IfcSite", "IfcBuilding", "IfcBuildingStorey", "IfcSpace",
+  "IfcZone", "IfcOpeningElement"];
+// Schreibweise der IFC-Klassen (der Viewer schreibt sie gross, z.B. IFCSLAB)
+const IFC_KLASSEN = KEINE_BAUTEILE.concat(["IfcSlab", "IfcWall", "IfcWallStandardCase", "IfcColumn",
+  "IfcBeam", "IfcMember", "IfcFooting", "IfcPile", "IfcPlate", "IfcCovering", "IfcRoof", "IfcStair",
+  "IfcStairFlight", "IfcRamp", "IfcRampFlight", "IfcRailing", "IfcCurtainWall", "IfcDoor",
+  "IfcWindow", "IfcBuildingElementProxy", "IfcReinforcingBar", "IfcReinforcingMesh",
+  "IfcElementAssembly", "IfcDiscreteAccessory", "IfcMechanicalFastener", "IfcFurniture"]);
+
+// Aufbau der Tabelle Bauteil × Schicht bzw. Profil, die aus dem Export entsteht
 const BM_COLS = [
   "Element-ID", "Nr", "Materialdefinition-Klasse", "Profile-ID", "Material-ID",
   "LayerThickness [m]",
 ];
 
-function readInput(workbook: ExcelScript.Workbook): Input {
+function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input {
   // 1. Annahmen
   const text = (name: string) => str(readNamed(workbook, name)).trim();
   const zahl = (name: string) => num(readNamed(workbook, name)) || 0;
@@ -239,34 +264,279 @@ function readInput(workbook: ExcelScript.Workbook): Input {
       str(val(zuordnung, r, "Spaltenname im Export"));
   }
 
-  // 3. Rohtabellen Elemente und Materialien: nur die zugeordneten Spalten, nach Sp_-Namen.
-  //    Eine Spalte, die im Export fehlt, fehlt auch hier (die Rechnung gilt sie als leer).
-  const bySp = (tableName: string, sps: string[]) => {
-    const t = readTable(workbook, tableName, sps.map((sp) => exportName[sp] || ""));
-    const cols: { [sp: string]: Cell[] } = {};
-    for (const sp of sps) {
-      const i = exportName[sp] ? colIndex(t.headers, exportName[sp]) : -1;
-      if (i >= 0) cols[sp] = t.rows.map((r) => r[i]);
-    }
-    return { cols, n: t.rows.length };
-  };
-  const elemente = bySp("T_Elemente", SP_ELEMENTE);
-  const materialien = bySp("T_Materialien", SP_MATERIALIEN);
+  // 3. Viewer-Export: Bauteile, Materialien, Schichten und Profile
+  const modell = readViewer(viewer, exportName, text("LCA_Kennung_Boden"));
 
   // 4. Übrige Tabellen
   return {
     settings,
-    elemente: elemente.cols, elementCount: elemente.n,
-    materialien: materialien.cols, materialCount: materialien.n,
-    bauteilMaterial: readTable(workbook, "T_Bauteil_Material", BM_COLS),
-    profiles: readTable(workbook, "T_Profiles",
-      ["Profile-ID", "ProfileDef.XDim [m]", "ProfileDef.YDim [m]"]),
+    elemente: modell.elemente, elementCount: modell.elementCount,
+    materialien: modell.materialien, materialCount: modell.materialCount,
+    bauteilMaterial: modell.bauteilMaterial, profiles: modell.profiles,
+    meldungen: modell.meldungen, kennzahlen: modell.kennzahlen,
     kbob: readTable(workbook, "T_KBOB_Material"),
     amortisation: readTable(workbook, "T_Amortisation"),
     materialliste: readTable(workbook, "T_Materialliste"),
     katalog: readTable(workbook, "T_Bauteilkatalog"),
   };
 }
+
+// -----------------------------------------------------------------------------
+// 4.1 Listenexport des Flinker IFC Viewers
+// -----------------------------------------------------------------------------
+
+/** Die Exporttabelle des Viewers ("Save to Excel"), z.B. IFCPropertiesTable. */
+interface ViewerExport {
+  table: ExcelScript.Table;
+  name: string;
+  blatt: string;
+  headers: string[];
+  index: { [header: string]: number };
+  n: number;                             // Zahl der Zeilen
+  werte: { [header: string]: Cell[] };   // schon gelesene Spalten
+}
+
+/**
+ * Exporttabelle finden. Jeder Export aus dem Viewer legt ein neues Blatt an. Es gilt: das offene
+ * Blatt, wenn es ein Export ist; sonst der zuletzt verwendete Export; sonst der einzige.
+ */
+function findExport(workbook: ExcelScript.Workbook): ViewerExport {
+  const gefunden: ViewerExport[] = [];
+  for (const table of workbook.getTables()) {
+    if (/^T_/.test(table.getName())) continue;  // Tabellen der Vorlage
+    const headers = table.getHeaderRowRange().getValues()[0].map((v) => str(v));
+    if (headers.indexOf("GlobalId") < 0 || headers.indexOf("Entity") < 0) continue;
+    if (!headers.some((h) => /^IfcMaterial\./.test(h))) continue;
+    const index: { [header: string]: number } = {};
+    headers.forEach((h, i) => { index[h] = i; });
+    gefunden.push({
+      table, name: table.getName(), blatt: table.getWorksheet().getName(), headers, index,
+      n: table.getRowCount(), werte: {},
+    });
+  }
+  const offen = workbook.getActiveWorksheet().getName();
+  const letzter = str(readNamed(workbook, "LCA_Imp_Tabelle"));
+  const export_ = gefunden.filter((x) => x.blatt === offen)[0]
+    || gefunden.filter((x) => x.name === letzter)[0]
+    || (gefunden.length === 1 ? gefunden[0] : undefined);
+  if (export_) return export_;
+  throw new Error(gefunden.length === 0
+    ? "Kein Export des IFC Viewers gefunden. Im Viewer «Save to Excel» wählen (mit GlobalId, Entity "
+      + "und den Materialspalten) und das Script erneut starten."
+    : "Mehrere Exporte gefunden (" + gefunden.map((x) => x.blatt).join(", ")
+      + "). Bitte das Blatt mit dem gewünschten Export öffnen und das Script erneut starten.");
+}
+
+/** Spalten des Exports lesen. Nahe beieinander liegende Spalten kommen in einer Abfrage. */
+function ladeSpalten(x: ViewerExport, namen: string[]) {
+  const spalten = unique(namen).filter((h) => h in x.index && !(h in x.werte))
+    .map((h) => x.index[h]).sort((a, b) => a - b);
+  if (x.n === 0) return;
+  const body = x.table.getRangeBetweenHeaderAndTotal();
+  const sheet = x.table.getWorksheet();
+  const r0 = body.getRowIndex();
+  const c0 = body.getColumnIndex();
+  let i = 0;
+  while (i < spalten.length) {
+    let j = i;  // Block: höchstens 12 Spalten, Lücken bis 3 Spalten werden mitgelesen
+    while (j + 1 < spalten.length && spalten[j + 1] - spalten[j] <= 4
+      && spalten[j + 1] - spalten[i] < 12) j++;
+    const von = spalten[i];
+    const werte = sheet.getRangeByIndexes(r0, c0 + von, x.n, spalten[j] - von + 1).getValues();
+    for (let k = i; k <= j; k++) {
+      x.werte[x.headers[spalten[k]]] = werte.map((r) => r[spalten[k] - von]);
+    }
+    i = j + 1;
+  }
+}
+
+/** Wert einer Export-Spalte ("" wenn es sie nicht gibt). */
+function ex(x: ViewerExport, header: string, i: number): Cell {
+  return x.werte[header] ? x.werte[header][i] : "";
+}
+
+/** Eine Schicht oder ein Profil im Export: der Anfang seiner Spaltennamen. */
+interface MaterialPosition {
+  gruppe: string;  // gleiche Gruppe = ein Aufbau, z.B. "ForLayerSet.Layer"
+  nr: number;
+  prefix: string;  // z.B. "IfcMaterial.ForLayerSet.Layer[1]."
+  def: string;     // Materialdefinition-Klasse
+}
+
+/**
+ * Viewer-Export in die Form bringen, mit der die Rechnung arbeitet: Bauteile, Materialien und
+ * eine Zeile je Bauteil × Schicht bzw. Profil. Werte werden nicht verändert.
+ */
+function readViewer(x: ViewerExport, exportName: { [sp: string]: string }, kennungBoden: string) {
+  const meldungen: string[] = [];
+
+  // 1. Schichten und Profile: welche Positionen kennt der Export? Die Zuordnung am Bauteil
+  //    ("For...Set") geht vor. Der Viewer liefert bei manchen Bauteilen zusätzlich die des Typs.
+  const matName = exportName["Sp_M_Name"] || "Material.Name";
+  const positionen: MaterialPosition[] = [];
+  const muster: [RegExp, string][] = [
+    [/^IfcMaterial\.(ForLayerSet\.Layer)\[(\d+)\]\./, "IfcMaterialLayerSet"],
+    [/^IfcMaterial\.(ForProfileSet\.MaterialProfile)\[(\d+)\]\./, "IfcMaterialProfileSet"],
+    [/^IfcMaterial\.(Layer)\[(\d+)\]\./, "IfcMaterialLayerSet"],
+    [/^IfcMaterial\.(MaterialProfile)\[(\d+)\]\./, "IfcMaterialProfileSet"],
+  ];
+  for (const [re, def] of muster) {
+    const prefixe: { [prefix: string]: MaterialPosition } = {};
+    for (const h of x.headers) {
+      const m = re.exec(h);
+      if (m) prefixe[m[0]] = { gruppe: m[1], nr: Number(m[2]), prefix: m[0], def };
+    }
+    Object.keys(prefixe).map((p) => prefixe[p]).sort((a, b) => a.nr - b.nr)
+      .forEach((p) => positionen.push(p));
+  }
+  const gruppen = unique(positionen.map((p) => p.gruppe));
+
+  // 2. Benötigte Spalten lesen und die Einheiten der Masse prüfen
+  const bauteilSpalten = SP_ELEMENTE.map((sp) => exportName[sp] || "").filter((h) => h !== "");
+  const mass = SP_MASSE.map((sp) => exportName[sp] || "").filter((h) => h !== "");
+  for (const p of positionen) {
+    mass.push(p.prefix + "LayerThickness", p.prefix + "Profile.XDim", p.prefix + "Profile.YDim");
+  }
+  const matSpalten = SP_MATERIALIEN.map((sp) => exportName[sp] || "").filter((h) => h !== "");
+  const direkt = (suffix: string) => "IfcMaterial." + suffix.replace(/^Material\./, "");
+  const spalten = bauteilSpalten.concat(mass, mass.map((h) => h + ".Unit"),
+    ["GlobalId", "Entity", "FileName", "IfcMaterial.Materials"], matSpalten.map(direkt));
+  for (const p of positionen) matSpalten.forEach((m) => spalten.push(p.prefix + m));
+  ladeSpalten(x, spalten);
+  for (const h of mass) {
+    const falsch = (x.werte[h + ".Unit"] || []).map((v) => str(v))
+      .filter((v) => v !== "" && EINHEITEN.indexOf(v) < 0);
+    if (falsch.length) {
+      throw new Error(`Spalte «${h}»: Einheit ${falsch[0]} statt Meter, Quadrat- oder Kubikmeter.`);
+    }
+  }
+
+  // 3. Bauteile
+  const klasseVon = (i: number) => {
+    const roh = str(ex(x, "Entity", i));
+    return IFC_KLASSEN.filter((k) => same(k, roh))[0] || roh;
+  };
+  const zeilen: number[] = [];
+  const ids: { [id: string]: boolean } = {};
+  for (let i = 0; i < x.n; i++) {
+    const id = str(ex(x, "GlobalId", i));
+    if (id === "" || KEINE_BAUTEILE.indexOf(klasseVon(i)) >= 0) continue;
+    if (ids[id]) {
+      throw new Error(`GlobalId ${id} kommt mehrfach vor. Bitte nur ein Modell exportieren. `
+        + "Es wurde nichts geändert.");
+    }
+    ids[id] = true;
+    zeilen.push(i);
+  }
+  if (zeilen.length === 0) throw new Error("Der Export enthält keine Bauteile.");
+  const elemente: { [sp: string]: Cell[] } = {};
+  for (const sp of SP_ELEMENTE) {
+    const h = exportName[sp];
+    if (h && x.werte[h]) elemente[sp] = zeilen.map((i) => x.werte[h][i]);
+  }
+  elemente["Sp_ID"] = zeilen.map((i) => ex(x, "GlobalId", i));
+  elemente["Sp_Klasse"] = zeilen.map(klasseVon);
+
+  // 4. Materialien (je Name eines) und eine Zeile je Schicht bzw. Profil
+  const materialNr: { [name: string]: number } = {};
+  const materialien: { [sp: string]: Cell[] } = {};
+  for (const sp of SP_MATERIALIEN) materialien[sp] = [];
+  let materialCount = 0;
+  const material = (name: string, wert: (suffix: string) => Cell): number => {
+    let m = name in materialNr ? materialNr[name] : -1;
+    if (m < 0) {
+      m = materialCount++;
+      materialNr[name] = m;
+      for (const sp of SP_MATERIALIEN) materialien[sp].push("");
+      materialien["Sp_M_ID"][m] = name;
+      materialien["Sp_M_Name"][m] = name;
+      materialien["Sp_M_Anzahl"][m] = 0;
+    }
+    for (const sp of SP_MATERIALIEN) {  // fehlt ein Kennwert, gilt der nächste gefundene
+      if (str(materialien[sp][m]) === "" && exportName[sp]) {
+        materialien[sp][m] = wert(exportName[sp]);
+      }
+    }
+    return m;
+  };
+  const teile: Cell[][] = [];     // Spalten wie BM_COLS
+  const profile: Cell[][] = [];
+  let doppelt = 0;
+  let nurListe = 0;
+  for (const i of zeilen) {
+    const id = str(ex(x, "GlobalId", i));
+    const name = (p: MaterialPosition) => str(ex(x, p.prefix + matName, i)).trim();
+    const vorhanden = (p: MaterialPosition) => name(p) !== ""
+      || num(ex(x, p.prefix + "LayerThickness", i)) !== null;
+    const belegt = gruppen.filter((g) => positionen.some((p) => p.gruppe === g && vorhanden(p)));
+    if (belegt.length > 1) doppelt++;
+    const amBauteil: number[] = [];
+    const teil = (nr: number, def: string, m: number, dicke: Cell) => {
+      teile.push([id, nr, def, id + "|" + nr, m < 0 ? "" : materialien["Sp_M_ID"][m], dicke]);
+      if (m >= 0 && amBauteil.indexOf(m) < 0) amBauteil.push(m);
+    };
+    if (belegt.length > 0) {
+      for (const p of positionen) {
+        if (p.gruppe !== belegt[0] || !vorhanden(p)) continue;
+        const m = name(p) === "" ? -1 : material(name(p), (sf) => ex(x, p.prefix + sf, i));
+        teil(p.nr, p.def, m, ex(x, p.prefix + "LayerThickness", i));
+        if (p.def === "IfcMaterialProfileSet") {
+          profile.push([id + "|" + p.nr, ex(x, p.prefix + "Profile.XDim", i),
+            ex(x, p.prefix + "Profile.YDim", i)]);
+        }
+      }
+    } else {
+      // Material direkt am Bauteil; sonst die Sammelspalte (ohne Dicken, jedes zu 100 %)
+      const einzel = str(ex(x, direkt(matName), i)).trim();
+      const liste = einzel !== "" ? [einzel]
+        : str(ex(x, "IfcMaterial.Materials", i)).split(";")[0].split(", ").map((t) => t.trim())
+          .filter((t) => t !== "");
+      if (einzel === "" && liste.length > 0) nurListe++;
+      liste.forEach((t, k) => teil(k + 1, einzel !== "" ? "IfcMaterial" : "IfcMaterialList",
+        material(t, (sf) => (einzel !== "" ? ex(x, direkt(sf), i) : "")), ""));
+    }
+    for (const m of amBauteil) {
+      materialien["Sp_M_Anzahl"][m] = (num(materialien["Sp_M_Anzahl"][m]) || 0) + 1;
+    }
+  }
+
+  // 5. Fläche der Bodenaufbauten für die Energiebezugsfläche (netto; brutto ersatzweise netto)
+  let bodenNetto = 0;
+  let bodenBrutto = 0;
+  zeilen.forEach((_, k) => {
+    if (kennungBoden === "" || !contains(spValue(elemente, "Sp_TypName", k), kennungBoden)) return;
+    const netto = num(spValue(elemente, "Sp_CovNet", k)) || 0;
+    const brutto = num(spValue(elemente, "Sp_CovGross", k));
+    bodenNetto += netto;
+    bodenBrutto += brutto === null ? netto : brutto;
+  });
+
+  const datei = str(ex(x, "FileName", zeilen[0]));
+  meldungen.push(`Export «${x.blatt}» (${datei}): ${zeilen.length} Bauteile, ${teile.length} `
+    + `Schichten und Profile, ${materialCount} Materialien, ${x.n - zeilen.length} Zeilen ohne Bauteil`);
+  if (doppelt) {
+    meldungen.push(`${doppelt} Bauteile mit Material am Bauteil und am Typ: nur das am Bauteil gilt.`);
+  }
+  if (nurListe) meldungen.push(`${nurListe} Bauteile nur mit Materialnamen, ohne Schichten.`);
+  return {
+    elemente, elementCount: zeilen.length, materialien, materialCount,
+    bauteilMaterial: { headers: BM_COLS, rows: teile } as Table,
+    profiles: {
+      headers: ["Profile-ID", "ProfileDef.XDim [m]", "ProfileDef.YDim [m]"], rows: profile,
+    } as Table,
+    meldungen,
+    kennzahlen: {
+      "LCA_Imp_Tabelle": x.name, "LCA_Imp_Blatt": x.blatt, "LCA_Imp_Datei": datei,
+      "LCA_Imp_Zeilen": x.n, "LCA_Imp_Bauteile": zeilen.length, "LCA_Imp_Teile": teile.length,
+      "LCA_Imp_Materialien": materialCount, "LCA_Imp_Doppelt": doppelt, "LCA_Imp_NurListe": nurListe,
+      "LCA_Imp_Boden_netto": bodenNetto, "LCA_Imp_Boden_brutto": bodenBrutto,
+    } as { [name: string]: Cell },
+  };
+}
+
+// -----------------------------------------------------------------------------
+// 4.2 Tabellen und Annahmen der Mappe
+// -----------------------------------------------------------------------------
 
 /**
  * Tabelle lesen; leere Zeilen entfallen. Ohne `columns` die ganze Tabelle, sonst nur diese
@@ -817,6 +1087,7 @@ function buildAufbau(parts: Part[]): { [elementId: string]: Aufbau } {
 const KATALOG_BEHALTEN = [
   "eBKP-H Nr", "eBKP-H Bezeichnung", "Bauteiltyp", "Nr", "Komponente", "Material Modell",
   "Material (Wahl)", "Schichtdicke Eingabe (m)", "Lebensdauer Eingabe (a)",
+  "Bewehrungsgehalt Eingabe (kg/m3)",
 ];
 
 /** Bisheriger Bauteilkatalog: je Schlüssel die Spalten KATALOG_BEHALTEN. */
@@ -852,6 +1123,7 @@ function buildKatalog(parts: Part[], old: { [key: string]: Row }): { [key: strin
       "Schichtdicke Eingabe (m)": eingabe("Schichtdicke Eingabe (m)"),
       "Lebensdauer Anhang C (a)": el && el.lebensdauerC !== null ? el.lebensdauerC : "",
       "Lebensdauer Eingabe (a)": eingabe("Lebensdauer Eingabe (a)"),
+      "Bewehrungsgehalt Eingabe (kg/m3)": eingabe("Bewehrungsgehalt Eingabe (kg/m3)"),
     };
   }
   return katalog;
@@ -929,7 +1201,7 @@ function buildMasterliste(
         : basis * (faktor === null ? 0 : faktor));
       const thg = wirkung(material ? material.thg : null);
       return {
-        "Element-ID": p.elementId, "Bauteil-Nr": elNr[p.elementId] || "",
+        "GlobalId": p.elementId, "Bauteil-Nr": elNr[p.elementId] || "",
         "Klasse": el ? el.klasse : "", "Name": el ? el.name : "", "Geschoss": el ? el.geschoss : "",
         "Haus": el ? el.haus : "", "eBKP-H Nr": el ? el.ebkpNr : "",
         "eBKP-H Bezeichnung": el ? el.ebkpBez : "", "Bauteiltyp": el ? el.katalogTyp : "",
@@ -993,13 +1265,16 @@ function buildMasterliste(
     }
     if (!el) hints.push("Bauteil nicht in Elemente");
     const bewehrbar = !!mat && mat.bewehrbar && bewehrungAktiv;
-    if (bewehrbar && el && el.bewehrung === null) hints.push("Bewehrungsgehalt fehlt");
+    // Bewehrungsgehalt: Eingabe im Katalog > Modell
+    const bewEingabe = num(k["Bewehrungsgehalt Eingabe (kg/m3)"]);
+    const bewehrung = bewEingabe !== null ? bewEingabe : el ? el.bewehrung : null;
+    if (bewehrbar && el && bewehrung === null) hints.push("Bewehrungsgehalt fehlt");
     rows.push(zeile(p.komponente, mat, volHaupt, masse, dichte === null ? "" : dichte, m.flaeche,
       hints.length ? hints.join("; ") : "OK"));
 
     // f) Bewehrung: Bewehrungsgehalt (kg/m3) × Volumen der Schicht, mit dem Armierungsstahl
-    if (bewehrbar && m.volumen !== null && el && el.bewehrung !== null && el.bewehrung > 0) {
-      rows.push(zeile("Bewehrung", rebar, null, el.bewehrung * m.volumen, "", null,
+    if (bewehrbar && m.volumen !== null && el && bewehrung !== null && bewehrung > 0) {
+      rows.push(zeile("Bewehrung", rebar, null, bewehrung * m.volumen, "", null,
         rebar && rebar.thg !== null ? "OK" : "Armierungsstahl ohne Kennwerte"));
     }
 
@@ -1011,8 +1286,12 @@ function buildMasterliste(
         dHolz === null ? "" : dHolz, null, dHolz === null ? "Holz ohne Dichte" : "OK"));
     }
   }
+  const gezaehlt: { [bauteilMaterial: string]: boolean } = {};
   rows.forEach((r, i) => {
     r["Zeile"] = i + 1;
+    const key = str(r["GlobalId"]) + "|" + str(r["Material"]);
+    r["Anzahl Bauteile"] = gezaehlt[key] ? 0 : 1;
+    gezaehlt[key] = true;
   });
   return rows;
 }
@@ -1098,6 +1377,8 @@ function katalogRows(
     bauteile: { [id: string]: boolean };
     volumen: number;
     lebensdauer: Cell[];  // Lebensdauer laut Modell der Bauteile
+    bewehrung: Cell[];    // Bewehrungsgehalt laut Modell der Bauteile
+    bewehrbar: boolean;
     material: Cell;       // verwendetes Material (der letzten Zeile)
     dicke: Cell;          // verwendete Schichtdicke (der letzten Zeile)
   }
@@ -1106,13 +1387,21 @@ function katalogRows(
     if (!isHauptzeile(r)) continue;
     const key = str(r["Katalog-Schlüssel"]);
     if (!sum[key]) {
-      sum[key] = { bauteile: {}, volumen: 0, lebensdauer: [], material: "", dicke: "" };
+      sum[key] = {
+        bauteile: {}, volumen: 0, lebensdauer: [], bewehrung: [], bewehrbar: false,
+        material: "", dicke: "",
+      };
     }
     const x = sum[key];
-    const id = str(r["Element-ID"]);
+    const id = str(r["GlobalId"]);
     x.bauteile[id] = true;
     x.volumen += num(r["Volumen Material (m3)"]) || 0;
-    if (elById[id]) x.lebensdauer.push(elById[id].lebensdauerModell);
+    if (elById[id]) {
+      x.lebensdauer.push(elById[id].lebensdauerModell);
+      const b = elById[id].bewehrung;
+      x.bewehrung.push(b === null ? "" : b);
+    }
+    if (r["Bewehrbar"] === "Ja") x.bewehrbar = true;
     x.material = r["Material"];
     x.dicke = r["Schichtdicke (m)"];
   }
@@ -1136,7 +1425,15 @@ function katalogRows(
       : ldModell === "uneinheitlich" ? "je Bauteil"
       : str(ldModell) !== "" ? ldModell
       : anhangCGewaehlt(s) ? k["Lebensdauer Anhang C (a)"] : "";
+    // Bewehrungsgehalt ebenso, nur bei bewehrbarem Material: Eingabe > Modell
+    const bewVerschieden = unique(x.bewehrung.map((v) => str(v))).length;
+    const bewModell: Cell = !x.bewehrbar ? "" : bewVerschieden === 1 ? x.bewehrung[0]
+      : bewVerschieden > 1 ? "uneinheitlich" : "";
+    const bewEingabe = num(k["Bewehrungsgehalt Eingabe (kg/m3)"]);
+    const bew: Cell = !x.bewehrbar ? "" : bewEingabe !== null ? bewEingabe
+      : bewModell === "uneinheitlich" ? "je Bauteil" : bewModell;
     return merge(k, {
+      "Bewehrungsgehalt Modell (kg/m3)": bewModell, "Bewehrungsgehalt (kg/m3)": bew,
       "Anzahl Bauteile": Object.keys(x.bauteile).length, "Material": x.material,
       "Schichtdicke (m)": x.dicke, "Lebensdauer Modell (a)": ldModell, "Lebensdauer (a)": ld,
       "Volumen Material (m3)": x.volumen,
@@ -1146,7 +1443,8 @@ function katalogRows(
   // Bisherige Zeilen mit Eingaben, deren Bauteiltyp × Nr es im Modell nicht mehr gibt
   for (const key of Object.keys(old)) {
     const o = old[key];
-    const hatEingabe = ["Material (Wahl)", "Schichtdicke Eingabe (m)", "Lebensdauer Eingabe (a)"]
+    const hatEingabe = ["Material (Wahl)", "Schichtdicke Eingabe (m)", "Lebensdauer Eingabe (a)",
+      "Bewehrungsgehalt Eingabe (kg/m3)"]
       .some((c) => str(o[c]) !== "");
     if (!katalog[key] && hatEingabe) rows.push(merge(o, { "Schlüssel": key, "Im Modell": "Nein" }));
   }
@@ -1161,20 +1459,22 @@ function bauteileRows(
   // Summen je Bauteil
   interface Summe {
     anteil: number; bewehrbar: number; hinweise: number;  // über die Hauptzeilen
+    ohneBewehrung: number;  // bewehrbare Zeilen ohne Bewehrungsgehalt
     masse: number; thg: number; ubp: number; pe: number; c: number; thgJahr: number;
   }
   const leer = (): Summe => ({
-    anteil: 0, bewehrbar: 0, hinweise: 0, masse: 0, thg: 0, ubp: 0, pe: 0, c: 0, thgJahr: 0,
+    anteil: 0, bewehrbar: 0, hinweise: 0, ohneBewehrung: 0, masse: 0, thg: 0, ubp: 0, pe: 0, c: 0, thgJahr: 0,
   });
   const sum: { [id: string]: Summe } = {};
   for (const r of master) {
-    const id = str(r["Element-ID"]);
+    const id = str(r["GlobalId"]);
     if (!sum[id]) sum[id] = leer();
     const x = sum[id];
     if (isHauptzeile(r)) {
       x.anteil += num(r["Volumenanteil"]) || 0;
       if (r["Bewehrbar"] === "Ja") x.bewehrbar++;
       if (r["Prüfhinweis"] !== "OK") x.hinweise++;
+      if (contains(r["Prüfhinweis"], "Bewehrungsgehalt fehlt")) x.ohneBewehrung++;
     }
     x.masse += num(r["Masse (kg)"]) || 0;
     x.thg += num(r["THG (kg CO2e)"]) || 0;
@@ -1213,12 +1513,10 @@ function bauteileRows(
     else if (Math.abs(x.anteil - 1) > 0.001) h.push("Volumenanteile ungleich 100%");
     if (el.haus === "nicht zugeordnet") h.push("Haus nicht zugeordnet");
     if (el.ebkpNr === "nicht zugeordnet") h.push("eBKP-H nicht zugeordnet");
-    if (x.bewehrbar > 0 && el.bewehrung === null && same(s.bewAktiv, "Ja")) {
-      h.push("Bewehrungsgehalt fehlt");
-    }
+    if (x.ohneBewehrung > 0) h.push("Bewehrungsgehalt fehlt");
     if (x.hinweise > 0) h.push("Material: siehe Masterliste");
     return {
-      "Element-ID": el.id, "Klasse": el.klasse, "Name": el.name, "Geschoss": el.geschoss,
+      "GlobalId": el.id, "Klasse": el.klasse, "Name": el.name, "Geschoss": el.geschoss,
       "Haus": el.haus, "eBKP-H Nr": el.ebkpNr, "eBKP-H Bezeichnung": el.ebkpBez,
       "Prüfhinweis": h.length ? h.join("; ") : "OK", "Bauteil-Nr": elNr[el.id] || "",
       "Bauteiltyp": el.typ, "Volumen Revit (m3)": o(el.volRevit), "Volumen Qto (m3)": o(el.qNet),
@@ -1370,6 +1668,42 @@ function writeDropdowns(workbook: ExcelScript.Workbook, materialliste: ExcelScri
     + `0,MAX(1,COUNTIF(LCA_Liste_KatSpalte,${zelle})),1)`);
   dropdown(ml("Mengenbezug (Wahl)"), "Volumen,Fläche");
   dropdown(katalog.getColumn(KB_COLS.indexOf("Material (Wahl)")), "=LCA_Materialnamen");
+}
+
+/**
+ * Angaben zum Import: Kennzahlen in die benannten Zellen LCA_Imp_... (Blatt Import) und in der
+ * Spaltenzuordnung die Position jeder Spalte im Export (0 = im Export nicht vorhanden).
+ */
+function writeImport(workbook: ExcelScript.Workbook, x: ViewerExport, input: Input) {
+  for (const name of Object.keys(input.kennzahlen)) {
+    const item = workbook.getNamedItem(name);
+    const range = item ? item.getRange() : undefined;
+    if (range) range.setValue(input.kennzahlen[name]);
+  }
+  const table = workbook.getTable("T_Spalten");
+  if (!table) return;
+  const t = readTable(workbook, "T_Spalten");
+  const nummern = t.rows.map((r) => {
+    const name = str(val(t, r, "Spaltenname im Export"));
+    if (name === "") return [0];
+    if (!same(val(t, r, "Tabelle"), "Materialien")) return [(name in x.index ? x.index[name] : -1) + 1];
+    for (let i = 0; i < x.headers.length; i++) {  // Material: erste Schicht bzw. erstes Profil
+      const h = x.headers[i];
+      if (/^IfcMaterial\./.test(h) && h.slice(-name.length - 1) === "." + name) return [i + 1];
+    }
+    return [0];
+  });
+  table.getRangeBetweenHeaderAndTotal().getColumn(colIndex(t.headers, "Spalten-Nr"))
+    .setValues(nummern);
+}
+
+/** Pivots der Ansichten neu berechnen. Klick auf eine Zeile zeigt die Bauteile im Viewer. */
+function refreshPivots(workbook: ExcelScript.Workbook) {
+  for (const name of ["P_Material", "P_Bauteilkatalog"]) {
+    const pivot = workbook.getPivotTable(name);
+    if (pivot) pivot.refresh();
+    else console.log(`Pivot ${name} fehlt, die Ansicht wird nicht aktualisiert.`);
+  }
 }
 
 // =============================================================================

@@ -4,7 +4,7 @@ Einführung für die Bachelorarbeit: Herkunft, Technik, Sprache, Funktionsweise 
 
 ## Kurz gesagt
 
-Office-Skripte sind kleine Programme, die Abläufe in Excel automatisieren. Sie sind in **TypeScript** geschrieben, laufen in Excel im Web, unter Windows und auf dem Mac und greifen nur auf die geöffnete Mappe zu. Im LCA Workflow erledigen sie alles, was früher Python-Skripte und Formeln gemacht haben: Tabellen abfüllen, Eingaben übernehmen und die Ökobilanz rechnen («Aktualisieren»).
+Office-Skripte sind kleine Programme, die Abläufe in Excel automatisieren. Sie sind in **TypeScript** geschrieben, laufen in Excel im Web, unter Windows und auf dem Mac und greifen nur auf die geöffnete Mappe zu. Im LCA Workflow erledigen sie alles, was früher Python-Skripte und Formeln gemacht haben: den Export des IFC Viewers einlesen und die Ökobilanz rechnen («Aktualisieren») und später die Eingaben eines früheren Standes übernehmen.
 
 - Starten: in Excel im Menüband **Automatisieren**, oder über eine Schaltfläche in der Mappe, oder aus Power Automate.
 - Speicherort: eine Datei mit der Endung `.osts` in OneDrive oder SharePoint, nicht in der Mappe selbst.
@@ -52,7 +52,7 @@ Private Microsoft-365-Abos können Office-Skripte nur als Vorschau nutzen.
 | Automatischer Start bei einer Änderung in der Mappe | nicht möglich, Skripte starten nur von Hand oder aus Power Automate |
 | Zugriff auf das Internet (`fetch`) | in Power Automate nicht möglich |
 
-Für den Workflow heisst das: Nach einer Anpassung in der Mappe muss man «Aktualisieren» selbst auslösen. Abfüllen, Übernehmen und Aktualisieren bleiben drei einzelne Skripte, die nacheinander laufen.
+Für den Workflow heisst das: Nach einer Anpassung in der Mappe muss man «Aktualisieren» selbst auslösen. Übernehmen und Aktualisieren bleiben zwei einzelne Skripte, die nacheinander laufen.
 
 ### Wo die Skripte liegen
 
@@ -144,7 +144,7 @@ const texte = dicken.map((d) => `${d * 1000} mm`);     // Text mit eingesetztem 
 ### Fehler melden
 
 ```
-if (!table) throw new Error("Tabelle T_Elemente fehlt in der Mappe.");
+if (!table) throw new Error("Tabelle T_Materialliste fehlt in der Mappe.");
 ```
 
 `throw` bricht das Skript ab und zeigt die Meldung im Ausgabefenster.
@@ -173,7 +173,7 @@ Das Objektmodell folgt dem Aufbau von Excel:
 
 | Objekt | Bedeutung | Beispiel |
 |---|---|---|
-| `Workbook` | die Mappe | `workbook.getTable("T_Elemente")` |
+| `Workbook` | die Mappe | `workbook.getTable("T_Materialliste")` |
 | `Worksheet` | ein Blatt | `workbook.getWorksheet("Annahmen")` |
 | `Range` | ein Bereich von Zellen | `blatt.getRange("A1:C10")` |
 | `Table` | eine formatierte Excel-Tabelle | `table.getRangeBetweenHeaderAndTotal()` |
@@ -189,27 +189,29 @@ Weil jede Abfrage ein Rundgang ist, arbeitet «Aktualisieren» in drei Schritten
 2. **Rechnen:** nur mit den gelesenen Daten, ohne Excel.
 3. **Schreiben:** die Ergebnisse in grossen Blöcken zurückschreiben, 1 000 Zeilen pro Abfrage.
 
-Eine frühere Fassung fragte beim Lesen für jede Zeile neu nach. Beim Hybrid-Modell waren das 3 792 Abfragen. Die heutige Fassung braucht rund 140, unabhängig von der Grösse des Modells. Die Rechnung selbst dauert unter 0.2 Sekunden. Microsoft empfiehlt dasselbe: Daten vor Schleifen lesen und lokal halten, kein `try…catch` in Schleifen, wenige `console.log`.
+Eine frühere Fassung fragte beim Lesen für jede Zeile neu nach. Beim Hybrid-Modell waren das 3 792 Abfragen. Die heutige Fassung braucht rund 100 bis 150, unabhängig von der Grösse des Modells. Die Rechnung selbst dauert unter 0.2 Sekunden. Microsoft empfiehlt dasselbe: Daten vor Schleifen lesen und lokal halten, kein `try…catch` in Schleifen, wenige `console.log`.
 
 ## Das Skript «Aktualisieren»
 
-Die Datei `office-skripte/Aktualisieren.ts` hat rund 1 450 Zeilen in sieben Abschnitten:
+Die Datei `office-skripte/Aktualisieren.ts` hat rund 1 780 Zeilen in sieben Abschnitten:
 
 | Abschnitt | Inhalt |
 |---|---|
 | 1 Ablauf | `main`: Lesen, Rechnen, Schreiben, Kurzfassung ausgeben |
 | 2 Einstellungen | Schalter wie `MODELLWERTE_AUS_KBOB_ERGAENZEN`, Betonklassen, Blockgrösse |
 | 3 Spalten | Spalten der vier Ergebnistabellen und ihre Farben |
-| 4 Lesen | Rohtabellen, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C |
+| 4 Lesen | Export des IFC Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C |
 | 5 Rechnen | Materialien, Bauteile, Bauteilkatalog, Masterliste, Summen |
-| 6 Schreiben | vier Tabellen als Werte, dann die Auswahllisten |
+| 6 Schreiben | vier Tabellen als Werte, Auswahllisten, Angaben zum Import, Pivots |
 | 7 Hilfsfunktionen | Zahlen und Texte sicher umwandeln |
 
-Es liest die Tabellen `T_Elemente`, `T_Bauteil_Material`, `T_Materialien` und `T_Profiles` aus dem Modell, dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Annahmen», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Holz_Anteil`.
+Es liest den Export des IFC Viewers (Blatt «IFC Properties»), dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Annahmen», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Holz_Anteil`.
 
 Es schreibt `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile` und `T_Masterliste`. Die Regeln dahinter stehen in `dokumente/rechenregeln.md`.
 
-Wichtig für das neue Abfüll-Skript nach der IDS-Prüfung: «Aktualisieren» findet die Modellspalten über die Spaltenzuordnung `T_Spalten`. Liefert der Export andere Spaltennamen, genügt es, die Zuordnung anzupassen. Die Tabellennamen selbst müssen aber stimmen.
+Der Viewer schreibt eine Zeile je Bauteil, die Schichten stehen nebeneinander in Spalten. «Aktualisieren» macht daraus eine Zeile je Schicht. Die Spaltennamen stehen in der Spaltenzuordnung `T_Spalten` und lassen sich dort anpassen.
+
+Die Blätter «Ansicht Material» und «Ansicht Bauteilkatalog» sind Pivots auf der Masterliste. Ein Klick auf eine Zeile zeigt die Bauteile im IFC Viewer, weil die Masterliste die Spalte `GlobalId` enthält.
 
 ## Einrichten und ändern
 

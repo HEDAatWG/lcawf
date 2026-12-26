@@ -113,7 +113,7 @@ window.PROZESS = {
         { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IDS-Prüfung und Datenausgabe',
           zeilen: ['IDS-Prüfung und', 'Datenausgabe'],
           text: 'Mit einem vorbereiteten IDS gibt der Viewer die nötigen Daten aus. Im gleichen Schritt prüft er die Qualität des IFC gegen die Informationsanforderungen im IDS. Das Ergebnis steht als flache Tabelle in der Mappe.',
-          anleitung: ['Das vorbereitete IDS laden.', 'Prüfung starten und das Ergebnis ansehen.', 'Die Daten ausgeben lassen.'],
+          anleitung: ['Das vorbereitete IDS laden.', 'Prüfung starten und das Ergebnis ansehen.', 'Die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
           werkzeuge: ['Flinker IFC Viewer for Excel'],
           unterlagen: [{ titel: 'ISO 19650: IDS als Informationsanforderung', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
 
@@ -124,10 +124,11 @@ window.PROZESS = {
         { id: 'ids-bericht', typ: 'datenobjekt', lane: 'im', x: 726, y: 560, titel: 'IDS-Prüfbericht', zeilen: ['IDS-Prüfbericht', 'Tabelle in Excel'],
           text: 'Das Ergebnis der IDS-Prüfung als flache Tabelle in der Mappe. Sie belegt, welche Anforderungen das IFC erfüllt, und bleibt mit der Mappe abgelegt.' },
 
-        { id: 'abfuellen', typ: 'skript', lane: 'im', x: 852, y: 460, titel: 'Tabellen abfüllen',
-          zeilen: ['Tabellen abfüllen', '(Office-Skript)'],
-          text: 'Ein Office-Skript füllt die ausgegebenen Daten in die Tabellen der Mappe ab.',
-          offen: ['Welche Tabellen das Skript abfüllt, wird noch ergänzt.'],
+        { id: 'abfuellen', typ: 'skript', lane: 'im', x: 852, y: 460, titel: 'Export einlesen («Aktualisieren»)',
+          zeilen: ['Export einlesen', '(Office-Skript)'],
+          text: 'Der erste Lauf des Office-Skripts «Aktualisieren». Es liest den Export des Viewers direkt und füllt Materialliste, Bauteilkatalog, Bauteile und Masterliste. Alle Angaben kommen aus dem Modell.',
+          anleitung: ['Das neue Blatt «IFC Properties» offen lassen.', 'In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
+          siehe: ['skript'],
           unterlagen: [{ titel: 'Office-Skripte: Einführung (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' }],
           werkzeuge: ['Microsoft Excel, Automatisieren'] },
 
@@ -137,7 +138,7 @@ window.PROZESS = {
         { id: 'kontrolle', typ: 'benutzer', lane: 'im', x: 978, y: 460, titel: 'Modell in Excel kontrollieren',
           zeilen: ['Modell in Excel', 'kontrollieren'],
           text: 'Zusätzlich zur IDS-Prüfung lässt sich das Modell direkt in Excel mit den Tabellen kontrollieren. Der Viewer zeigt die Elemente zu den gewählten Zeilen.',
-          anleitung: ['Die Tabellen durchgehen.', 'Auffällige Zeilen auswählen und im Viewer ansehen.', 'Fehlende oder falsche Daten als Topic erfassen.'] },
+          anleitung: ['Die QS-Prüfungen und die Prüfhinweise durchgehen.', 'Im Blatt «Ansicht Material» oder «Ansicht Bauteilkatalog» auf eine Zeile klicken: Der Viewer zeigt die Bauteile dazu.', 'Fehlende oder falsche Daten als Topic erfassen.'] },
 
         { id: 'qualitaet', typ: 'gateway', lane: 'im', x: 1074, y: 460, titel: 'Qualität ok?',
           beschriftung: { x: 1074, y: 497, anker: 'middle' },
@@ -183,7 +184,7 @@ window.PROZESS = {
           text: 'Das Modell wird in Excel mit Daten angereichert oder verändert, zum Beispiel Ständeranteil bei Holzrahmenwänden, Material der Armierung, Aushubvolumen, Folienmaterial, Fläche Baugrubenabschluss und Energiebezugsfläche.',
           anleitung: [
             'Im Blatt «Annahmen» die Vorgaben setzen, zum Beispiel Armierungsstahl und Holzständeranteil.',
-            'Eingaben in den gelben Spalten machen.',
+            'Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer oder Bewehrungsgehalt. Leer heisst: Der Modellwert gilt.',
             'Jede Änderung wird im Änderungsblatt festgehalten.'
           ],
           hinweise: ['Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).'],
@@ -414,7 +415,7 @@ window.PROZESS = {
         { id: 'skript-start', typ: 'start', lane: 'skript-bahn', x: 150, y: 205, titel: 'Skript gestartet',
           text: 'Das Skript wird in Excel über «Automatisieren › Aktualisieren» gestartet.' },
         { id: 'lesen', typ: 'skript', lane: 'skript-bahn', x: 270, y: 205, titel: 'Daten lesen',
-          text: 'Das Skript liest Rohtabellen, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C und die Eingaben in Materialliste und Bauteilkatalog. Jede Tabelle mit wenigen Abfragen.' },
+          text: 'Das Skript liest den Export des Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C und die Eingaben in Materialliste und Bauteilkatalog. Jede Tabelle mit wenigen Abfragen.' },
         { id: 'rechnen', typ: 'skript', lane: 'skript-bahn', x: 410, y: 205, titel: 'Rechnen ohne Excel',
           text: 'Gerechnet wird nur mit den gelesenen Daten. Wo das Modell einen Wert hat, gilt er. Eine Eingabe übersteuert ihn. Fehlt er, wird er wo möglich aus der KBOB-Liste ergänzt.' },
         { id: 'schreiben', typ: 'skript', lane: 'skript-bahn', x: 550, y: 205, titel: 'Tabellen schreiben',
@@ -424,8 +425,8 @@ window.PROZESS = {
         { id: 'skript-ende', typ: 'ende', lane: 'skript-bahn', x: 800, y: 205, titel: 'Tabellen aktuell',
           text: 'Alle Ergebnistabellen sind aktuell. Eine Kurzfassung steht im Ausgabefenster des Skripts.' },
 
-        { id: 'in-roh', typ: 'datenobjekt', lane: 'skript-bahn', x: 180, y: 112, titel: 'Rohtabellen', beschriftung: { x: 180, y: 84, anker: 'middle' },
-          text: 'Elemente, Bauteil_Material, Materialien und Profiles aus dem IFC.' },
+        { id: 'in-roh', typ: 'datenobjekt', lane: 'skript-bahn', x: 180, y: 112, titel: 'Viewer-Export', beschriftung: { x: 180, y: 84, anker: 'middle' },
+          text: 'Das Blatt «IFC Properties» aus dem IFC Viewer: eine Zeile je Bauteil, die Schichten nebeneinander in Spalten.' },
         { id: 'in-annahmen', typ: 'datenobjekt', lane: 'skript-bahn', x: 250, y: 112, titel: 'Annahmen', beschriftung: { x: 250, y: 84, anker: 'middle' },
           text: 'Das Blatt mit den Vorgaben, zum Beispiel KBOB-Version, Mengenquelle, Armierungsstahl und Holzständeranteil.' },
         { id: 'in-kbob', typ: 'datenobjekt', lane: 'skript-bahn', x: 320, y: 112, titel: 'KBOB-Liste', beschriftung: { x: 320, y: 84, anker: 'middle' },

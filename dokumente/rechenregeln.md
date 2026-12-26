@@ -148,3 +148,16 @@ Die Masterliste ist die Grundlage aller Ergebnisse. Die anderen Tabellen summier
 | Materialliste | Zeilen in Masterliste, Volumen in Masterliste | alle Zeilen mit diesem Material |
 
 Jede dieser Summen lässt sich in Excel mit SUMMEWENNS über die Masterliste nachprüfen.
+
+## 8 Einlesen aus dem IFC Viewer und Bewehrungsgehalt
+
+Seit dem 26.12.2026 liest «Aktualisieren» den Listenexport des Flinker IFC Viewers statt der Rohtabellen
+`Elemente`, `Bauteil_Material`, `Materialien` und `Profiles`. Die Rechenregeln oben gelten unverändert.
+
+- **Grundsatz:** Der Modellwert gilt, bis eine Eingabe in einer gelben Spalte ihn übersteuert.
+- **Bewehrungsgehalt:** Eingabe im Bauteilkatalog, sonst Modell (`wg_Bewehrungsgehalt`). Nur bei bewehrbarem Material.
+- **Anzahl Bauteile** in der Materialliste zählt jetzt alle Bauteile mit dem Material. Der frühere Export zählte zu tief.
+
+Geprüft am Beispielprojekt 2 (226 Bauteile, 516 Schichten und Profile): Das bisherige Skript mit den Rohtabellen
+aus Python und das neue mit dem Viewer-Export liefern in allen vier Tabellen dieselben Werte (THG 539.416 t),
+ausser bei «Anzahl Bauteile» in 11 Materialien.

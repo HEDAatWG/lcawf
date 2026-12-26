@@ -2,6 +2,7 @@
 *.ifc
 *.xlsx
 *.xlsm
+*.pbix
 
 # Python
 __pycache__/
