@@ -202,7 +202,7 @@ Die Datei `office-skripte/Aktualisieren.ts` hat rund 2 100 Zeilen in sieben Absc
 | 3 Spalten | Spalten der vier Ergebnistabellen und ihre Farben |
 | 4 Lesen | Export des IFC Viewers, Annahmen, Eingaben aus dem früheren Stand, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C |
 | 5 Rechnen | Materialien, Bauteile, Bauteilkatalog, Masterliste, Summen |
-| 6 Schreiben | vier Tabellen als Werte, Annahmen_Export und Annahmen_Übernahme, Auswahllisten, Angaben zum Import, Pivots |
+| 6 Schreiben | vier Tabellen als Werte, Liste der eigenen Eingaben, Auswahllisten, Angaben zum Import, Pivots |
 | 7 Hilfsfunktionen | Zahlen und Texte sicher umwandeln |
 
 Es liest den Export des IFC Viewers (Blatt «IFC Properties»), dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Eingaben_Allgemein», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Holz_Anteil`.
@@ -211,25 +211,27 @@ Es schreibt `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile` und `T_Masterlis
 
 Der Viewer schreibt eine Zeile je Bauteil, die Schichten stehen nebeneinander in Spalten. «Aktualisieren» macht daraus eine Zeile je Schicht. Die Spaltennamen stehen in der Spaltenzuordnung `T_Spalten` und lassen sich dort anpassen.
 
-Die Blätter «Ansicht Material» und «Ansicht Bauteilkatalog» sind Pivots auf der Masterliste. Ein Klick auf eine Zeile zeigt die Bauteile im IFC Viewer, weil die Masterliste die Spalte `GlobalId` enthält.
+Das Blatt «Ansicht» enthält zwei Pivots auf der Masterliste: nach Material und nach Bauteil. Ein Klick auf eine Zeile zeigt die Bauteile im IFC Viewer, weil die Masterliste die Spalte `GlobalId` enthält.
 
 ### Eingaben sichern und in einen neuen Stand übernehmen
 
-Bei jedem Lauf schreibt «Aktualisieren» alle Eingaben, die vom Modell oder vom Standard der Vorlage abweichen, in das Blatt «Annahmen_Export»: eine Zeile je Eingabe mit Bauteiltyp, Schicht, Feld, Modellwert und Eingabe. Für einen neuen Stand:
+Bei jedem Lauf schreibt «Aktualisieren» alle Eingaben, die vom Modell oder vom Standard der Vorlage abweichen, in die Liste «Eigene Eingaben» (Tabelle `T_Eingaben`, unten im Blatt «Annahmen»): eine Zeile je Eingabe mit Bauteiltyp, Schicht, Feld, Modellwert und Eingabe. Für einen neuen Stand:
 
-1. In der alten Mappe im Blatt «Annahmen_Export» die Zeilen ab A6 kopieren.
-2. In der neuen Mappe im Blatt «Annahmen_Übernahme» in A6 als Werte einfügen.
-3. «Aktualisieren» ausführen. Die gelben Felder sind ausgefüllt, die Spalte «Status» zeigt das Ergebnis je Zeile.
+1. In der neuen Mappe den neuen Export mit «Aktualisieren» einlesen.
+2. In der alten Mappe alle Zeilen der Liste kopieren und in der neuen Mappe in dieselbe Liste als Werte einfügen, ab der ersten freien Zeile.
+3. Nochmals «Aktualisieren» ausführen. Die gelben Felder sind ausgefüllt, die Spalte «Status» zeigt das Ergebnis je Zeile.
 
 Der Modellwert hat Vorrang. Hat er sich seit der Eingabe geändert, bleibt das Feld leer und der Status lautet «prüfen». Mit «ja» in der Spalte «Übernehmen (ja)» und einem erneuten Lauf gilt die Eingabe trotzdem.
 
 | Status | Was tun |
 |---|---|
-| übernommen | nichts |
+| aktiv | nichts, die Eingabe gilt |
+| aktiv: gilt jetzt für 19 statt 20 Bauteile | prüfen, ob die Eingabe noch passt, dann «ja» eintragen |
 | prüfen | Modellwert und Eingabe vergleichen, bei Bedarf «ja» eintragen |
 | nicht gefunden | Bezeichnung oder Schicht auf den neuen Namen ändern, «ja» eintragen |
 | nicht mehr nötig | nichts, das Modell liefert den Wert jetzt selbst |
 | nicht übernommen | in der neuen Mappe steht schon eine andere Eingabe, bei Bedarf «ja» eintragen |
+| entfernt | nichts, das Feld wurde von Hand geleert. Mit «ja» kommt die Eingabe zurück |
 
 ## Einrichten und ändern
 
@@ -243,7 +245,7 @@ Für Änderungen gilt: zuerst die `.ts`-Datei im Repository ändern und committe
 ## Was sonst noch wichtig ist
 
 - **Keine Ereignisse:** Ein Skript startet nie von selbst. Nach jeder Anpassung muss jemand «Aktualisieren» auslösen. Das steht deshalb ausdrücklich im Workflow.
-- **Eingaben bleiben erhalten:** «Aktualisieren» schreibt Werte, keine Formeln. Eingaben in den gelben Spalten liest es vorher ein und schreibt sie wieder hin. Ändert sich der Modellwert dazu, gilt das Modell, und die Eingabe steht zum Bestätigen in «Annahmen_Übernahme».
+- **Eingaben bleiben erhalten:** «Aktualisieren» schreibt Werte, keine Formeln. Eingaben in den gelben Spalten liest es vorher ein und schreibt sie wieder hin. Ändert sich der Modellwert dazu, gilt das Modell, und die Eingabe steht zum Bestätigen in der Liste «Eigene Eingaben».
 - **Tabellen nicht umbauen:** Das Skript erkennt Tabellen und Spalten über ihre Namen. Wer Spalten umbenennt oder Tabellen löscht, bekommt eine Fehlermeldung. Abhilfe: die Mappe neu aus der Vorlage anlegen.
 - **Internet und Lizenz:** Ohne Verbindung und ohne passende Microsoft-365-Lizenz laufen keine Skripte, auch in Excel für Windows nicht.
 - **Power Automate:** Skripte lassen sich auch aus einem Flow starten, zum Beispiel nach dem Ablegen einer Datei. Dafür gelten 120 Sekunden pro Lauf. Für den Workflow ist das eine mögliche Erweiterung, heute nicht nötig.

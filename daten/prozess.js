@@ -138,7 +138,7 @@ window.PROZESS = {
         { id: 'kontrolle', typ: 'benutzer', lane: 'im', x: 978, y: 460, titel: 'Modell in Excel kontrollieren',
           zeilen: ['Modell in Excel', 'kontrollieren'],
           text: 'Zusätzlich zur IDS-Prüfung lässt sich das Modell direkt in Excel mit den Tabellen kontrollieren. Der Viewer zeigt die Elemente zu den gewählten Zeilen.',
-          anleitung: ['Die QS-Prüfungen und die Prüfhinweise durchgehen.', 'Im Blatt «Ansicht Material» oder «Ansicht Bauteilkatalog» auf eine Zeile klicken: Der Viewer zeigt die Bauteile dazu.', 'Fehlende oder falsche Daten als Topic erfassen.'] },
+          anleitung: ['Die QS-Prüfungen und die Prüfhinweise durchgehen.', 'Im Blatt «Ansicht» auf eine Zeile klicken: Der Viewer zeigt die Bauteile dazu.', 'Fehlende oder falsche Daten als Topic erfassen.'] },
 
         { id: 'qualitaet', typ: 'gateway', lane: 'im', x: 1074, y: 460, titel: 'Qualität ok?',
           beschriftung: { x: 1074, y: 497, anker: 'middle' },
@@ -170,8 +170,8 @@ window.PROZESS = {
         { id: 'uebernehmen', typ: 'benutzer', lane: 'im', x: 1246, y: 560, titel: 'Eingaben übernehmen', zeilen: ['Eingaben', 'übernehmen'],
           text: 'Die Eingaben des früheren Standes werden in die neue Mappe kopiert. Das Office-Skript «Aktualisieren» füllt damit die gelben Felder aus. So bleiben die Annahmen zwischen den Ständen gleich und der Vergleich in Power BI stimmt.',
           anleitung: [
-            'In der Mappe des früheren Standes im Blatt «Annahmen_Export» die Zeilen ab A6 kopieren.',
-            'In der neuen Mappe im Blatt «Annahmen_Übernahme» in A6 als Werte einfügen und «Aktualisieren» ausführen.',
+            'In der Mappe des früheren Standes unten im Blatt «Annahmen» alle Zeilen der Liste «Eigene Eingaben» kopieren.',
+            'In der neuen Mappe in dieselbe Liste als Werte einfügen, ab der ersten freien Zeile, und «Aktualisieren» ausführen.',
             'Die Spalte «Status» durchgehen. Bei «prüfen» gilt der Modellwert. Soll die Eingabe gelten, «ja» eintragen und erneut «Aktualisieren».'
           ],
           hinweise: ['Der Modellwert hat Vorrang: Hat er sich seit der Eingabe geändert, muss die Eingabe bestätigt werden.'],
@@ -190,17 +190,17 @@ window.PROZESS = {
           anleitung: [
             'Im Blatt «Eingaben_Allgemein» die Vorgaben setzen, zum Beispiel Armierungsstahl und Holzständeranteil.',
             'Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer oder Bewehrungsgehalt. Leer heisst: Der Modellwert gilt.',
-            '«Aktualisieren» hält jede Eingabe im Änderungsblatt «Annahmen_Export» fest.'
+            '«Aktualisieren» hält jede Eingabe in der Liste «Eigene Eingaben» im Blatt «Annahmen» fest.'
           ],
           hinweise: ['Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).'],
           werkzeuge: ['Microsoft Excel'] },
 
-        { id: 'aenderungen', typ: 'datenobjekt', lane: 'im', x: 1534, y: 560, titel: 'Änderungsblatt',
-          text: 'Das Blatt «Annahmen_Export» listet jede Eingabe, die vom Modell oder vom Standard abweicht, mit Modellwert und Eingabe. «Aktualisieren» schreibt es bei jedem Lauf neu. Es dient auch zum Übernehmen in den nächsten Stand. Power BI zeigt die Änderungen später zur Einordnung der Ergebnisse.' },
+        { id: 'aenderungen', typ: 'datenobjekt', lane: 'im', x: 1534, y: 560, titel: 'Eigene Eingaben',
+          text: 'Die Liste «Eigene Eingaben» im Blatt «Annahmen» enthält jede Eingabe, die vom Modell oder vom Standard abweicht, mit Modellwert und Eingabe. «Aktualisieren» führt sie bei jedem Lauf nach. Sie dient auch zum Übernehmen in den nächsten Stand. Power BI zeigt die Änderungen später zur Einordnung der Ergebnisse.' },
 
         { id: 'skript', typ: 'teilprozess', lane: 'im', x: 1660, y: 460, titel: 'Office-Skript «Aktualisieren»',
           zeilen: ['Office-Skript', '«Aktualisieren»'], diagramm: 'office-skript',
-          text: 'Das Office-Skript rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben erhalten, solange der Modellwert dazu gleich bleibt, und stehen gesammelt im Blatt «Annahmen_Export».',
+          text: 'Das Office-Skript rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben erhalten, solange der Modellwert dazu gleich bleibt, und stehen gesammelt im Blatt «Annahmen».',
           anleitung: ['In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
           hinweise: ['Office-Skripte liegen nicht in der Mappe, sondern als .osts-Datei. Im SharePoint-Ordner «Office-Skripte» sind sie für alle zugänglich.'],
           werkzeuge: ['Microsoft Excel, Automatisieren'],
@@ -242,8 +242,8 @@ window.PROZESS = {
 
         { id: 'freigabe', typ: 'benutzer', lane: 'pl', x: 1748, y: 700, titel: 'Stand prüfen und freigeben',
           zeilen: ['Stand prüfen', 'und freigeben'],
-          text: 'Die Projektleitung prüft den geteilten Stand nach dem Vier-Augen-Prinzip: IDS-Prüfbericht, QS-Prüfungen, Änderungsblatt und die wichtigsten Kennzahlen.',
-          anleitung: ['IDS-Prüfbericht und QS-Prüfungen der Mappe ansehen.', 'Das Änderungsblatt durchgehen.', 'Freigeben oder mit Begründung zurückweisen.'] },
+          text: 'Die Projektleitung prüft den geteilten Stand nach dem Vier-Augen-Prinzip: IDS-Prüfbericht, QS-Prüfungen, Liste der eigenen Eingaben und die wichtigsten Kennzahlen.',
+          anleitung: ['IDS-Prüfbericht und QS-Prüfungen der Mappe ansehen.', 'Die Liste «Eigene Eingaben» im Blatt «Annahmen» durchgehen.', 'Freigeben oder mit Begründung zurückweisen.'] },
 
         { id: 'freigegeben', typ: 'gateway', lane: 'pl', x: 1850, y: 700, titel: 'Freigegeben?',
           beschriftung: { x: 1850, y: 672, anker: 'middle' },
@@ -276,7 +276,7 @@ window.PROZESS = {
           text: 'Im Dashboard werden Varianten und Stände verglichen, aufbereitet für die jeweiligen Adressaten.',
           anleitung: [
             'Kennzahlen lesen: THGE / m²·a, THGE / m³·a, THGE / m³, THGE gesamt, biogener Kohlenstoff (informativ).',
-            'Zur Einordnung Projektdaten, Änderungen in Excel (aus dem Änderungsblatt) und Modellgenauigkeit beachten.',
+            'Zur Einordnung Projektdaten, Änderungen in Excel (aus der Liste «Eigene Eingaben») und Modellgenauigkeit beachten.',
             'Ansichten nutzen: 3D, Karte, Betrachtungszeitraum, Diagramme.'
           ],
           werkzeuge: ['Microsoft Power BI'] },
@@ -421,11 +421,11 @@ window.PROZESS = {
         { id: 'skript-start', typ: 'start', lane: 'skript-bahn', x: 150, y: 205, titel: 'Skript gestartet',
           text: 'Das Skript wird in Excel über «Automatisieren › Aktualisieren» gestartet.' },
         { id: 'lesen', typ: 'skript', lane: 'skript-bahn', x: 270, y: 205, titel: 'Daten lesen',
-          text: 'Das Skript liest den Export des Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C, die Eingaben in Materialliste und Bauteilkatalog und die eingefügten Zeilen in «Annahmen_Übernahme». Jede Tabelle mit wenigen Abfragen.' },
+          text: 'Das Skript liest den Export des Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C, die Eingaben in Materialliste und Bauteilkatalog und die Liste der eigenen Eingaben. Jede Tabelle mit wenigen Abfragen.' },
         { id: 'rechnen', typ: 'skript', lane: 'skript-bahn', x: 410, y: 205, titel: 'Rechnen ohne Excel',
           text: 'Gerechnet wird nur mit den gelesenen Daten. Wo das Modell einen Wert hat, gilt er. Eine Eingabe übersteuert ihn. Fehlt er, wird er wo möglich aus der KBOB-Liste ergänzt.' },
         { id: 'schreiben', typ: 'skript', lane: 'skript-bahn', x: 550, y: 205, titel: 'Tabellen schreiben',
-          text: 'Die vier Tabellen und die Blätter «Annahmen_Export» und «Annahmen_Übernahme» werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.' },
+          text: 'Die vier Tabellen und die Liste der eigenen Eingaben werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.' },
         { id: 'dropdowns', typ: 'skript', lane: 'skript-bahn', x: 690, y: 205, titel: 'Dropdowns setzen',
           text: 'Die Auswahllisten der Eingabespalten werden neu gesetzt, zum Beispiel KBOB-Kategorie und KBOB-Material.' },
         { id: 'skript-ende', typ: 'ende', lane: 'skript-bahn', x: 800, y: 205, titel: 'Tabellen aktuell',

@@ -7,7 +7,7 @@
  *                 Materialliste und Bauteilkatalog
  *   2. Rechnen    nur mit diesen Daten, ohne Excel (Funktion compute)
  *   3. Schreiben  vier Tabellen mit Werten (keine Formeln), die Dropdowns der Eingabespalten und
- *                 die Blätter Annahmen_Export und Annahmen_Übernahme
+ *                 die Liste der Eingaben (Blatt Annahmen)
  *
  * Die vier Tabellen
  *   Materialliste   ein Material pro Zeile: Kennwerte (Dichte, THG, PEnr, UBP ...) und ihre Quelle
@@ -21,9 +21,9 @@
  *     wird er wo möglich aus der KBOB-Liste ergänzt. Eine Spalte nennt jeweils die Quelle.
  *   - Eingaben bleiben beim Aktualisieren erhalten, solange der Modellwert gleich bleibt. Hat er sich
  *     geändert oder passt die Schicht nicht mehr eindeutig, gilt das Modell. Die Eingabe steht dann
- *     im Blatt Annahmen_Übernahme und lässt sich dort mit "ja" bestätigen.
- *   - Das Blatt Annahmen_Export listet alle Eingaben. Diese Zeilen in das Blatt Annahmen_Übernahme
- *     einer neuen Mappe kopieren und das Script starten: Die Felder werden wieder ausgefüllt.
+ *     mit "prüfen" in der Liste der Eingaben (Blatt Annahmen) und lässt sich dort mit "ja" bestätigen.
+ *   - Die Liste der Eingaben sichert auch: ihre Zeilen in die Liste einer neuen Mappe kopieren und
+ *     das Script starten. Die Felder werden wieder ausgefüllt.
  *   - Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich. So zeigen die Formeln
  *     der Mappe (QS_Prüfungen, Annahmenliste ...) weiter auf sie.
  *
@@ -52,8 +52,7 @@ function main(workbook: ExcelScript.Workbook) {
   writeTable(workbook, "T_Bauteile", out.bauteile);
   writeTable(workbook, "T_Masterliste", out.masterliste);
   writeDropdowns(workbook, materialliste, katalog, out);
-  writeTable(workbook, "T_Annahmen_Export", out.annahmen, false);
-  writeTable(workbook, "T_Annahmen_Uebernahme", out.uebernahme, false);
+  writeTable(workbook, "T_Eingaben", out.eingaben);
   writeImport(workbook, viewer, input);
   refreshPivots(workbook);
 
@@ -106,10 +105,10 @@ const KB_COLS = [  // Bauteilkatalog
   "Bewehrungsgehalt Modell (kg/m3)", "Bewehrungsgehalt Eingabe (kg/m3)", "Bewehrungsgehalt (kg/m3)",
   "Volumen Material (m3)", "Typ-ID", "Vorkommen",
 ];
-// Annahmen_Export und Annahmen_Übernahme: eine Zeile je Eingabe, gleicher Aufbau zum Kopieren
-const AN_COLS = [
-  "Bereich", "Blatt", "Bezeichnung", "Schicht", "Feld", "Modellwert", "Eingabe", "Modell",
-  "Schlüssel", "Typ-ID", "Nr", "Vorkommen", "Übernehmen (ja)", "Status",
+// Liste der Eingaben auf dem Blatt Annahmen: eine Zeile je Eingabe
+const EI_COLS = [
+  "Nr", "Bereich", "Bezeichnung", "Schicht", "Feld", "Modellwert", "Eingabe", "Übernehmen (ja)",
+  "Status", "Schlüssel", "Blatt", "Modell", "Typ-ID", "Vorkommen", "Bauteile", "Mappe",
 ];
 // Eingabespalten und die Spalte mit dem Modellwert, der sich nicht geändert haben darf
 const KB_EINGABEN: { [eingabe: string]: string } = {
@@ -164,11 +163,11 @@ const MODEL_COLS = [  // Werte direkt aus dem Modell
   "Volumen Revit (m3)", "Volumen Qto (m3)", "Volumen Qto brutto (m3)", "Bauteildicke Modell (m)",
   "Zeile", "Katalog-Schlüssel", "Materialdefinition",
   "Mengenbezug Modell", "Summe Schichtdicke (m)", "Typ-ID", "Vorkommen",
-];
+].concat(EI_COLS.filter((c) => c !== "Übernehmen (ja)"));
 
-/** Eingabespalte? Ihr Inhalt bleibt beim Aktualisieren erhalten. */
+/** Eingabespalte (gelb)? Ihr Inhalt bleibt beim Aktualisieren erhalten. */
 function isInput(col: string): boolean {
-  return col.endsWith("(Wahl)") || col.indexOf("Eingabe") >= 0;
+  return col.endsWith("(Wahl)") || col.endsWith("(ja)") || col.indexOf("Eingabe ") >= 0;
 }
 
 /** Farbe einer Spalte; "" = keine Farbe. */
@@ -192,7 +191,7 @@ interface Table {
   rows: Cell[][];
 }
 
-/** Annahmen (benannte Zellen LCA_... auf dem Blatt Annahmen). */
+/** Annahmen (benannte Zellen LCA_... auf dem Blatt Eingaben_Allgemein). */
 interface Settings {
   mengenquelle: string;       // "Revit" oder "Qto"
   volBasis: string;           // "netto" oder "brutto"
@@ -227,8 +226,9 @@ interface Input {
   katalog: Table | null;        // bisheriger Bauteilkatalog (für die Eingaben)
   meldungen: string[];          // Hinweise vom Einlesen für das Ausgabefenster
   kennzahlen: { [name: string]: Cell };  // Angaben zum Import (benannte Zellen LCA_Imp_...)
-  uebernahme: Annahme[];        // Zeilen des Blatts Annahmen_Übernahme
+  liste: Annahme[];             // bisherige Liste der Eingaben, mit eingefügten Zeilen
   projekt: Annahme[];           // Eingaben der Eingabeblätter, die vom Standard abweichen
+  mappe: string;                // Kennung dieser Mappe
 }
 
 // Gelesene Spalten des Viewer-Exports, mit ihrem technischen Namen. Welche Export-Spalte
@@ -269,9 +269,11 @@ const BM_COLS = [
 ];
 
 function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input {
-  // 0. Eingaben eines früheren Standes: zuerst die Felder der Eingabeblätter ausfüllen
-  const uebernahme = readUebernahme(workbook);
-  const projekt = projektEingaben(workbook, uebernahme);
+  // 0. Liste der Eingaben: zuerst die Felder der Eingabeblätter ausfüllen. An der Kennung der Mappe
+  //    erkennt das Script Zeilen, die aus einer anderen Mappe eingefügt wurden.
+  const mappe = str(readNamed(workbook, "LCA_Mappe_ID")) || "M" + Date.now().toString(36);
+  const liste = readListe(workbook, mappe);
+  const projekt = projektEingaben(workbook, liste);
 
   // 1. Annahmen
   const text = (name: string) => str(readNamed(workbook, name)).trim();
@@ -304,7 +306,8 @@ function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input 
     elemente: modell.elemente, elementCount: modell.elementCount,
     materialien: modell.materialien, materialCount: modell.materialCount,
     bauteilMaterial: modell.bauteilMaterial, profiles: modell.profiles,
-    meldungen: modell.meldungen, kennzahlen: modell.kennzahlen, uebernahme, projekt,
+    meldungen: modell.meldungen, kennzahlen: merge(modell.kennzahlen, { "LCA_Mappe_ID": mappe }),
+    liste, projekt, mappe,
     kbob: readTable(workbook, "T_KBOB_Material"),
     amortisation: readTable(workbook, "T_Amortisation"),
     materialliste: readTable(workbook, "T_Materialliste"),
@@ -595,21 +598,24 @@ function readTable(workbook: ExcelScript.Workbook, name: string, columns?: strin
   return { headers, rows: rows.filter((r) => r.some((c) => str(c) !== "")) };
 }
 
-/** Zeilen des Blatts Annahmen_Übernahme. Offen sind Zeilen ohne Status oder mit "ja". */
-function readUebernahme(workbook: ExcelScript.Workbook): Annahme[] {
+/**
+ * Liste der Eingaben lesen (Blatt Annahmen). Offen, also einzusetzen, sind Zeilen aus einer anderen
+ * Mappe und mit "ja" bestätigte. Erledigte Meldungen des letzten Laufs entfallen.
+ */
+function readListe(workbook: ExcelScript.Workbook, mappe: string): Annahme[] {
   // Eingefügte Zeilen unter der Tabelle gehören dazu (je nach Einstellung wächst sie nicht von selbst)
-  const table = workbook.getTable("T_Annahmen_Uebernahme");
+  const table = workbook.getTable("T_Eingaben");
   const used = table ? table.getWorksheet().getUsedRange(true) : undefined;
   if (table && used) {
     const range = table.getRange();
     const darunter = used.getRowIndex() + used.getRowCount() - range.getRowIndex() - range.getRowCount();
     if (darunter > 0) table.resize(range.getResizedRange(darunter, 0));
   }
-  const t = readTable(workbook, "T_Annahmen_Uebernahme");
+  const t = readTable(workbook, "T_Eingaben");
   const list: Annahme[] = [];
   for (const r of t.rows) {
     const text = (col: string) => str(val(t, r, col)).trim();
-    if (text("Bereich") === "" || text("Bereich") === "Bereich") continue;  // mitkopierte Kopfzeile
+    if (["Projekt", "Materialliste", "Bauteilkatalog"].indexOf(text("Bereich")) < 0) continue;
     const x = annahme(text("Bereich"), text("Bezeichnung"), text("Schicht"), text("Feld"),
       val(t, r, "Modellwert"), val(t, r, "Eingabe"), text("Modell"), text("Status"));
     x.blatt = text("Blatt");
@@ -617,23 +623,31 @@ function readUebernahme(workbook: ExcelScript.Workbook): Annahme[] {
     x.typId = text("Typ-ID");
     x.nr = val(t, r, "Nr");
     x.vorkommen = text("Vorkommen");
+    x.bauteile = val(t, r, "Bauteile");
     x.ja = same(text("Übernehmen (ja)"), "ja");
-    x.offen = x.ja || x.status === "";
-    x.neu = x.offen;
+    x.aktiv = text("Mappe") === mappe && /^aktiv/.test(x.status);
+    x.offen = !x.aktiv && (x.ja || text("Mappe") !== mappe);
+    if (/^(entfernt|nicht mehr nötig)/.test(x.status) && !x.ja) continue;
     list.push(x);
   }
   return list;
 }
 
 /**
- * Eingaben der Eingabeblätter: offene Zeilen der Übernahme in ihre Felder schreiben, dann alle
+ * Eingaben der Eingabeblätter: offene Zeilen der Liste in ihre Felder schreiben, dann alle
  * Felder zurückgeben, die vom Standard der Vorlage abweichen. Die Felder stehen in der Tabelle
  * T_Eingabefelder (Name der Zelle, Standard, heutiger Wert als Formel).
  */
-function projektEingaben(workbook: ExcelScript.Workbook, uebernahme: Annahme[]): Annahme[] {
+function projektEingaben(workbook: ExcelScript.Workbook, liste: Annahme[]): Annahme[] {
   let t = readTable(workbook, "T_Eingabefelder");
-  let geschrieben = false;
-  for (const x of uebernahme) {
+  // Von Hand geleerte Felder melden: letztes Mal aktiv, jetzt wieder auf dem Standard
+  const abweichend = (r: Cell[]) => !gleich(val(t, r, "Wert"), val(t, r, "Standard"));
+  const vorher = t.rows.filter((r) => abweichend(r)).map((r) => str(val(t, r, "Name")));
+  for (const x of liste) {
+    if (x.bereich === "Projekt" && x.aktiv && vorher.indexOf(x.schluessel) < 0) x.status = ENTFERNT;
+  }
+  const neu: string[] = [];
+  for (const x of liste) {
     if (x.bereich !== "Projekt" || !x.offen) continue;
     const r = t.rows.filter((z) => str(val(t, z, "Name")) === x.schluessel)[0];
     const item = r ? workbook.getNamedItem(x.schluessel) : undefined;
@@ -643,24 +657,24 @@ function projektEingaben(workbook: ExcelScript.Workbook, uebernahme: Annahme[]):
       continue;
     }
     const heute = val(t, r, "Wert");
-    if (gleich(heute, x.eingabe)) x.status = "übernommen";
-    else if (!x.ja && !gleich(heute, val(t, r, "Standard"))) {
+    if (!x.ja && !gleich(heute, x.eingabe) && abweichend(r)) {
       x.status = `nicht übernommen: hier steht schon ${zeige(heute)}`;
-    } else {
-      range.setValue(x.eingabe);
-      x.status = "übernommen";
-      geschrieben = true;
+      continue;
     }
+    if (!gleich(heute, x.eingabe)) range.setValue(x.eingabe);
+    x.status = UEBERNOMMEN;
+    neu.push(x.schluessel);
   }
-  if (geschrieben) {
+  if (neu.length) {
     workbook.getApplication().calculate(ExcelScript.CalculationType.full);
     t = readTable(workbook, "T_Eingabefelder");
   }
-  return t.rows.filter((r) => !gleich(val(t, r, "Wert"), val(t, r, "Standard"))).map((r) => {
+  return t.rows.filter((r) => abweichend(r)).map((r) => {
     const x = annahme("Projekt", str(val(t, r, "Bezeichnung")), "", "Wert", val(t, r, "Standard"),
-      val(t, r, "Wert"), "", "");
+      val(t, r, "Wert"), "", "aktiv");
     x.blatt = str(val(t, r, "Blatt"));
     x.schluessel = str(val(t, r, "Name"));
+    if (neu.indexOf(x.schluessel) >= 0) x.status = "aktiv (neu übernommen)";
     return x;
   });
 }
@@ -682,8 +696,7 @@ interface Output {
   katalog: Table;
   bauteile: Table;
   masterliste: Table;
-  annahmen: Table;           // Blatt Annahmen_Export
-  uebernahme: Table;         // Blatt Annahmen_Übernahme mit dem Ergebnis je Zeile
+  eingaben: Table;           // Liste der Eingaben (Blatt Annahmen)
   kbobKategorien: string[];  // Dropdown "KBOB-Kategorie (Wahl)"
   kbobListe: Cell[][];       // [Kategorie, Material] nach Kategorie sortiert, für "KBOB-Material"
   summary: string[];         // Kurzfassung für das Ausgabefenster
@@ -725,14 +738,16 @@ function compute(inp: Input): Output {
     a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
   const kategorien = unique(sortiert.map((e) => e.category)).filter((c) => c !== "");
 
-  // 6. Annahmen: alle Eingaben als Liste und das Ergebnis der Übernahme
+  // 6. Liste der Eingaben: die aktiven, dann alles, was noch zu entscheiden ist
   const datei = str(inp.kennzahlen["LCA_Imp_Datei"]);
-  inp.projekt.forEach((x) => { x.modell = datei; });
-  const annahmen = inp.projekt.concat(materialAnnahmen(materials, datei),
-    katalogAnnahmen(katRows, datei));
-  const uebernahme = ohneDoppelte(inp.uebernahme.concat(offen));
-  const zuPruefen = uebernahme.filter((x) => /^(prüfen|nicht gefunden)/.test(x.status)).length;
-  const uebernommen = inp.uebernahme.filter((x) => x.neu && /^übernommen/.test(x.status)).length;
+  const aktiv = inp.projekt.concat(eingabenAus(mlRows, "Materialliste"),
+    eingabenAus(katRows, "Bauteilkatalog"));
+  meldeEntfernte(inp);
+  const liste = aktiv.concat(offeneZeilen(inp.liste.concat(offen), aktiv));
+  for (const x of liste) if (x.modell === "" || /^aktiv/.test(x.status)) x.modell = datei;
+  const zahl = (re: RegExp) => liste.filter((x) => re.test(x.status)).length;
+  const zuPruefen = zahl(/^(prüfen|nicht gefunden|nicht übernommen)/);
+  const andereZahl = zahl(/statt \d+ Bauteile/);
 
   const total = (col: string) => master.reduce((sum, r) => sum + (num(r[col]) || 0), 0);
   return {
@@ -740,13 +755,13 @@ function compute(inp: Input): Output {
     katalog: { headers: KB_COLS, rows: katRows.map((r) => toRow(KB_COLS, r)) },
     bauteile: { headers: BA_COLS, rows: baRows.map((r) => toRow(BA_COLS, r)) },
     masterliste: { headers: MA_COLS, rows: master.map((r) => toRow(MA_COLS, r)) },
-    annahmen: { headers: AN_COLS, rows: annahmen.map((x) => annahmeZeile(x)) },
-    uebernahme: { headers: AN_COLS, rows: uebernahme.map((x) => annahmeZeile(x)) },
+    eingaben: { headers: EI_COLS, rows: liste.map((x) => listenZeile(x, inp.mappe)) },
     kbobKategorien: kategorien,
     kbobListe: sortiert.map((e) => [e.category, e.name]),
     summary: [
-      `Eingaben: ${annahmen.length} aktiv, ${uebernommen} neu übernommen, ${zuPruefen} zu prüfen`
-        + (zuPruefen ? " (Blatt Annahmen_Übernahme)" : ""),
+      `Eingaben: ${aktiv.length} aktiv, ${zahl(/neu übernommen/)} neu übernommen, ${zuPruefen} zu prüfen`
+        + (andereZahl ? `, ${andereZahl} gelten für eine andere Zahl Bauteile` : "")
+        + (zuPruefen + andereZahl ? " (Blatt Annahmen)" : ""),
       `Masterliste: ${master.length} Zeilen, Bauteile: ${baRows.length}, ` +
         `Katalog: ${katRows.length}, Materialliste: ${mlRows.length}`,
       `THG ${(total("THG (kg CO2e)") / 1000).toFixed(3)} t CO2e, ` +
@@ -897,21 +912,20 @@ function buildMaterials(inp: Input, kbob: KbobEntry[], offen: Annahme[]): Materi
       const m = ML_EINGABEN[feld];
       if (m === "" || gleich(alt[m], jetzt[m])) continue;
       mat.inputs[feld] = "";
-      if (!gleich(eingabe, jetzt[m])) {
-        offen.push(annahme("Materialliste", mat.name, "", feld, alt[m], eingabe, "",
-          `prüfen: Modellwert jetzt ${zeige(jetzt[m])}`));
-      }
+      offen.push(annahme("Materialliste", mat.name, "", feld, alt[m], eingabe, "",
+        gleich(eingabe, jetzt[m]) ? UNNOETIG : `prüfen: Modellwert jetzt ${zeige(jetzt[m])}`));
     }
   }
-  for (const x of inp.uebernahme) {
+  for (const x of inp.liste) {
     if (x.bereich !== "Materialliste" || !x.offen) continue;
     let mat = byName[x.bezeichnung.toLowerCase()];
     if (x.feld === "Eigenes Material") {
       if (!mat) {
         mat = add(x.bezeichnung, "Benutzer");
         mat.klasse = str(x.eingabe);
+        mat.inputs["Hinweis Eigenes Material"] = " (neu übernommen)";
       }
-      x.status = "übernommen";
+      x.status = UEBERNOMMEN;
       continue;
     }
     if (!mat || !(x.feld in ML_EINGABEN)) {
@@ -1308,25 +1322,14 @@ function buildKatalog(parts: Part[]): { [key: string]: Row } {
  */
 function setzeKatalogEingaben(katalog: { [key: string]: Row }, inp: Input, offen: Annahme[]) {
   const zeilen = Object.keys(katalog).map((key) => katalog[key]);
-  const eintraege: Annahme[] = [];
-  const t = inp.katalog;
-  if (t) {
-    for (const r of t.rows) {
-      for (const feld of Object.keys(KB_EINGABEN)) {
-        const eingabe = val(t, r, feld);
-        if (str(eingabe) === "") continue;
-        const x = annahme("Bauteilkatalog", str(val(t, r, "Bauteiltyp")),
-          str(val(t, r, "Material Modell")), feld, val(t, r, KB_EINGABEN[feld]), eingabe, "", "");
-        x.schluessel = str(val(t, r, "Schlüssel"));
-        x.typId = str(val(t, r, "Typ-ID"));
-        x.nr = val(t, r, "Nr");
-        x.vorkommen = str(val(t, r, "Vorkommen"));
-        eintraege.push(x);
-      }
-    }
-  }
+  // Eingaben dieser Mappe. Zahl der Bauteile: wie in der Liste, mit "ja" bestätigt die heutige
+  const eintraege = inp.katalog ? eingabenAus(tableRows(inp.katalog), "Bauteilkatalog") : [];
   const ausMappe = eintraege.length;
-  inp.uebernahme.filter((x) => x.bereich === "Bauteilkatalog" && x.offen)
+  for (const x of eintraege) {
+    const alt = inp.liste.filter((y) => y.aktiv && !y.ja && key(y) === key(x))[0];
+    if (alt) x.bauteile = alt.bauteile;
+  }
+  inp.liste.filter((x) => x.bereich === "Bauteilkatalog" && x.offen)
     .forEach((x) => eintraege.push(x));
 
   eintraege.forEach((x, i) => {
@@ -1349,19 +1352,26 @@ function setzeKatalogEingaben(katalog: { [key: string]: Row }, inp: Input, offen
     } else {
       const k = gleiche[Math.min(gleiche.length, Math.max(1, vk[0] || 1)) - 1];
       setzeEingabe(x, k, k[KB_EINGABEN[x.feld]], undefined);
-      if (umbenannt && /^übernommen/.test(x.status)) {
-        x.status = `übernommen (Typ heisst jetzt ${str(k["Bauteiltyp"])})`;
+      if (x.status === UEBERNOMMEN) {
+        k["Hinweis " + x.feld] = (i < ausMappe ? "" : " (neu übernommen)")
+          + (umbenannt ? ` (Typ hiess ${x.bezeichnung})` : "");
+        k["Bauteile " + x.feld] = x.ja ? "" : x.bauteile;
       }
     }
-    if (i < ausMappe && /^(prüfen|nicht gefunden)/.test(x.status)) offen.push(x);
+    if (i < ausMappe && x.status !== UEBERNOMMEN) offen.push(x);
   });
 }
 
 // -----------------------------------------------------------------------------
-// 5.5b Annahmen: Eingaben sichern und übernehmen
+// 5.5b Liste der Eingaben: sichern und übernehmen
 // -----------------------------------------------------------------------------
 
-/** Eine Eingabe als Zeile der Blätter Annahmen_Export und Annahmen_Übernahme. */
+// Status einer Eingabe. Aktive Zeilen beginnen mit "aktiv", danach zählen sie die Formeln der Mappe.
+const UEBERNOMMEN = "übernommen";
+const UNNOETIG = "nicht mehr nötig: Modell liefert den Wert";
+const ENTFERNT = "entfernt: Feld wurde geleert, mit ja wieder einsetzen";
+
+/** Eine Eingabe als Zeile der Liste T_Eingaben. */
 interface Annahme {
   bereich: string;      // "Projekt", "Materialliste" oder "Bauteilkatalog"
   blatt: string;
@@ -1375,9 +1385,10 @@ interface Annahme {
   typId: string;
   nr: Cell;
   vorkommen: string;
+  bauteile: Cell;       // Zahl der Bauteile, für die die Eingabe gemacht wurde (Bauteilkatalog)
   ja: boolean;          // von Hand bestätigt
-  offen: boolean;       // noch zu verarbeiten (kein Status oder bestätigt)
-  neu: boolean;         // in diesem Lauf verarbeitet
+  aktiv: boolean;       // war beim letzten Lauf in dieser Mappe aktiv
+  offen: boolean;       // noch einzusetzen (aus einer anderen Mappe oder bestätigt)
   status: string;
 }
 
@@ -1385,13 +1396,20 @@ function annahme(bereich: string, bezeichnung: string, schicht: string, feld: st
   modellwert: Cell, eingabe: Cell, modell: string, status: string): Annahme {
   return {
     bereich, blatt: bereich, bezeichnung, schicht, feld, modellwert, eingabe, modell,
-    schluessel: "", typId: "", nr: "", vorkommen: "", ja: false, offen: false, neu: false, status,
+    schluessel: "", typId: "", nr: "", vorkommen: "", bauteile: "", ja: false, aktiv: false,
+    offen: false, status,
   };
 }
 
-function annahmeZeile(x: Annahme): Cell[] {
-  return [x.bereich, x.blatt, x.bezeichnung, x.schicht, x.feld, x.modellwert, x.eingabe, x.modell,
-    x.schluessel, x.typId, x.nr, x.vorkommen, "", x.status];
+function listenZeile(x: Annahme, mappe: string): Cell[] {
+  return [x.nr, x.bereich, x.bezeichnung, x.schicht, x.feld, x.modellwert, x.eingabe, "", x.status,
+    x.schluessel, x.blatt, x.modell, x.typId, x.vorkommen, x.bauteile, mappe];
+}
+
+/** Kennzeichen einer Eingabe: gleiches Feld am gleichen Ort. */
+function key(x: Annahme): string {
+  return [x.bereich, x.bezeichnung, x.schicht, x.feld, x.bereich === "Projekt" ? x.schluessel : "",
+    x.vorkommen].join("|").toLowerCase();
 }
 
 /** Gleicher Wert? Zahlen mit Rundungstoleranz, auch wenn eine davon als Text vorliegt. */
@@ -1413,60 +1431,79 @@ function zeige(v: Cell): string {
 function setzeEingabe(x: Annahme, ziel: Row, modellwert: Cell, vergleich: Cell | undefined) {
   const v = vergleich === undefined ? modellwert : vergleich;
   if (str(v) !== "" && gleich(x.eingabe, v)) {
-    x.status = "nicht mehr nötig: Modell liefert den Wert";
+    x.status = UNNOETIG;
   } else if (str(ziel[x.feld]) !== "" && !gleich(ziel[x.feld], x.eingabe)) {
     x.status = `nicht übernommen: hier steht schon ${zeige(ziel[x.feld])}`;
   } else if (!x.ja && !gleich(x.modellwert, modellwert)) {
     x.status = `prüfen: Modellwert jetzt ${zeige(modellwert)}`;
   } else {
     ziel[x.feld] = x.eingabe;
-    x.status = "übernommen";
+    if (x.offen) ziel["Hinweis " + x.feld] = " (neu übernommen)";
+    x.status = UEBERNOMMEN;
   }
 }
 
-/** Eingaben der Materialliste als Annahmen, dazu selbst ergänzte Materialien. */
-function materialAnnahmen(materials: Material[], datei: string): Annahme[] {
+/**
+ * Alle Eingaben in den Zeilen der Materialliste oder des Bauteilkatalogs, dazu selbst ergänzte
+ * Materialien. Gilt eine Eingabe für mehr oder weniger Bauteile als früher (z.B. weil eine Wand den
+ * Typ gewechselt hat), steht das im Status.
+ */
+function eingabenAus(rows: Row[], bereich: string): Annahme[] {
+  const material = bereich === "Materialliste";
+  const felder = material ? ML_EINGABEN : KB_EINGABEN;
   const list: Annahme[] = [];
-  for (const mat of materials) {
-    if (mat.herkunft === "Benutzer") {
-      list.push(annahme("Materialliste", mat.name, "", "Eigenes Material", "", mat.klasse, datei, ""));
+  for (const r of rows) {
+    const name = str(r[material ? "Material" : "Bauteiltyp"]);
+    const status = (feld: string) => "aktiv" + str(r["Hinweis " + feld]);
+    if (material && r["Herkunft"] === "Benutzer") {
+      list.push(annahme(bereich, name, "", "Eigenes Material", "", str(r["Materialklasse"]), "",
+        status("Eigenes Material")));
     }
-    const modell = materialModellwerte(mat);
-    for (const feld of Object.keys(ML_EINGABEN)) {
-      if (str(mat.inputs[feld]) === "") continue;
-      const m = ML_EINGABEN[feld];
-      list.push(annahme("Materialliste", mat.name, "", feld, m === "" ? "" : modell[m],
-        mat.inputs[feld], datei, ""));
-    }
-  }
-  return list;
-}
-
-/** Eingaben des Bauteilkatalogs als Annahmen. */
-function katalogAnnahmen(rows: Row[], datei: string): Annahme[] {
-  const list: Annahme[] = [];
-  for (const k of rows) {
-    for (const feld of Object.keys(KB_EINGABEN)) {
-      if (str(k[feld]) === "") continue;
-      const x = annahme("Bauteilkatalog", str(k["Bauteiltyp"]), str(k["Material Modell"]), feld,
-        k[KB_EINGABEN[feld]], k[feld], datei, "");
-      x.schluessel = str(k["Schlüssel"]);
-      x.typId = str(k["Typ-ID"]);
-      x.nr = k["Nr"];
-      x.vorkommen = str(k["Vorkommen"]);
+    for (const feld of Object.keys(felder)) {
+      if (str(r[feld]) === "") continue;
+      const m = felder[feld];
+      const x = annahme(bereich, name, material ? "" : str(r["Material Modell"]), feld,
+        m === "" ? "" : r[m], r[feld], "", status(feld));
+      if (!material) {
+        x.schluessel = str(r["Schlüssel"]);
+        x.typId = str(r["Typ-ID"]);
+        x.nr = r["Nr"];
+        x.vorkommen = str(r["Vorkommen"]);
+        const heute = num(r["Anzahl Bauteile"]);
+        const frueher = num(r["Bauteile " + feld]);
+        x.bauteile = frueher !== null ? frueher : r["Anzahl Bauteile"];
+        if (heute !== null && frueher !== null && heute !== frueher) {
+          x.status += `: gilt jetzt für ${heute} statt ${frueher} Bauteile, mit ja bestätigen`;
+        }
+      }
       list.push(x);
     }
   }
   return list;
 }
 
-/** Dieselbe Eingabe nur einmal führen, die neueste zählt. */
-function ohneDoppelte(list: Annahme[]): Annahme[] {
-  const key = (x: Annahme) => [x.bereich, x.bezeichnung, x.schicht, x.feld, x.schluessel, x.vorkommen]
-    .join("|").toLowerCase();
+/** Zeilen der Liste melden, deren Eingabe seit dem letzten Lauf von Hand geleert wurde. */
+function meldeEntfernte(inp: Input) {
+  const da: { [key: string]: boolean } = {};
+  const alt = (inp.materialliste ? eingabenAus(tableRows(inp.materialliste), "Materialliste") : [])
+    .concat(inp.katalog ? eingabenAus(tableRows(inp.katalog), "Bauteilkatalog") : []);
+  for (const x of alt) da[key(x)] = true;
+  for (const x of inp.liste) {
+    if (x.aktiv && x.bereich !== "Projekt" && !da[key(x)]) x.status = ENTFERNT;
+  }
+}
+
+/** Zeilen ohne aktive Eingabe: zu prüfen, nicht gefunden, entfernt ... Je Eingabe die neueste. */
+function offeneZeilen(list: Annahme[], aktiv: Annahme[]): Annahme[] {
+  const gueltig: { [key: string]: Annahme } = {};
+  for (const x of aktiv) gueltig[key(x)] = x;
   const letzte: { [key: string]: number } = {};
-  list.forEach((x, i) => { letzte[key(x)] = i; });
-  return list.filter((x, i) => letzte[key(x)] === i);
+  list.forEach((x, i) => { if (!/^(aktiv|übernommen)/.test(x.status)) letzte[key(x)] = i; });
+  return list.filter((x, i) => {
+    const a = gueltig[key(x)];
+    return letzte[key(x)] === i
+      && (!a || (/^nicht übernommen/.test(x.status) && !gleich(a.eingabe, x.eingabe)));
+  });
 }
 
 // -----------------------------------------------------------------------------
@@ -1986,7 +2023,7 @@ function writeDropdowns(workbook: ExcelScript.Workbook, materialliste: ExcelScri
 }
 
 /**
- * Angaben zum Import: Kennzahlen in die benannten Zellen LCA_Imp_... (Blatt Import) und in der
+ * Angaben zum Import: Kennzahlen in die benannten Zellen LCA_Imp_... (Blatt Spaltenzuordnung) und in der
  * Spaltenzuordnung die Position jeder Spalte im Export (0 = im Export nicht vorhanden).
  */
 function writeImport(workbook: ExcelScript.Workbook, x: ViewerExport, input: Input) {
@@ -2082,6 +2119,15 @@ function val(t: Table, row: Cell[], name: string): Cell {
 /** Wert der Zeile i einer Rohtabellen-Spalte nach Sp_-Namen ("" wenn die Spalte fehlt). */
 function spValue(cols: { [sp: string]: Cell[] }, sp: string, i: number): Cell {
   return cols[sp] ? cols[sp][i] : "";
+}
+
+/** Zeilen einer Tabelle als Spaltenname -> Wert. */
+function tableRows(t: Table): Row[] {
+  return t.rows.map((r) => {
+    const row: Row = {};
+    t.headers.forEach((h, i) => { row[h] = r[i]; });
+    return row;
+  });
 }
 
 /** Zeile als Werte in der Reihenfolge cols; fehlende Werte leer. */

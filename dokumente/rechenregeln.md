@@ -94,7 +94,7 @@ Geprüft: Mit abgeschalteter Ergänzung liefert das Script für das Hybrid-Model
 
 Tabelle `T_Bauteile` (je Bauteil) übernimmt die Grössen der früheren Bauteilbilanz (Volumen,
 Quellen, Abweichungen, Flächen, Summen, Prüfhinweis); geprüft: dieselben Werte bei allen 1154
-Bauteilen. Die QS-Prüfungen, die Annahmenliste und die Schlüsselzahlen sind Formeln auf
+Bauteilen. Die QS-Prüfungen, die Annahmen und die Schlüsselzahlen sind Formeln auf
 `T_Masterliste`, `T_Bauteile` und `T_Materialliste`. Schlüssel für Power BI sind die Nummern
 `Bauteil-Nr` und `Material-Nr` (Power BI unterscheidet keine Gross-/Kleinschreibung,
 IFC-GlobalIds schon).
@@ -162,10 +162,21 @@ Geprüft am Beispielprojekt 2 (226 Bauteile, 516 Schichten und Profile): Das bis
 aus Python und das neue mit dem Viewer-Export liefern in allen vier Tabellen dieselben Werte (THG 539.416 t),
 ausser bei «Anzahl Bauteile» in 11 Materialien.
 
+Am 26.12.2026 zusätzlich direkt gegen die IFC-Dateien nachgerechnet (Volumen, Schichten, Profile, Bewehrung je Bauteil,
+Dichte und Kennwerte aus der Materialliste):
+
+| Modell | Bauteile | Abweichungen bei Volumen, Schichten, Typ | THG |
+|---|---|---|---|
+| Beispielprojekt 2, Stand 2 | 226 | 0 | 540.472 t |
+| Hybrid | 1154 | 0 | 2187.021 t, davon Bewehrung 423.497 t |
+
+Verkleidete Stützen teilt das Skript nach Profilfläche auf, die Anteile stimmen mit den Profilen im IFC überein.
+
 ## 9 Eingaben über Modellstände hinweg
 
-«Aktualisieren» sichert jede Eingabe, die vom Modell oder vom Standard der Vorlage abweicht, in `T_Annahmen_Export`.
-Aus `T_Annahmen_Uebernahme` füllt es die Eingaben eines früheren Standes wieder ein. Dieselben Regeln gelten, wenn
+«Aktualisieren» sichert jede Eingabe, die vom Modell oder vom Standard der Vorlage abweicht, in der Liste
+`T_Eingaben` (Blatt Annahmen). Zeilen aus einer anderen Mappe erkennt es an der Kennung der Mappe (`LCA_Mappe_ID`) und
+füllt damit die Eingaben eines früheren Standes wieder ein. Dieselben Regeln gelten, wenn
 ein neuer Export in dieselbe Mappe kommt.
 
 | Eingabe in | Zuordnung |
@@ -178,6 +189,9 @@ ein neuer Export in dieselbe Mappe kommt.
   Modell und der Status lautet «prüfen», bis die Zeile mit «ja» bestätigt ist.
 - **Schichten:** Die Schichtnummer zählt nicht. Fällt eine Schicht davor weg, bleibt die Eingabe bei der richtigen Schicht.
   Hat ein Typ nicht mehr gleich viele Schichten mit demselben Material, ist die Zuordnung unklar: «prüfen».
+- **Zahl der Bauteile:** Gilt eine Eingabe im Bauteilkatalog für mehr oder weniger Bauteile als vorher, bleibt sie aktiv
+  und der Status nennt beide Zahlen, bis sie mit «ja» bestätigt ist.
 - **Modell liefert den Wert:** Entspricht der neue Modellwert der Eingabe, entfällt sie.
 - **Annahme zur Typ-ID:** Sie bleibt beim Umbenennen eines Typs in Revit gleich. Ein neu angelegter Typ hat eine neue ID und
-  wird als «nicht gefunden» gemeldet. Mit einem zweiten Revit-Export ist das noch zu prüfen.
+  wird als «nicht gefunden» gemeldet. Stand 2 des
+  Beispielprojekts bestätigt gleiche IDs bei unveränderten Typen. Umbenannt wurde dort kein Typ, das ist noch zu prüfen.
