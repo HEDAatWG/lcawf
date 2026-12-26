@@ -32,7 +32,8 @@ window.PROZESS = {
   ],
   unterlagen: [
     { titel: 'ISO 19650 im LCA Workflow: Rollen und CDE-Zustände', datei: 'dokumente/iso-19650-cde.html', art: 'seite' },
-    { titel: 'Repository ifc-to-excel (Skripte und Rechenregeln)', datei: 'https://github.com/HEDAatWG/ifc-to-excel', art: 'link' }
+    { titel: 'Office-Skripte: Einführung für die Bachelorarbeit (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' },
+    { titel: 'Quellcode und Dokumentation im Repository lcawf', datei: 'https://github.com/HEDAatWG/lcawf', art: 'link' }
   ],
   rundgang: ['gp-pflegen', 'pv-ordner', 'pv-pbi',
     'start', 'materialdatenbank', 'modell', 'export', 'sharepoint-ifc', 'modell-ifc', 'vorlage', 'viewer', 'ids', 'ids-bericht',
@@ -127,6 +128,7 @@ window.PROZESS = {
           zeilen: ['Tabellen abfüllen', '(Office-Skript)'],
           text: 'Ein Office-Skript füllt die ausgegebenen Daten in die Tabellen der Mappe ab.',
           offen: ['Welche Tabellen das Skript abfüllt, wird noch ergänzt.'],
+          unterlagen: [{ titel: 'Office-Skripte: Einführung (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' }],
           werkzeuge: ['Microsoft Excel, Automatisieren'] },
 
         { id: 'workbook', typ: 'datenobjekt', lane: 'im', x: 852, y: 560, titel: 'Excel-Mappe [abgefüllt]', zeilen: ['Excel-Mappe', '[abgefüllt]'],
@@ -167,6 +169,7 @@ window.PROZESS = {
         { id: 'uebernehmen', typ: 'skript', lane: 'im', x: 1246, y: 560, titel: 'Eingaben übernehmen', zeilen: ['Eingaben', 'übernehmen'],
           text: 'Ein Office-Skript übernimmt die Eingaben aus der Mappe des früheren Standes, damit die Annahmen zwischen den Ständen gleich bleiben und der Vergleich in Power BI stimmt.',
           offen: ['Das Skript zum Übernehmen der Eingaben wird noch erstellt.'],
+          unterlagen: [{ titel: 'Office-Skripte: Einführung (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' }],
           werkzeuge: ['Microsoft Excel, Automatisieren'] },
 
         { id: 'zusammen-uebernahme', typ: 'gateway', lane: 'im', x: 1342, y: 460, titel: 'Zusammenführung', ohneBeschriftung: true,
@@ -196,8 +199,9 @@ window.PROZESS = {
           hinweise: ['Office-Skripte liegen nicht in der Mappe, sondern als .osts-Datei. Im SharePoint-Ordner «Office-Skripte» sind sie für alle zugänglich.'],
           werkzeuge: ['Microsoft Excel, Automatisieren'],
           siehe: ['sp-veroeff'],
-          unterlagen: [{ titel: 'Office-Skript Aktualisieren.ts (GitHub)', datei: 'https://github.com/HEDAatWG/ifc-to-excel/blob/main/office_scripts/Aktualisieren.ts', art: 'link' },
-            { titel: 'Rechenregeln der Ökobilanz-Mappe (GitHub)', datei: 'https://github.com/HEDAatWG/ifc-to-excel/blob/main/docs/Rechenregeln.md', art: 'link' }] },
+          unterlagen: [{ titel: 'Office-Skript Aktualisieren.ts (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/office-skripte/Aktualisieren.ts', art: 'link' },
+            { titel: 'Office-Skripte: Einführung (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' },
+            { titel: 'Rechenregeln der Ökobilanz-Mappe (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/dokumente/rechenregeln.md', art: 'link' }] },
 
         { id: 'ergebnisse', typ: 'benutzer', lane: 'im', x: 1786, y: 460, titel: 'Ergebnisse prüfen',
           text: 'Die Ergebnisse werden geprüft. Materialliste und Bauteilkatalog lassen sich übersteuern, zum Beispiel über die KBOB-Auswahl, die Schichtdicke oder die Lebensdauer.',

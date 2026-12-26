@@ -1,8 +1,8 @@
 # LCA Workflow
 
-Interaktives Prozessmodell (BPMN 2.0) der Bachelorarbeit: Ökobilanz des Tragwerks nach SIA 2032,
-von den Modelldaten in Revit bis zum Dashboard in Power BI. Die Seite dient als Übersicht und als
-Anleitung für neue Nutzerinnen und Nutzer des Workflows.
+Alles Technische der Bachelorarbeit «Ökobilanz des Tragwerks nach SIA 2032, von den Modelldaten zum
+Dashboard»: das interaktive Prozessmodell (BPMN 2.0), die Office-Skripte der Excel-Mappe und ihre
+Dokumentation. Die Seite dient als Übersicht und als Anleitung für neue Nutzerinnen und Nutzer.
 
 Online: <https://hedaatwg.github.io/lcawf/>
 
@@ -10,14 +10,26 @@ Online: <https://hedaatwg.github.io/lcawf/>
 
 | Ordner / Datei | Inhalt | Ändern für neue Inhalte? |
 |---|---|---|
-| `index.html` | Seitengerüst | nein |
+| `index.html` | Seitengerüst des Prozessmodells | nein |
 | `assets/css/style.css` | Gestaltung, hell und dunkel | nein |
 | `assets/js/app.js` | zeichnet das BPMN-Diagramm, Detailfeld, Rundgang, Zoom | nein |
 | `daten/prozess.js` | **der ganze Inhalt**: Bahnen, Elemente, Flüsse, Texte, Unterlagen | **ja** |
 | `dokumente/` | Unterlagen, die zu einem Element gehören (HTML-Seiten, PDF) | ja |
 | `bilder/` | Bilder für das Detailfeld (PNG, JPG, WebP, SVG) | ja |
 | `werkzeuge/pruefen.js` | prüft `daten/prozess.js` vor dem Hochladen | nein |
-| `werkzeuge/pdf_erstellen.py` | erzeugt das PDF aus `daten/prozess.js` | nein |
+| `werkzeuge/pdf_erstellen.py` | erzeugt das BPMN-PDF aus `daten/prozess.js` | nein |
+| `werkzeuge/md_zu_pdf.py` | erzeugt ein PDF aus einer Markdown-Datei in `dokumente/` | nein |
+| `office-skripte/` | Quellcode der Office-Skripte (TypeScript), siehe [`office-skripte/README.md`](office-skripte/README.md) | ja |
+
+Wichtige Dokumente in `dokumente/`:
+
+| Datei | Inhalt |
+|---|---|
+| `lca-workflow-bpmn.pdf` | Prozessmodell mit Beschreibung aller Schritte (erzeugt) |
+| `office-skripte.md` / `.pdf` | Einführung in Office-Skripte und TypeScript, das Skript «Aktualisieren» |
+| `rechenregeln.md` | Rechenregeln der Ökobilanz-Mappe, umgesetzt in «Aktualisieren» |
+| `iso-19650-cde.html` | Rollen und CDE-Zustände nach ISO 19650 im Workflow |
+| `ifc-materialkette-dtv.html` | wie Bauteil, Material und Code im Revit-IFC (DTV) zusammenhängen |
 
 Nach jeder Änderung prüfen, das PDF neu erzeugen und im Browser ansehen:
 
@@ -35,6 +47,14 @@ So lässt sich der Prozess auch nur mit dem PDF verstehen. Das Skript braucht No
 einer Änderung die neuen Dateien und nicht alte aus seinem Zwischenspeicher.
 
 `index.html` lässt sich direkt per Doppelklick öffnen, ein Webserver ist nicht nötig.
+
+Das PDF zu den Office-Skripten nach einer Änderung an `dokumente/office-skripte.md` neu erzeugen:
+
+```
+python werkzeuge/md_zu_pdf.py dokumente/office-skripte.md
+```
+
+Excel-Dateien und IFC-Modelle gehören nicht ins Repository (Projektdaten, Namen von Autorinnen und Autoren).
 
 ## Element ergänzen
 

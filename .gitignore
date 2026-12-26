@@ -1,0 +1,8 @@
+# Modelle und Mappen nicht hochladen (enthalten Projektdaten und Autorenangaben)
+*.ifc
+*.xlsx
+*.xlsm
+
+# Python
+__pycache__/
+*.pyc
