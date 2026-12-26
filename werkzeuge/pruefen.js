@@ -110,6 +110,10 @@ if (neu !== index) {
   console.log('GESETZT  Versionsnummer in index.html: ' + version);
 }
 
+{
+  const pdf = path.join(wurzel, 'dokumente', 'office-skript-aktualisieren.pdf'), ts = path.join(wurzel, 'office-skripte', 'Aktualisieren.ts');
+  if (!fs.existsSync(pdf) || fs.statSync(pdf).mtimeMs < fs.statSync(ts).mtimeMs) H('Das PDF des Office-Skripts ist älter als Aktualisieren.ts. Neu erzeugen: python werkzeuge/skript_zu_pdf.py');
+}
 if (P.pdf) {
   const pdf = path.join(wurzel, P.pdf), daten = path.join(wurzel, 'daten', 'prozess.js');
   if (!fs.existsSync(pdf)) F('PDF fehlt: ' + P.pdf + ' (python werkzeuge/pdf_erstellen.py)');

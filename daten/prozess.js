@@ -206,6 +206,7 @@ window.PROZESS = {
           werkzeuge: ['Microsoft Excel, Automatisieren'],
           siehe: ['sp-veroeff'],
           unterlagen: [{ titel: 'Office-Skript Aktualisieren.ts (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/office-skripte/Aktualisieren.ts', art: 'link' },
+            { titel: 'Office-Skript zum Ausdrucken (PDF)', datei: 'dokumente/office-skript-aktualisieren.pdf', art: 'pdf' },
             { titel: 'Office-Skripte: Einführung (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' },
             { titel: 'Rechenregeln der Ökobilanz-Mappe (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/dokumente/rechenregeln.md', art: 'link' }] },
 

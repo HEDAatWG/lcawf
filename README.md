@@ -18,6 +18,7 @@ Online: <https://hedaatwg.github.io/lcawf/>
 | `bilder/` | Bilder für das Detailfeld (PNG, JPG, WebP, SVG) | ja |
 | `werkzeuge/pruefen.js` | prüft `daten/prozess.js` vor dem Hochladen | nein |
 | `werkzeuge/pdf_erstellen.py` | erzeugt das BPMN-PDF aus `daten/prozess.js` | nein |
+| `werkzeuge/skript_zu_pdf.py` | druckt das Office-Skript als PDF, nach jeder Änderung an `Aktualisieren.ts` | nein |
 | `werkzeuge/md_zu_pdf.py` | erzeugt ein PDF aus einer Markdown-Datei in `dokumente/` | nein |
 | `office-skripte/` | Quellcode der Office-Skripte (TypeScript), siehe [`office-skripte/README.md`](office-skripte/README.md) | ja |
 
@@ -26,6 +27,7 @@ Wichtige Dokumente in `dokumente/`:
 | Datei | Inhalt |
 |---|---|
 | `lca-workflow-bpmn.pdf` | Prozessmodell mit Beschreibung aller Schritte (erzeugt) |
+| `office-skript-aktualisieren.pdf` | Code von «Aktualisieren» zum Ausdrucken, mit Inhalt und Zeilennummern (erzeugt) |
 | `office-skripte.md` / `.pdf` | Einführung in Office-Skripte und TypeScript, das Skript «Aktualisieren» |
 | `rechenregeln.md` | Rechenregeln der Ökobilanz-Mappe, umgesetzt in «Aktualisieren» |
 | `iso-19650-cde.html` | Rollen und CDE-Zustände nach ISO 19650 im Workflow |

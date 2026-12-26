@@ -10,6 +10,9 @@ TypeScript steht in [`dokumente/office-skripte.pdf`](../dokumente/office-skripte
 | (kein eigenes Skript) | Export einlesen nach der IDS-Prüfung: erster Lauf von «Aktualisieren» | fertig |
 | (kein eigenes Skript) | Eingaben übernehmen: Zeilen in «Annahmen_Übernahme» einfügen, dann «Aktualisieren» | fertig |
 
+Zum Ausdrucken: [`dokumente/office-skript-aktualisieren.pdf`](../dokumente/office-skript-aktualisieren.pdf). Nach jeder
+Änderung am Skript neu erzeugen: `python werkzeuge/skript_zu_pdf.py`.
+
 ## Einrichten in Excel
 
 1. Excel öffnen, **Automatisieren › Neues Skript**.
