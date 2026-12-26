@@ -167,9 +167,14 @@ window.PROZESS = {
           beschriftung: { x: 1158, y: 412, anker: 'middle' },
           text: 'Gibt es von dieser Variante schon einen früheren Stand, werden dessen Eingaben übernommen. Sonst geht es direkt zum Anreichern.' },
 
-        { id: 'uebernehmen', typ: 'skript', lane: 'im', x: 1246, y: 560, titel: 'Eingaben übernehmen', zeilen: ['Eingaben', 'übernehmen'],
-          text: 'Ein Office-Skript übernimmt die Eingaben aus der Mappe des früheren Standes, damit die Annahmen zwischen den Ständen gleich bleiben und der Vergleich in Power BI stimmt.',
-          offen: ['Das Skript zum Übernehmen der Eingaben wird noch erstellt.'],
+        { id: 'uebernehmen', typ: 'benutzer', lane: 'im', x: 1246, y: 560, titel: 'Eingaben übernehmen', zeilen: ['Eingaben', 'übernehmen'],
+          text: 'Die Eingaben des früheren Standes werden in die neue Mappe kopiert. Das Office-Skript «Aktualisieren» füllt damit die gelben Felder aus. So bleiben die Annahmen zwischen den Ständen gleich und der Vergleich in Power BI stimmt.',
+          anleitung: [
+            'In der Mappe des früheren Standes im Blatt «Annahmen_Export» die Zeilen ab A6 kopieren.',
+            'In der neuen Mappe im Blatt «Annahmen_Übernahme» in A6 als Werte einfügen und «Aktualisieren» ausführen.',
+            'Die Spalte «Status» durchgehen. Bei «prüfen» gilt der Modellwert. Soll die Eingabe gelten, «ja» eintragen und erneut «Aktualisieren».'
+          ],
+          hinweise: ['Der Modellwert hat Vorrang: Hat er sich seit der Eingabe geändert, muss die Eingabe bestätigt werden.'],
           unterlagen: [{ titel: 'Office-Skripte: Einführung (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' }],
           werkzeuge: ['Microsoft Excel, Automatisieren'] },
 
@@ -183,19 +188,19 @@ window.PROZESS = {
           zeilen: ['Modell in Excel', 'anreichern'],
           text: 'Das Modell wird in Excel mit Daten angereichert oder verändert, zum Beispiel Ständeranteil bei Holzrahmenwänden, Material der Armierung, Aushubvolumen, Folienmaterial, Fläche Baugrubenabschluss und Energiebezugsfläche.',
           anleitung: [
-            'Im Blatt «Annahmen» die Vorgaben setzen, zum Beispiel Armierungsstahl und Holzständeranteil.',
+            'Im Blatt «Eingaben_Allgemein» die Vorgaben setzen, zum Beispiel Armierungsstahl und Holzständeranteil.',
             'Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer oder Bewehrungsgehalt. Leer heisst: Der Modellwert gilt.',
-            'Jede Änderung wird im Änderungsblatt festgehalten.'
+            '«Aktualisieren» hält jede Eingabe im Änderungsblatt «Annahmen_Export» fest.'
           ],
           hinweise: ['Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).'],
           werkzeuge: ['Microsoft Excel'] },
 
         { id: 'aenderungen', typ: 'datenobjekt', lane: 'im', x: 1534, y: 560, titel: 'Änderungsblatt',
-          text: 'Jede Änderung, die in Excel vorgenommen wird, steht im Änderungsblatt der Mappe. Power BI zeigt die Änderungen später zur Einordnung der Ergebnisse.' },
+          text: 'Das Blatt «Annahmen_Export» listet jede Eingabe, die vom Modell oder vom Standard abweicht, mit Modellwert und Eingabe. «Aktualisieren» schreibt es bei jedem Lauf neu. Es dient auch zum Übernehmen in den nächsten Stand. Power BI zeigt die Änderungen später zur Einordnung der Ergebnisse.' },
 
         { id: 'skript', typ: 'teilprozess', lane: 'im', x: 1660, y: 460, titel: 'Office-Skript «Aktualisieren»',
           zeilen: ['Office-Skript', '«Aktualisieren»'], diagramm: 'office-skript',
-          text: 'Das Office-Skript rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben beim Aktualisieren erhalten.',
+          text: 'Das Office-Skript rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben erhalten, solange der Modellwert dazu gleich bleibt, und stehen gesammelt im Blatt «Annahmen_Export».',
           anleitung: ['In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
           hinweise: ['Office-Skripte liegen nicht in der Mappe, sondern als .osts-Datei. Im SharePoint-Ordner «Office-Skripte» sind sie für alle zugänglich.'],
           werkzeuge: ['Microsoft Excel, Automatisieren'],
@@ -415,11 +420,11 @@ window.PROZESS = {
         { id: 'skript-start', typ: 'start', lane: 'skript-bahn', x: 150, y: 205, titel: 'Skript gestartet',
           text: 'Das Skript wird in Excel über «Automatisieren › Aktualisieren» gestartet.' },
         { id: 'lesen', typ: 'skript', lane: 'skript-bahn', x: 270, y: 205, titel: 'Daten lesen',
-          text: 'Das Skript liest den Export des Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C und die Eingaben in Materialliste und Bauteilkatalog. Jede Tabelle mit wenigen Abfragen.' },
+          text: 'Das Skript liest den Export des Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C, die Eingaben in Materialliste und Bauteilkatalog und die eingefügten Zeilen in «Annahmen_Übernahme». Jede Tabelle mit wenigen Abfragen.' },
         { id: 'rechnen', typ: 'skript', lane: 'skript-bahn', x: 410, y: 205, titel: 'Rechnen ohne Excel',
           text: 'Gerechnet wird nur mit den gelesenen Daten. Wo das Modell einen Wert hat, gilt er. Eine Eingabe übersteuert ihn. Fehlt er, wird er wo möglich aus der KBOB-Liste ergänzt.' },
         { id: 'schreiben', typ: 'skript', lane: 'skript-bahn', x: 550, y: 205, titel: 'Tabellen schreiben',
-          text: 'Die vier Tabellen werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.' },
+          text: 'Die vier Tabellen und die Blätter «Annahmen_Export» und «Annahmen_Übernahme» werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.' },
         { id: 'dropdowns', typ: 'skript', lane: 'skript-bahn', x: 690, y: 205, titel: 'Dropdowns setzen',
           text: 'Die Auswahllisten der Eingabespalten werden neu gesetzt, zum Beispiel KBOB-Kategorie und KBOB-Material.' },
         { id: 'skript-ende', typ: 'ende', lane: 'skript-bahn', x: 800, y: 205, titel: 'Tabellen aktuell',
@@ -432,7 +437,7 @@ window.PROZESS = {
         { id: 'in-kbob', typ: 'datenobjekt', lane: 'skript-bahn', x: 320, y: 112, titel: 'KBOB-Liste', beschriftung: { x: 320, y: 84, anker: 'middle' },
           text: 'KBOB-Ökobilanzdaten in mehreren Versionen und SIA 2032 Anhang C für die Lebensdauer.' },
         { id: 'in-eingaben', typ: 'datenobjekt', lane: 'skript-bahn', x: 390, y: 112, titel: 'Eingaben', beschriftung: { x: 390, y: 84, anker: 'middle' },
-          text: 'Die gelben Eingabespalten in Materialliste und Bauteilkatalog. Sie bleiben beim Aktualisieren erhalten.' },
+          text: 'Die gelben Eingabespalten in Materialliste und Bauteilkatalog, dazu die Eingaben eines früheren Standes. Sie bleiben erhalten, solange der Modellwert gleich bleibt.' },
 
         { id: 't-materialliste', typ: 'datenobjekt', lane: 'skript-bahn', x: 445, y: 305, titel: 'Materialliste',
           text: 'Ein Material pro Zeile: Modellwerte, KBOB-Ergänzung, Eingaben und die verwendeten Kennwerte mit Quelle.' },

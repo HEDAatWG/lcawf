@@ -154,10 +154,30 @@ Jede dieser Summen lässt sich in Excel mit SUMMEWENNS über die Masterliste nac
 Seit dem 26.12.2026 liest «Aktualisieren» den Listenexport des Flinker IFC Viewers statt der Rohtabellen
 `Elemente`, `Bauteil_Material`, `Materialien` und `Profiles`. Die Rechenregeln oben gelten unverändert.
 
-- **Grundsatz:** Der Modellwert gilt, bis eine Eingabe in einer gelben Spalte ihn übersteuert.
+- **Grundsatz:** Der Modellwert gilt, bis eine Eingabe in einer gelben Spalte ihn übersteuert (neuer Modellstand: Abschnitt 9).
 - **Bewehrungsgehalt:** Eingabe im Bauteilkatalog, sonst Modell (`wg_Bewehrungsgehalt`). Nur bei bewehrbarem Material.
 - **Anzahl Bauteile** in der Materialliste zählt jetzt alle Bauteile mit dem Material. Der frühere Export zählte zu tief.
 
 Geprüft am Beispielprojekt 2 (226 Bauteile, 516 Schichten und Profile): Das bisherige Skript mit den Rohtabellen
 aus Python und das neue mit dem Viewer-Export liefern in allen vier Tabellen dieselben Werte (THG 539.416 t),
 ausser bei «Anzahl Bauteile» in 11 Materialien.
+
+## 9 Eingaben über Modellstände hinweg
+
+«Aktualisieren» sichert jede Eingabe, die vom Modell oder vom Standard der Vorlage abweicht, in `T_Annahmen_Export`.
+Aus `T_Annahmen_Uebernahme` füllt es die Eingaben eines früheren Standes wieder ein. Dieselben Regeln gelten, wenn
+ein neuer Export in dieselbe Mappe kommt.
+
+| Eingabe in | Zuordnung |
+|---|---|
+| Materialliste | Name des Materials |
+| Bauteilkatalog | Bauteiltyp, sonst Typ-ID aus Revit; dann Material der Schicht und ihr Vorkommen im Typ («1 von 2») |
+| Eingabeblätter | Name der Zelle (`EIN_…`), Liste in `T_Eingabefelder` |
+
+- **Modellwert zuerst:** Eine Eingabe gilt nur, wenn der Modellwert noch derselbe ist wie bei der Eingabe. Sonst gilt das
+  Modell und der Status lautet «prüfen», bis die Zeile mit «ja» bestätigt ist.
+- **Schichten:** Die Schichtnummer zählt nicht. Fällt eine Schicht davor weg, bleibt die Eingabe bei der richtigen Schicht.
+  Hat ein Typ nicht mehr gleich viele Schichten mit demselben Material, ist die Zuordnung unklar: «prüfen».
+- **Modell liefert den Wert:** Entspricht der neue Modellwert der Eingabe, entfällt sie.
+- **Annahme zur Typ-ID:** Sie bleibt beim Umbenennen eines Typs in Revit gleich. Ein neu angelegter Typ hat eine neue ID und
+  wird als «nicht gefunden» gemeldet. Mit einem zweiten Revit-Export ist das noch zu prüfen.

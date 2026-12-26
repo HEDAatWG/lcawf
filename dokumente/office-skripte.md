@@ -4,7 +4,7 @@ Einführung für die Bachelorarbeit: Herkunft, Technik, Sprache, Funktionsweise 
 
 ## Kurz gesagt
 
-Office-Skripte sind kleine Programme, die Abläufe in Excel automatisieren. Sie sind in **TypeScript** geschrieben, laufen in Excel im Web, unter Windows und auf dem Mac und greifen nur auf die geöffnete Mappe zu. Im LCA Workflow erledigen sie alles, was früher Python-Skripte und Formeln gemacht haben: den Export des IFC Viewers einlesen und die Ökobilanz rechnen («Aktualisieren») und später die Eingaben eines früheren Standes übernehmen.
+Office-Skripte sind kleine Programme, die Abläufe in Excel automatisieren. Sie sind in **TypeScript** geschrieben, laufen in Excel im Web, unter Windows und auf dem Mac und greifen nur auf die geöffnete Mappe zu. Im LCA Workflow erledigen sie alles, was früher Python-Skripte und Formeln gemacht haben: den Export des IFC Viewers einlesen und die Ökobilanz rechnen und die Eingaben eines früheren Standes übernehmen. Beides macht das Skript «Aktualisieren».
 
 - Starten: in Excel im Menüband **Automatisieren**, oder über eine Schaltfläche in der Mappe, oder aus Power Automate.
 - Speicherort: eine Datei mit der Endung `.osts` in OneDrive oder SharePoint, nicht in der Mappe selbst.
@@ -52,7 +52,7 @@ Private Microsoft-365-Abos können Office-Skripte nur als Vorschau nutzen.
 | Automatischer Start bei einer Änderung in der Mappe | nicht möglich, Skripte starten nur von Hand oder aus Power Automate |
 | Zugriff auf das Internet (`fetch`) | in Power Automate nicht möglich |
 
-Für den Workflow heisst das: Nach einer Anpassung in der Mappe muss man «Aktualisieren» selbst auslösen. Übernehmen und Aktualisieren bleiben zwei einzelne Skripte, die nacheinander laufen.
+Für den Workflow heisst das: Nach einer Anpassung in der Mappe muss man «Aktualisieren» selbst auslösen. Weil ein Skript nur die geöffnete Mappe sieht, kopiert man die Eingaben eines früheren Standes von Hand in die neue Mappe. Zuordnen und Ausfüllen übernimmt danach das Skript.
 
 ### Wo die Skripte liegen
 
@@ -193,25 +193,43 @@ Eine frühere Fassung fragte beim Lesen für jede Zeile neu nach. Beim Hybrid-Mo
 
 ## Das Skript «Aktualisieren»
 
-Die Datei `office-skripte/Aktualisieren.ts` hat rund 1 780 Zeilen in sieben Abschnitten:
+Die Datei `office-skripte/Aktualisieren.ts` hat rund 2 100 Zeilen in sieben Abschnitten:
 
 | Abschnitt | Inhalt |
 |---|---|
 | 1 Ablauf | `main`: Lesen, Rechnen, Schreiben, Kurzfassung ausgeben |
 | 2 Einstellungen | Schalter wie `MODELLWERTE_AUS_KBOB_ERGAENZEN`, Betonklassen, Blockgrösse |
 | 3 Spalten | Spalten der vier Ergebnistabellen und ihre Farben |
-| 4 Lesen | Export des IFC Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C |
+| 4 Lesen | Export des IFC Viewers, Annahmen, Eingaben aus dem früheren Stand, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C |
 | 5 Rechnen | Materialien, Bauteile, Bauteilkatalog, Masterliste, Summen |
-| 6 Schreiben | vier Tabellen als Werte, Auswahllisten, Angaben zum Import, Pivots |
+| 6 Schreiben | vier Tabellen als Werte, Annahmen_Export und Annahmen_Übernahme, Auswahllisten, Angaben zum Import, Pivots |
 | 7 Hilfsfunktionen | Zahlen und Texte sicher umwandeln |
 
-Es liest den Export des IFC Viewers (Blatt «IFC Properties»), dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Annahmen», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Holz_Anteil`.
+Es liest den Export des IFC Viewers (Blatt «IFC Properties»), dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Eingaben_Allgemein», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Holz_Anteil`.
 
 Es schreibt `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile` und `T_Masterliste`. Die Regeln dahinter stehen in `dokumente/rechenregeln.md`.
 
 Der Viewer schreibt eine Zeile je Bauteil, die Schichten stehen nebeneinander in Spalten. «Aktualisieren» macht daraus eine Zeile je Schicht. Die Spaltennamen stehen in der Spaltenzuordnung `T_Spalten` und lassen sich dort anpassen.
 
 Die Blätter «Ansicht Material» und «Ansicht Bauteilkatalog» sind Pivots auf der Masterliste. Ein Klick auf eine Zeile zeigt die Bauteile im IFC Viewer, weil die Masterliste die Spalte `GlobalId` enthält.
+
+### Eingaben sichern und in einen neuen Stand übernehmen
+
+Bei jedem Lauf schreibt «Aktualisieren» alle Eingaben, die vom Modell oder vom Standard der Vorlage abweichen, in das Blatt «Annahmen_Export»: eine Zeile je Eingabe mit Bauteiltyp, Schicht, Feld, Modellwert und Eingabe. Für einen neuen Stand:
+
+1. In der alten Mappe im Blatt «Annahmen_Export» die Zeilen ab A6 kopieren.
+2. In der neuen Mappe im Blatt «Annahmen_Übernahme» in A6 als Werte einfügen.
+3. «Aktualisieren» ausführen. Die gelben Felder sind ausgefüllt, die Spalte «Status» zeigt das Ergebnis je Zeile.
+
+Der Modellwert hat Vorrang. Hat er sich seit der Eingabe geändert, bleibt das Feld leer und der Status lautet «prüfen». Mit «ja» in der Spalte «Übernehmen (ja)» und einem erneuten Lauf gilt die Eingabe trotzdem.
+
+| Status | Was tun |
+|---|---|
+| übernommen | nichts |
+| prüfen | Modellwert und Eingabe vergleichen, bei Bedarf «ja» eintragen |
+| nicht gefunden | Bezeichnung oder Schicht auf den neuen Namen ändern, «ja» eintragen |
+| nicht mehr nötig | nichts, das Modell liefert den Wert jetzt selbst |
+| nicht übernommen | in der neuen Mappe steht schon eine andere Eingabe, bei Bedarf «ja» eintragen |
 
 ## Einrichten und ändern
 
@@ -225,7 +243,7 @@ Für Änderungen gilt: zuerst die `.ts`-Datei im Repository ändern und committe
 ## Was sonst noch wichtig ist
 
 - **Keine Ereignisse:** Ein Skript startet nie von selbst. Nach jeder Anpassung muss jemand «Aktualisieren» auslösen. Das steht deshalb ausdrücklich im Workflow.
-- **Eingaben bleiben erhalten:** «Aktualisieren» schreibt Werte, keine Formeln. Eingaben in den gelben Spalten liest es vorher ein und schreibt sie wieder hin. Was es im Modell nicht mehr gibt, markiert es mit «Im Modell = Nein».
+- **Eingaben bleiben erhalten:** «Aktualisieren» schreibt Werte, keine Formeln. Eingaben in den gelben Spalten liest es vorher ein und schreibt sie wieder hin. Ändert sich der Modellwert dazu, gilt das Modell, und die Eingabe steht zum Bestätigen in «Annahmen_Übernahme».
 - **Tabellen nicht umbauen:** Das Skript erkennt Tabellen und Spalten über ihre Namen. Wer Spalten umbenennt oder Tabellen löscht, bekommt eine Fehlermeldung. Abhilfe: die Mappe neu aus der Vorlage anlegen.
 - **Internet und Lizenz:** Ohne Verbindung und ohne passende Microsoft-365-Lizenz laufen keine Skripte, auch in Excel für Windows nicht.
 - **Power Automate:** Skripte lassen sich auch aus einem Flow starten, zum Beispiel nach dem Ablegen einer Datei. Dafür gelten 120 Sekunden pro Lauf. Für den Workflow ist das eine mögliche Erweiterung, heute nicht nötig.

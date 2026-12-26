@@ -6,7 +6,8 @@
  *                 Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C und die Eingaben in
  *                 Materialliste und Bauteilkatalog
  *   2. Rechnen    nur mit diesen Daten, ohne Excel (Funktion compute)
- *   3. Schreiben  vier Tabellen mit Werten (keine Formeln) und die Dropdowns der Eingabespalten
+ *   3. Schreiben  vier Tabellen mit Werten (keine Formeln), die Dropdowns der Eingabespalten und
+ *                 die Blätter Annahmen_Export und Annahmen_Übernahme
  *
  * Die vier Tabellen
  *   Materialliste   ein Material pro Zeile: Kennwerte (Dichte, THG, PEnr, UBP ...) und ihre Quelle
@@ -18,8 +19,11 @@
  * Grundsätze
  *   - Wo das Modell einen Wert hat, gilt er. Eine Eingabe (gelbe Spalte) übersteuert ihn; fehlt er,
  *     wird er wo möglich aus der KBOB-Liste ergänzt. Eine Spalte nennt jeweils die Quelle.
- *   - Eingaben bleiben beim Aktualisieren erhalten. Was es im Modell nicht mehr gibt, wird mit
- *     "Im Modell = Nein" markiert, nicht gelöscht.
+ *   - Eingaben bleiben beim Aktualisieren erhalten, solange der Modellwert gleich bleibt. Hat er sich
+ *     geändert oder passt die Schicht nicht mehr eindeutig, gilt das Modell. Die Eingabe steht dann
+ *     im Blatt Annahmen_Übernahme und lässt sich dort mit "ja" bestätigen.
+ *   - Das Blatt Annahmen_Export listet alle Eingaben. Diese Zeilen in das Blatt Annahmen_Übernahme
+ *     einer neuen Mappe kopieren und das Script starten: Die Felder werden wieder ausgefüllt.
  *   - Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich. So zeigen die Formeln
  *     der Mappe (QS_Prüfungen, Annahmenliste ...) weiter auf sie.
  *
@@ -48,6 +52,8 @@ function main(workbook: ExcelScript.Workbook) {
   writeTable(workbook, "T_Bauteile", out.bauteile);
   writeTable(workbook, "T_Masterliste", out.masterliste);
   writeDropdowns(workbook, materialliste, katalog, out);
+  writeTable(workbook, "T_Annahmen_Export", out.annahmen, false);
+  writeTable(workbook, "T_Annahmen_Uebernahme", out.uebernahme, false);
   writeImport(workbook, viewer, input);
   refreshPivots(workbook);
 
@@ -98,8 +104,26 @@ const KB_COLS = [  // Bauteilkatalog
   "Lebensdauer Modell (a)", "Lebensdauer Anhang C (a)", "Lebensdauer Eingabe (a)",
   "Lebensdauer (a)",
   "Bewehrungsgehalt Modell (kg/m3)", "Bewehrungsgehalt Eingabe (kg/m3)", "Bewehrungsgehalt (kg/m3)",
-  "Volumen Material (m3)",
+  "Volumen Material (m3)", "Typ-ID", "Vorkommen",
 ];
+// Annahmen_Export und Annahmen_Übernahme: eine Zeile je Eingabe, gleicher Aufbau zum Kopieren
+const AN_COLS = [
+  "Bereich", "Blatt", "Bezeichnung", "Schicht", "Feld", "Modellwert", "Eingabe", "Modell",
+  "Schlüssel", "Typ-ID", "Nr", "Vorkommen", "Übernehmen (ja)", "Status",
+];
+// Eingabespalten und die Spalte mit dem Modellwert, der sich nicht geändert haben darf
+const KB_EINGABEN: { [eingabe: string]: string } = {
+  "Material (Wahl)": "Material Modell", "Schichtdicke Eingabe (m)": "Schichtdicke Modell (m)",
+  "Lebensdauer Eingabe (a)": "Lebensdauer Modell (a)",
+  "Bewehrungsgehalt Eingabe (kg/m3)": "Bewehrungsgehalt Modell (kg/m3)",
+};
+const ML_EINGABEN: { [eingabe: string]: string } = {
+  "KBOB-Kategorie (Wahl)": "KBOB-ID Modell", "KBOB-Material (Wahl)": "KBOB-ID Modell",
+  "Mengenbezug (Wahl)": "Dichte Modell (kg/m3)", "Dichte Eingabe (kg/m3)": "Dichte Modell (kg/m3)",
+  "Flächengewicht Eingabe (kg/m2)": "", "THG Eingabe (kg CO2e/kg)": "THG Modell (kg CO2e/kg)",
+  "PEnr Eingabe (kWh/kg)": "PEnr Modell (kWh/kg)", "UBP Eingabe (UBP/kg)": "UBP Modell (UBP/kg)",
+  "C biogen Eingabe (kg C/kg)": "",
+};
 // Die Spalte GlobalId braucht der Flinker Viewer, um Zeilen und Pivots den Bauteilen zuzuordnen.
 const BA_COLS = [  // Bauteile
   "GlobalId", "Klasse", "Name", "Geschoss", "Haus", "eBKP-H Nr", "eBKP-H Bezeichnung",
@@ -139,7 +163,7 @@ const MODEL_COLS = [  // Werte direkt aus dem Modell
   "Lebensdauer Modell (a)", "Bewehrungsgehalt Modell (kg/m3)", "GlobalId", "Klasse", "Name", "Geschoss", "Haus", "Bauteil-Nr",
   "Volumen Revit (m3)", "Volumen Qto (m3)", "Volumen Qto brutto (m3)", "Bauteildicke Modell (m)",
   "Zeile", "Katalog-Schlüssel", "Materialdefinition",
-  "Mengenbezug Modell", "Summe Schichtdicke (m)",
+  "Mengenbezug Modell", "Summe Schichtdicke (m)", "Typ-ID", "Vorkommen",
 ];
 
 /** Eingabespalte? Ihr Inhalt bleibt beim Aktualisieren erhalten. */
@@ -203,6 +227,8 @@ interface Input {
   katalog: Table | null;        // bisheriger Bauteilkatalog (für die Eingaben)
   meldungen: string[];          // Hinweise vom Einlesen für das Ausgabefenster
   kennzahlen: { [name: string]: Cell };  // Angaben zum Import (benannte Zellen LCA_Imp_...)
+  uebernahme: Annahme[];        // Zeilen des Blatts Annahmen_Übernahme
+  projekt: Annahme[];           // Eingaben der Eingabeblätter, die vom Standard abweichen
 }
 
 // Gelesene Spalten des Viewer-Exports, mit ihrem technischen Namen. Welche Export-Spalte
@@ -216,6 +242,7 @@ const SP_ELEMENTE = [
   "Sp_QGrossWall", "Sp_WandBreite", "Sp_DickeDefault", "Sp_Dicke", "Sp_Bewehrung",
   "Sp_Lebensdauer", "Sp_eBKP_Nr", "Sp_eBKP_Bez", "Sp_FlRevit", "Sp_FlNetSlab", "Sp_FlNetWall",
   "Sp_FlNetCov", "Sp_FlGrossSlab", "Sp_FlGrossWall", "Sp_FlGrossCov", "Sp_CovNet", "Sp_CovGross",
+  "Sp_TypID",
 ];
 const SP_MATERIALIEN = [
   "Sp_M_ID", "Sp_M_Name", "Sp_M_Klasse", "Sp_M_Anzahl", "Sp_M_Dichte", "Sp_M_Bez",
@@ -242,6 +269,10 @@ const BM_COLS = [
 ];
 
 function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input {
+  // 0. Eingaben eines früheren Standes: zuerst die Felder der Eingabeblätter ausfüllen
+  const uebernahme = readUebernahme(workbook);
+  const projekt = projektEingaben(workbook, uebernahme);
+
   // 1. Annahmen
   const text = (name: string) => str(readNamed(workbook, name)).trim();
   const zahl = (name: string) => num(readNamed(workbook, name)) || 0;
@@ -273,7 +304,7 @@ function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input 
     elemente: modell.elemente, elementCount: modell.elementCount,
     materialien: modell.materialien, materialCount: modell.materialCount,
     bauteilMaterial: modell.bauteilMaterial, profiles: modell.profiles,
-    meldungen: modell.meldungen, kennzahlen: modell.kennzahlen,
+    meldungen: modell.meldungen, kennzahlen: modell.kennzahlen, uebernahme, projekt,
     kbob: readTable(workbook, "T_KBOB_Material"),
     amortisation: readTable(workbook, "T_Amortisation"),
     materialliste: readTable(workbook, "T_Materialliste"),
@@ -564,6 +595,76 @@ function readTable(workbook: ExcelScript.Workbook, name: string, columns?: strin
   return { headers, rows: rows.filter((r) => r.some((c) => str(c) !== "")) };
 }
 
+/** Zeilen des Blatts Annahmen_Übernahme. Offen sind Zeilen ohne Status oder mit "ja". */
+function readUebernahme(workbook: ExcelScript.Workbook): Annahme[] {
+  // Eingefügte Zeilen unter der Tabelle gehören dazu (je nach Einstellung wächst sie nicht von selbst)
+  const table = workbook.getTable("T_Annahmen_Uebernahme");
+  const used = table ? table.getWorksheet().getUsedRange(true) : undefined;
+  if (table && used) {
+    const range = table.getRange();
+    const darunter = used.getRowIndex() + used.getRowCount() - range.getRowIndex() - range.getRowCount();
+    if (darunter > 0) table.resize(range.getResizedRange(darunter, 0));
+  }
+  const t = readTable(workbook, "T_Annahmen_Uebernahme");
+  const list: Annahme[] = [];
+  for (const r of t.rows) {
+    const text = (col: string) => str(val(t, r, col)).trim();
+    if (text("Bereich") === "" || text("Bereich") === "Bereich") continue;  // mitkopierte Kopfzeile
+    const x = annahme(text("Bereich"), text("Bezeichnung"), text("Schicht"), text("Feld"),
+      val(t, r, "Modellwert"), val(t, r, "Eingabe"), text("Modell"), text("Status"));
+    x.blatt = text("Blatt");
+    x.schluessel = text("Schlüssel");
+    x.typId = text("Typ-ID");
+    x.nr = val(t, r, "Nr");
+    x.vorkommen = text("Vorkommen");
+    x.ja = same(text("Übernehmen (ja)"), "ja");
+    x.offen = x.ja || x.status === "";
+    x.neu = x.offen;
+    list.push(x);
+  }
+  return list;
+}
+
+/**
+ * Eingaben der Eingabeblätter: offene Zeilen der Übernahme in ihre Felder schreiben, dann alle
+ * Felder zurückgeben, die vom Standard der Vorlage abweichen. Die Felder stehen in der Tabelle
+ * T_Eingabefelder (Name der Zelle, Standard, heutiger Wert als Formel).
+ */
+function projektEingaben(workbook: ExcelScript.Workbook, uebernahme: Annahme[]): Annahme[] {
+  let t = readTable(workbook, "T_Eingabefelder");
+  let geschrieben = false;
+  for (const x of uebernahme) {
+    if (x.bereich !== "Projekt" || !x.offen) continue;
+    const r = t.rows.filter((z) => str(val(t, z, "Name")) === x.schluessel)[0];
+    const item = r ? workbook.getNamedItem(x.schluessel) : undefined;
+    const range = item ? item.getRange() : undefined;
+    if (!r || !range) {
+      x.status = "nicht gefunden: Feld gibt es in dieser Vorlage nicht";
+      continue;
+    }
+    const heute = val(t, r, "Wert");
+    if (gleich(heute, x.eingabe)) x.status = "übernommen";
+    else if (!x.ja && !gleich(heute, val(t, r, "Standard"))) {
+      x.status = `nicht übernommen: hier steht schon ${zeige(heute)}`;
+    } else {
+      range.setValue(x.eingabe);
+      x.status = "übernommen";
+      geschrieben = true;
+    }
+  }
+  if (geschrieben) {
+    workbook.getApplication().calculate(ExcelScript.CalculationType.full);
+    t = readTable(workbook, "T_Eingabefelder");
+  }
+  return t.rows.filter((r) => !gleich(val(t, r, "Wert"), val(t, r, "Standard"))).map((r) => {
+    const x = annahme("Projekt", str(val(t, r, "Bezeichnung")), "", "Wert", val(t, r, "Standard"),
+      val(t, r, "Wert"), "", "");
+    x.blatt = str(val(t, r, "Blatt"));
+    x.schluessel = str(val(t, r, "Name"));
+    return x;
+  });
+}
+
 /** Wert einer benannten Zelle, z.B. LCA_Mengenquelle ("" wenn es den Namen nicht gibt). */
 function readNamed(workbook: ExcelScript.Workbook, name: string): Cell {
   const item = workbook.getNamedItem(name);
@@ -581,6 +682,8 @@ interface Output {
   katalog: Table;
   bauteile: Table;
   masterliste: Table;
+  annahmen: Table;           // Blatt Annahmen_Export
+  uebernahme: Table;         // Blatt Annahmen_Übernahme mit dem Ergebnis je Zeile
   kbobKategorien: string[];  // Dropdown "KBOB-Kategorie (Wahl)"
   kbobListe: Cell[][];       // [Kategorie, Material] nach Kategorie sortiert, für "KBOB-Material"
   summary: string[];         // Kurzfassung für das Ausgabefenster
@@ -591,7 +694,8 @@ function compute(inp: Input): Output {
 
   // 1. Grundlagen: KBOB-Liste, Materialien, Bauteile, deren Schichten und Profile
   const kbob = readKbob(inp.kbob, kbobVersion(s));
-  const materials = buildMaterials(inp, kbob);
+  const offen: Annahme[] = [];  // Eingaben dieser Mappe, die nicht mehr zum Modell passen
+  const materials = buildMaterials(inp, kbob, offen);
   const elements = buildElements(inp);
   const elById: { [id: string]: Bauteil } = {};  // Bauteil je Element-ID
   const elNr: { [id: string]: number } = {};      // Bauteil-Nr je Element-ID
@@ -605,14 +709,14 @@ function compute(inp: Input): Output {
   const aufbau = buildAufbau(parts);
 
   // 2. Bauteilkatalog: Modellwerte und bisherige Eingaben je Bauteiltyp × Schicht
-  const alterKatalog = readOldKatalog(inp.katalog);
-  const katalog = buildKatalog(parts, alterKatalog);
+  const katalog = buildKatalog(parts);
+  setzeKatalogEingaben(katalog, inp, offen);
 
   // 3. Masterliste: Menge, Kennwerte und Wirkung je Schicht bzw. Profil
   const master = buildMasterliste(s, parts, aufbau, materials, elNr, katalog);
 
   // 4. Summen aus der Masterliste für Katalog, Bauteile und Materialliste
-  const katRows = katalogRows(katalog, alterKatalog, master, elById, s);
+  const katRows = katalogRows(katalog, master, s);
   const baRows = bauteileRows(elements, elNr, aufbau, master, s);
   const mlRows = materiallisteRows(materials, master);
 
@@ -621,15 +725,28 @@ function compute(inp: Input): Output {
     a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
   const kategorien = unique(sortiert.map((e) => e.category)).filter((c) => c !== "");
 
+  // 6. Annahmen: alle Eingaben als Liste und das Ergebnis der Übernahme
+  const datei = str(inp.kennzahlen["LCA_Imp_Datei"]);
+  inp.projekt.forEach((x) => { x.modell = datei; });
+  const annahmen = inp.projekt.concat(materialAnnahmen(materials, datei),
+    katalogAnnahmen(katRows, datei));
+  const uebernahme = ohneDoppelte(inp.uebernahme.concat(offen));
+  const zuPruefen = uebernahme.filter((x) => /^(prüfen|nicht gefunden)/.test(x.status)).length;
+  const uebernommen = inp.uebernahme.filter((x) => x.neu && /^übernommen/.test(x.status)).length;
+
   const total = (col: string) => master.reduce((sum, r) => sum + (num(r[col]) || 0), 0);
   return {
     materialliste: { headers: ML_COLS, rows: mlRows.map((r) => toRow(ML_COLS, r)) },
     katalog: { headers: KB_COLS, rows: katRows.map((r) => toRow(KB_COLS, r)) },
     bauteile: { headers: BA_COLS, rows: baRows.map((r) => toRow(BA_COLS, r)) },
     masterliste: { headers: MA_COLS, rows: master.map((r) => toRow(MA_COLS, r)) },
+    annahmen: { headers: AN_COLS, rows: annahmen.map(annahmeZeile) },
+    uebernahme: { headers: AN_COLS, rows: uebernahme.map(annahmeZeile) },
     kbobKategorien: kategorien,
     kbobListe: sortiert.map((e) => [e.category, e.name]),
     summary: [
+      `Eingaben: ${annahmen.length} aktiv, ${uebernommen} neu übernommen, ${zuPruefen} zu prüfen`
+        + (zuPruefen ? " (Blatt Annahmen_Übernahme)" : ""),
       `Masterliste: ${master.length} Zeilen, Bauteile: ${baRows.length}, ` +
         `Katalog: ${katRows.length}, Materialliste: ${mlRows.length}`,
       `THG ${(total("THG (kg CO2e)") / 1000).toFixed(3)} t CO2e, ` +
@@ -702,7 +819,7 @@ interface Material {
   status: string;             // "OK", "Kennwerte fehlen", "Dichte fehlt" ...
 }
 
-function buildMaterials(inp: Input, kbob: KbobEntry[]): Material[] {
+function buildMaterials(inp: Input, kbob: KbobEntry[], offen: Annahme[]): Material[] {
   const s = inp.settings;
   const list: Material[] = [];
   const byName: { [nameLower: string]: Material } = {};
@@ -722,6 +839,7 @@ function buildMaterials(inp: Input, kbob: KbobEntry[]): Material[] {
 
   // 1. Bisherige Liste: Reihenfolge und Eingaben bleiben (auch selbst ergänzte Materialien)
   const old = inp.materialliste;
+  const bisher: { [nameLower: string]: Row } = {};  // Modellwerte des letzten Laufs
   if (old) {
     for (const r of old.rows) {
       const name = str(val(old, r, "Material")).trim();
@@ -731,6 +849,8 @@ function buildMaterials(inp: Input, kbob: KbobEntry[]): Material[] {
       for (const c of ML_COLS) {
         if (isInput(c)) mat.inputs[c] = val(old, r, c);
       }
+      bisher[name.toLowerCase()] = {};
+      for (const c of ML_COLS) bisher[name.toLowerCase()][c] = val(old, r, c);
     }
   }
 
@@ -766,12 +886,59 @@ function buildMaterials(inp: Input, kbob: KbobEntry[]): Material[] {
   ensure(s.bewStahl, "Annahmen (Bewehrung)");
   ensure(s.holzMaterial, "Annahmen (Holzständer)");
 
-  // 4. Nummern und verwendete Kennwerte
+  // 4. Eingaben: bisherige prüfen, dann die eines früheren Standes einsetzen
+  for (const mat of list) {
+    const alt = bisher[mat.name.toLowerCase()];
+    const jetzt = materialModellwerte(mat);
+    if (!alt || !mat.imModell) continue;
+    for (const feld of Object.keys(ML_EINGABEN)) {
+      const eingabe = mat.inputs[feld];
+      if (str(eingabe) === "") continue;
+      const m = ML_EINGABEN[feld];
+      if (m === "" || gleich(alt[m], jetzt[m])) continue;
+      mat.inputs[feld] = "";
+      if (!gleich(eingabe, jetzt[m])) {
+        offen.push(annahme("Materialliste", mat.name, "", feld, alt[m], eingabe, "",
+          `prüfen: Modellwert jetzt ${zeige(jetzt[m])}`));
+      }
+    }
+  }
+  for (const x of inp.uebernahme) {
+    if (x.bereich !== "Materialliste" || !x.offen) continue;
+    let mat = byName[x.bezeichnung.toLowerCase()];
+    if (x.feld === "Eigenes Material") {
+      if (!mat) {
+        mat = add(x.bezeichnung, "Benutzer");
+        mat.klasse = str(x.eingabe);
+      }
+      x.status = "übernommen";
+      continue;
+    }
+    if (!mat || !(x.feld in ML_EINGABEN)) {
+      x.status = "nicht gefunden: Material anpassen und mit ja bestätigen";
+      continue;
+    }
+    const m = ML_EINGABEN[x.feld];
+    setzeEingabe(x, mat.inputs, m === "" ? "" : materialModellwerte(mat)[m],
+      /\(Wahl\)$/.test(x.feld) ? "" : undefined);
+  }
+
+  // 5. Nummern und verwendete Kennwerte
   list.forEach((mat, i) => {
     mat.nr = i + 1;
     setKennwerte(mat, kbob, s);
   });
   return list;
+}
+
+/** Modellwerte eines Materials nach den Spalten der Materialliste. */
+function materialModellwerte(mat: Material): Row {
+  const o = (x: number | null): Cell => (x === null ? "" : x);
+  return {
+    "KBOB-ID Modell": mat.kbobIdModell, "Dichte Modell (kg/m3)": o(mat.modell.dichte),
+    "THG Modell (kg CO2e/kg)": o(mat.modell.thg), "PEnr Modell (kWh/kg)": o(mat.modell.pe),
+    "UBP Modell (UBP/kg)": o(mat.modell.ubp),
+  };
 }
 
 /**
@@ -883,6 +1050,7 @@ interface Bauteil {
   id: string; klasse: string; name: string; geschoss: string;
   haus: string; ebkpNr: string; ebkpBez: string;  // leer: "nicht zugeordnet"
   typ: string;                 // Typname laut Modell
+  typId: string;               // Nummer des Typs in Revit (bleibt beim Umbenennen gleich)
   katalogTyp: string;          // Typ für den Katalog; ohne Typname "ohne Typ: <Klasse>"
   volumen: number | null;      // verwendetes Volumen
   quelleVolumen: string;       // "Revit", "Qto netto", "Qto brutto" oder "fehlt"
@@ -951,7 +1119,7 @@ function buildElements(inp: Input): Bauteil[] {
       haus: haus === "" ? "nicht zugeordnet" : haus,
       ebkpNr: ebkpNr === "" ? "nicht zugeordnet" : ebkpNr,
       ebkpBez: ebkpNr === "" ? "nicht zugeordnet" : str(col("Sp_eBKP_Bez")),
-      typ, katalogTyp: typ !== "" ? typ : "ohne Typ: " + klasse,
+      typ, typId: str(col("Sp_TypID")), katalogTyp: typ !== "" ? typ : "ohne Typ: " + klasse,
       volumen, quelleVolumen: quelle, ersatz, volRevit: r, qNet, qGross,
       abwRevitQto: r !== null && qNet !== null ? r / qNet - 1 : null,
       flaeche, flaecheQto: nQto > 0 ? nQto : null,
@@ -1083,50 +1251,222 @@ function buildAufbau(parts: Part[]): { [elementId: string]: Aufbau } {
 // 5.5 Bauteilkatalog
 // -----------------------------------------------------------------------------
 
-// Spalten einer bisherigen Katalogzeile, die erhalten bleiben: Beschreibung und Eingaben
-const KATALOG_BEHALTEN = [
-  "eBKP-H Nr", "eBKP-H Bezeichnung", "Bauteiltyp", "Nr", "Komponente", "Material Modell",
-  "Material (Wahl)", "Schichtdicke Eingabe (m)", "Lebensdauer Eingabe (a)",
-  "Bewehrungsgehalt Eingabe (kg/m3)",
-];
-
-/** Bisheriger Bauteilkatalog: je Schlüssel die Spalten KATALOG_BEHALTEN. */
-function readOldKatalog(t: Table | null): { [key: string]: Row } {
-  const old: { [key: string]: Row } = {};
-  if (!t) return old;
-  for (const r of t.rows) {
-    const key = str(val(t, r, "Schlüssel"));
-    if (key === "") continue;
-    const row: Row = {};
-    for (const c of KATALOG_BEHALTEN) row[c] = val(t, r, c);
-    old[key] = row;
+/**
+ * Bauteilkatalog: eine Zeile je Bauteiltyp × Position im Aufbau (Schlüssel "Typ | Nr"), mit den
+ * Modellwerten des ersten Bauteils dieses Typs. Lebensdauer und Bewehrungsgehalt: ein Wert für
+ * alle Bauteile oder "uneinheitlich". Vorkommen: das wievielte gleiche Material im Aufbau.
+ */
+function buildKatalog(parts: Part[]): { [key: string]: Row } {
+  const katalog: { [key: string]: Row } = {};
+  const werte: { [key: string]: { ld: string[]; bew: string[]; ldWert: Cell; bewWert: Cell } } = {};
+  for (const p of parts) {
+    const el = p.el;
+    if (!katalog[p.key]) {
+      katalog[p.key] = {
+        "Schlüssel": p.key, "eBKP-H Nr": el ? el.ebkpNr : "",
+        "eBKP-H Bezeichnung": el ? el.ebkpBez : "", "Bauteiltyp": el ? el.katalogTyp : "",
+        "Nr": p.nr, "Komponente": p.komponente, "Im Modell": "Ja",
+        "Material Modell": p.matName, "Schichtdicke Modell (m)": p.dicke === null ? "" : p.dicke,
+        "Lebensdauer Anhang C (a)": el && el.lebensdauerC !== null ? el.lebensdauerC : "",
+        "Typ-ID": el ? el.typId : "",
+      };
+      for (const feld of Object.keys(KB_EINGABEN)) katalog[p.key][feld] = "";
+      werte[p.key] = { ld: [], bew: [], ldWert: "", bewWert: "" };
+    }
+    if (!el) continue;
+    const w = werte[p.key];
+    if (w.ld.indexOf(str(el.lebensdauerModell)) < 0) w.ld.push(str(el.lebensdauerModell));
+    const b: Cell = el.bewehrung === null ? "" : el.bewehrung;
+    if (w.bew.indexOf(str(b)) < 0) w.bew.push(str(b));
+    w.ldWert = el.lebensdauerModell;
+    w.bewWert = b;
   }
-  return old;
+  const jeTyp: { [typ: string]: Row[] } = {};
+  for (const key of Object.keys(katalog)) {
+    const k = katalog[key];
+    const w = werte[key];
+    k["Lebensdauer Modell (a)"] = w.ld.length > 1 ? "uneinheitlich" : w.ldWert;
+    k["Bewehrungsgehalt Modell (kg/m3)"] = w.bew.length > 1 ? "uneinheitlich" : w.bewWert;
+    const typ = str(k["Bauteiltyp"]);
+    (jeTyp[typ] = jeTyp[typ] || []).push(k);
+  }
+  for (const typ of Object.keys(jeTyp)) {
+    const zeilen = jeTyp[typ].sort((a, b) => (num(a["Nr"]) || 0) - (num(b["Nr"]) || 0));
+    for (const k of zeilen) {
+      const gleiche = zeilen.filter((z) => same(z["Material Modell"], k["Material Modell"]));
+      k["Vorkommen"] = `${gleiche.indexOf(k) + 1} von ${gleiche.length}`;
+    }
+  }
+  return katalog;
 }
 
 /**
- * Bauteilkatalog: eine Zeile je Bauteiltyp × Position im Aufbau (Schlüssel "Typ | Nr"), mit den
- * Modellwerten des ersten Bauteils dieses Typs und den bisherigen Eingaben.
+ * Eingaben in den Bauteilkatalog setzen: zuerst die bisherigen dieser Mappe, dann die eines
+ * früheren Standes. Der Typ wird über den Namen gefunden, sonst über die Typ-ID aus Revit; die
+ * Schicht über ihr Material und das Vorkommen, nicht über die Nummer. So landet eine Eingabe nie
+ * auf einer anderen Schicht, wenn im Modell eine Schicht dazukommt oder wegfällt.
  */
-function buildKatalog(parts: Part[], old: { [key: string]: Row }): { [key: string]: Row } {
-  const katalog: { [key: string]: Row } = {};
-  for (const p of parts) {
-    if (katalog[p.key]) continue;
-    const el = p.el;
-    const eingabe = (col: string): Cell => (old[p.key] ? old[p.key][col] : "");
-    katalog[p.key] = {
-      "Schlüssel": p.key, "eBKP-H Nr": el ? el.ebkpNr : "",
-      "eBKP-H Bezeichnung": el ? el.ebkpBez : "", "Bauteiltyp": el ? el.katalogTyp : "",
-      "Nr": p.nr, "Komponente": p.komponente, "Im Modell": "Ja",
-      "Material Modell": p.matName, "Material (Wahl)": eingabe("Material (Wahl)"),
-      "Schichtdicke Modell (m)": p.dicke === null ? "" : p.dicke,
-      "Schichtdicke Eingabe (m)": eingabe("Schichtdicke Eingabe (m)"),
-      "Lebensdauer Anhang C (a)": el && el.lebensdauerC !== null ? el.lebensdauerC : "",
-      "Lebensdauer Eingabe (a)": eingabe("Lebensdauer Eingabe (a)"),
-      "Bewehrungsgehalt Eingabe (kg/m3)": eingabe("Bewehrungsgehalt Eingabe (kg/m3)"),
-    };
+function setzeKatalogEingaben(katalog: { [key: string]: Row }, inp: Input, offen: Annahme[]) {
+  const zeilen = Object.keys(katalog).map((key) => katalog[key]);
+  const eintraege: Annahme[] = [];
+  const t = inp.katalog;
+  if (t) {
+    for (const r of t.rows) {
+      for (const feld of Object.keys(KB_EINGABEN)) {
+        const eingabe = val(t, r, feld);
+        if (str(eingabe) === "") continue;
+        const x = annahme("Bauteilkatalog", str(val(t, r, "Bauteiltyp")),
+          str(val(t, r, "Material Modell")), feld, val(t, r, KB_EINGABEN[feld]), eingabe, "", "");
+        x.schluessel = str(val(t, r, "Schlüssel"));
+        x.typId = str(val(t, r, "Typ-ID"));
+        x.nr = val(t, r, "Nr");
+        x.vorkommen = str(val(t, r, "Vorkommen"));
+        eintraege.push(x);
+      }
+    }
   }
-  return katalog;
+  const ausMappe = eintraege.length;
+  inp.uebernahme.filter((x) => x.bereich === "Bauteilkatalog" && x.offen)
+    .forEach((x) => eintraege.push(x));
+
+  eintraege.forEach((x, i) => {
+    // Typ
+    const nachName = zeilen.filter((k) => same(k["Bauteiltyp"], x.bezeichnung));
+    const nachId = x.typId === "" ? [] : zeilen.filter((k) => str(k["Typ-ID"]) === x.typId);
+    const typ = nachName.length ? nachName : nachId;
+    const umbenannt = nachName.length === 0 && nachId.length > 0;
+    // Schicht: gleiches Material, gleiches Vorkommen
+    const gleiche = typ.filter((k) => same(k["Material Modell"], x.schicht))
+      .sort((a, b) => (num(a["Nr"]) || 0) - (num(b["Nr"]) || 0));
+    const vk = x.vorkommen.split(" von ").map((n) => Number(n));
+    const eindeutig = vk.length === 2 && vk[1] === gleiche.length;
+    if (!(x.feld in KB_EINGABEN) || typ.length === 0) {
+      x.status = "nicht gefunden: Bauteiltyp anpassen und mit ja bestätigen";
+    } else if (gleiche.length === 0) {
+      x.status = "nicht gefunden: Schicht anpassen und mit ja bestätigen";
+    } else if (!eindeutig && !x.ja) {
+      x.status = `prüfen: Material kommt jetzt ${gleiche.length}-mal vor, vorher ${vk[1] || 1}-mal`;
+    } else {
+      const k = gleiche[Math.min(gleiche.length, Math.max(1, vk[0] || 1)) - 1];
+      setzeEingabe(x, k, k[KB_EINGABEN[x.feld]], undefined);
+      if (umbenannt && /^übernommen/.test(x.status)) {
+        x.status = `übernommen (Typ heisst jetzt ${str(k["Bauteiltyp"])})`;
+      }
+    }
+    if (i < ausMappe && /^(prüfen|nicht gefunden)/.test(x.status)) offen.push(x);
+  });
+}
+
+// -----------------------------------------------------------------------------
+// 5.5b Annahmen: Eingaben sichern und übernehmen
+// -----------------------------------------------------------------------------
+
+/** Eine Eingabe als Zeile der Blätter Annahmen_Export und Annahmen_Übernahme. */
+interface Annahme {
+  bereich: string;      // "Projekt", "Materialliste" oder "Bauteilkatalog"
+  blatt: string;
+  bezeichnung: string;  // Feldname, Material oder Bauteiltyp
+  schicht: string;      // Material der Schicht laut Modell (Bauteilkatalog)
+  feld: string;         // Eingabespalte
+  modellwert: Cell;     // Modellwert bzw. Standard, als die Eingabe gemacht wurde
+  eingabe: Cell;
+  modell: string;       // IFC-Datei
+  schluessel: string;   // Projekt: Name der Zelle; Bauteilkatalog: "Typ | Nr" (zur Information)
+  typId: string;
+  nr: Cell;
+  vorkommen: string;
+  ja: boolean;          // von Hand bestätigt
+  offen: boolean;       // noch zu verarbeiten (kein Status oder bestätigt)
+  neu: boolean;         // in diesem Lauf verarbeitet
+  status: string;
+}
+
+function annahme(bereich: string, bezeichnung: string, schicht: string, feld: string,
+  modellwert: Cell, eingabe: Cell, modell: string, status: string): Annahme {
+  return {
+    bereich, blatt: bereich, bezeichnung, schicht, feld, modellwert, eingabe, modell,
+    schluessel: "", typId: "", nr: "", vorkommen: "", ja: false, offen: false, neu: false, status,
+  };
+}
+
+function annahmeZeile(x: Annahme): Cell[] {
+  return [x.bereich, x.blatt, x.bezeichnung, x.schicht, x.feld, x.modellwert, x.eingabe, x.modell,
+    x.schluessel, x.typId, x.nr, x.vorkommen, "", x.status];
+}
+
+/** Gleicher Wert? Zahlen mit Rundungstoleranz, auch wenn eine davon als Text vorliegt. */
+function gleich(a: Cell | undefined, b: Cell | undefined): boolean {
+  const x = numText(a);
+  const y = numText(b);
+  if (x !== null && y !== null) return Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x));
+  return same(str(a).trim(), str(b).trim());
+}
+
+function zeige(v: Cell): string {
+  return str(v) === "" ? "leer" : typeof v === "number" ? String(Number(v.toPrecision(6))) : str(v);
+}
+
+/**
+ * Eine Eingabe in die Zeile ziel setzen, wenn der Modellwert noch derselbe ist (oder mit "ja"
+ * bestätigt). Setzt x.status. vergleich: Modellwert, mit dem die Eingabe übereinstimmen könnte.
+ */
+function setzeEingabe(x: Annahme, ziel: Row, modellwert: Cell, vergleich: Cell | undefined) {
+  const v = vergleich === undefined ? modellwert : vergleich;
+  if (str(v) !== "" && gleich(x.eingabe, v)) {
+    x.status = "nicht mehr nötig: Modell liefert den Wert";
+  } else if (str(ziel[x.feld]) !== "" && !gleich(ziel[x.feld], x.eingabe)) {
+    x.status = `nicht übernommen: hier steht schon ${zeige(ziel[x.feld])}`;
+  } else if (!x.ja && !gleich(x.modellwert, modellwert)) {
+    x.status = `prüfen: Modellwert jetzt ${zeige(modellwert)}`;
+  } else {
+    ziel[x.feld] = x.eingabe;
+    x.status = "übernommen";
+  }
+}
+
+/** Eingaben der Materialliste als Annahmen, dazu selbst ergänzte Materialien. */
+function materialAnnahmen(materials: Material[], datei: string): Annahme[] {
+  const list: Annahme[] = [];
+  for (const mat of materials) {
+    if (mat.herkunft === "Benutzer") {
+      list.push(annahme("Materialliste", mat.name, "", "Eigenes Material", "", mat.klasse, datei, ""));
+    }
+    const modell = materialModellwerte(mat);
+    for (const feld of Object.keys(ML_EINGABEN)) {
+      if (str(mat.inputs[feld]) === "") continue;
+      const m = ML_EINGABEN[feld];
+      list.push(annahme("Materialliste", mat.name, "", feld, m === "" ? "" : modell[m],
+        mat.inputs[feld], datei, ""));
+    }
+  }
+  return list;
+}
+
+/** Eingaben des Bauteilkatalogs als Annahmen. */
+function katalogAnnahmen(rows: Row[], datei: string): Annahme[] {
+  const list: Annahme[] = [];
+  for (const k of rows) {
+    for (const feld of Object.keys(KB_EINGABEN)) {
+      if (str(k[feld]) === "") continue;
+      const x = annahme("Bauteilkatalog", str(k["Bauteiltyp"]), str(k["Material Modell"]), feld,
+        k[KB_EINGABEN[feld]], k[feld], datei, "");
+      x.schluessel = str(k["Schlüssel"]);
+      x.typId = str(k["Typ-ID"]);
+      x.nr = k["Nr"];
+      x.vorkommen = str(k["Vorkommen"]);
+      list.push(x);
+    }
+  }
+  return list;
+}
+
+/** Dieselbe Eingabe nur einmal führen, die neueste zählt. */
+function ohneDoppelte(list: Annahme[]): Annahme[] {
+  const key = (x: Annahme) => [x.bereich, x.bezeichnung, x.schicht, x.feld, x.schluessel, x.vorkommen]
+    .join("|").toLowerCase();
+  const letzte: { [key: string]: number } = {};
+  list.forEach((x, i) => { letzte[key(x)] = i; });
+  return list.filter((x, i) => letzte[key(x)] === i);
 }
 
 // -----------------------------------------------------------------------------
@@ -1364,20 +1704,12 @@ function isHauptzeile(r: Row): boolean {
 // 5.7 Summen aus der Masterliste
 // -----------------------------------------------------------------------------
 
-/**
- * Bauteilkatalog mit den Summen seiner Teile aus der Masterliste, sortiert nach eBKP-H, Typ und
- * Nr. Dazu bisherige Zeilen mit Eingaben, die es im Modell nicht mehr gibt ("Im Modell = Nein").
- */
-function katalogRows(
-  katalog: { [key: string]: Row }, old: { [key: string]: Row }, master: Row[],
-  elById: { [id: string]: Bauteil }, s: Settings,
-): Row[] {
+/** Bauteilkatalog mit den Summen seiner Teile, sortiert nach eBKP-H, Typ und Nr. */
+function katalogRows(katalog: { [key: string]: Row }, master: Row[], s: Settings): Row[] {
   // Summen je Schlüssel über die Hauptzeilen
   interface Summe {
     bauteile: { [id: string]: boolean };
     volumen: number;
-    lebensdauer: Cell[];  // Lebensdauer laut Modell der Bauteile
-    bewehrung: Cell[];    // Bewehrungsgehalt laut Modell der Bauteile
     bewehrbar: boolean;
     material: Cell;       // verwendetes Material (der letzten Zeile)
     dicke: Cell;          // verwendete Schichtdicke (der letzten Zeile)
@@ -1388,19 +1720,13 @@ function katalogRows(
     const key = str(r["Katalog-Schlüssel"]);
     if (!sum[key]) {
       sum[key] = {
-        bauteile: {}, volumen: 0, lebensdauer: [], bewehrung: [], bewehrbar: false,
-        material: "", dicke: "",
+        bauteile: {}, volumen: 0, bewehrbar: false, material: "", dicke: "",
       };
     }
     const x = sum[key];
     const id = str(r["GlobalId"]);
     x.bauteile[id] = true;
     x.volumen += num(r["Volumen Material (m3)"]) || 0;
-    if (elById[id]) {
-      x.lebensdauer.push(elById[id].lebensdauerModell);
-      const b = elById[id].bewehrung;
-      x.bewehrung.push(b === null ? "" : b);
-    }
     if (r["Bewehrbar"] === "Ja") x.bewehrbar = true;
     x.material = r["Material"];
     x.dicke = r["Schichtdicke (m)"];
@@ -1415,10 +1741,7 @@ function katalogRows(
   const rows = keys.map((key) => {
     const k = katalog[key];
     const x = sum[key];
-    // Lebensdauer laut Modell: eine für alle Bauteile oder "uneinheitlich"
-    const verschieden = unique(x.lebensdauer.map((v) => str(v))).length;
-    const ldModell: Cell = verschieden === 1 ? x.lebensdauer[0]
-      : verschieden > 1 ? "uneinheitlich" : "";
+    const ldModell = k["Lebensdauer Modell (a)"];
     // verwendete Lebensdauer wie in der Masterliste: Eingabe > Modell > Anhang C
     const ldEingabe = num(k["Lebensdauer Eingabe (a)"]);
     const ld: Cell = ldEingabe !== null ? ldEingabe
@@ -1426,28 +1749,18 @@ function katalogRows(
       : str(ldModell) !== "" ? ldModell
       : anhangCGewaehlt(s) ? k["Lebensdauer Anhang C (a)"] : "";
     // Bewehrungsgehalt ebenso, nur bei bewehrbarem Material: Eingabe > Modell
-    const bewVerschieden = unique(x.bewehrung.map((v) => str(v))).length;
-    const bewModell: Cell = !x.bewehrbar ? "" : bewVerschieden === 1 ? x.bewehrung[0]
-      : bewVerschieden > 1 ? "uneinheitlich" : "";
+    const bewModell = k["Bewehrungsgehalt Modell (kg/m3)"];
     const bewEingabe = num(k["Bewehrungsgehalt Eingabe (kg/m3)"]);
     const bew: Cell = !x.bewehrbar ? "" : bewEingabe !== null ? bewEingabe
       : bewModell === "uneinheitlich" ? "je Bauteil" : bewModell;
     return merge(k, {
-      "Bewehrungsgehalt Modell (kg/m3)": bewModell, "Bewehrungsgehalt (kg/m3)": bew,
+      "Bewehrungsgehalt (kg/m3)": bew,
       "Anzahl Bauteile": Object.keys(x.bauteile).length, "Material": x.material,
-      "Schichtdicke (m)": x.dicke, "Lebensdauer Modell (a)": ldModell, "Lebensdauer (a)": ld,
+      "Schichtdicke (m)": x.dicke, "Lebensdauer (a)": ld,
       "Volumen Material (m3)": x.volumen,
     });
   });
 
-  // Bisherige Zeilen mit Eingaben, deren Bauteiltyp × Nr es im Modell nicht mehr gibt
-  for (const key of Object.keys(old)) {
-    const o = old[key];
-    const hatEingabe = ["Material (Wahl)", "Schichtdicke Eingabe (m)", "Lebensdauer Eingabe (a)",
-      "Bewehrungsgehalt Eingabe (kg/m3)"]
-      .some((c) => str(o[c]) !== "");
-    if (!katalog[key] && hatEingabe) rows.push(merge(o, { "Schlüssel": key, "Im Modell": "Nein" }));
-  }
   return rows;
 }
 
@@ -1575,7 +1888,8 @@ function materiallisteRows(materials: Material[], master: Row[]): Row[] {
  * sie), nur die Zahl ihrer Zeilen wird angepasst. Ihre Spalten müssen genau denen des Scripts
  * entsprechen. Gibt den Datenbereich der Tabelle zurück (für die Dropdowns).
  */
-function writeTable(workbook: ExcelScript.Workbook, name: string, data: Table): ExcelScript.Range {
+function writeTable(workbook: ExcelScript.Workbook, name: string, data: Table,
+  farbig: boolean = true): ExcelScript.Range {
   const neu = "Bitte die Mappe neu aus der aktuellen Vorlage anlegen.";
   const table = workbook.getTable(name);
   if (!table) throw new Error(`Tabelle ${name} fehlt. ${neu}`);
@@ -1603,6 +1917,7 @@ function writeTable(workbook: ExcelScript.Workbook, name: string, data: Table): 
     const column = body.getColumn(i);
     const textOnly = !isInput(h) && data.rows.every((r) => typeof r[i] !== "number");
     column.setNumberFormat(textOnly ? "@" : "General");
+    if (!farbig) return;
     const color = columnColor(h);
     if (color === "") column.getFormat().getFill().clear();
     else column.getFormat().getFill().setColor(color);

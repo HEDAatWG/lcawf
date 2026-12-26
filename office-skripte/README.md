@@ -8,7 +8,7 @@ TypeScript steht in [`dokumente/office-skripte.pdf`](../dokumente/office-skripte
 |---|---|---|
 | [`Aktualisieren.ts`](Aktualisieren.ts) | Office-Skript «Aktualisieren»: rechnet Materialliste, Bauteilkatalog, Bauteile und Masterliste | fertig |
 | (kein eigenes Skript) | Export einlesen nach der IDS-Prüfung: erster Lauf von «Aktualisieren» | fertig |
-| `EingabenUebernehmen.ts` | Eingaben aus dem früheren Stand übernehmen | noch offen |
+| (kein eigenes Skript) | Eingaben übernehmen: Zeilen in «Annahmen_Übernahme» einfügen, dann «Aktualisieren» | fertig |
 
 ## Einrichten in Excel
 
@@ -31,10 +31,12 @@ die Spalten einer Ergebnistabelle ab, bricht es mit einer Meldung ab, ohne etwas
 | Import und Ansichten | benannte Zellen `LCA_Imp_…` (Blatt Import), Pivots `P_Material` und `P_Bauteilkatalog` |
 | Zuordnung und Grundlagen | `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` |
 | Annahmen (benannte Zellen) | `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Holz_Anteil`, `LCA_Holz_Material`, `LCA_Holz_Kennung`, `LCA_Holz_Bauteil`, `LCA_Kennung_Mager`, `LCA_Mat_OhneWirkung`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
-| Eingaben (gelesen und erhalten) | `T_Materialliste`, `T_Bauteilkatalog` |
+| Eingaben (gelesen und erhalten) | `T_Materialliste`, `T_Bauteilkatalog`, benannte Zellen `EIN_…` der Eingabeblätter (Liste in `T_Eingabefelder`) |
+| Eingaben sichern und übernehmen | `T_Annahmen_Export` (geschrieben), `T_Annahmen_Uebernahme` (gelesen, Status geschrieben) |
 | Ergebnisse (geschrieben) | `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile`, `T_Masterliste` |
 
-Die Vorlage dazu ist `Oekobilanz_template_v2.xlsx` (liegt nicht im Repository, siehe `.gitignore`).
+Die Vorlage dazu ist `Oekobilanz_template_v3.xlsx` (liegt nicht im Repository, siehe `.gitignore`).
+Mappen aus der Vorlage v2 laufen mit diesem Skript nicht, ihnen fehlen die Blätter für die Annahmen.
 
 ### Export aus dem Viewer
 
@@ -52,6 +54,16 @@ Der Viewer gibt eine Zeile je Bauteil aus, die Schichten stehen nebeneinander in
 Die Blätter «Ansicht Material» und «Ansicht Bauteilkatalog» sind Pivots auf der Masterliste. Ein Klick auf eine
 Zeile zeigt die Bauteile im IFC Viewer. Das geht, weil die Masterliste die Spalte `GlobalId` hat. Geändert wird in
 der Materialliste und im Bauteilkatalog, danach «Aktualisieren».
+
+### Eingaben in einen neuen Stand übernehmen
+
+1. In der alten Mappe «Aktualisieren» ausführen. Das Blatt «Annahmen_Export» listet danach alle Eingaben.
+2. Dort die Zeilen ab A6 kopieren und in der neuen Mappe im Blatt «Annahmen_Übernahme» in A6 als Werte einfügen.
+3. In der neuen Mappe «Aktualisieren» ausführen. Die gelben Felder sind ausgefüllt.
+4. Die Spalte «Status» durchgehen. Bei «prüfen» gilt der Modellwert. Soll die Eingabe gelten: «ja» in die
+   Spalte «Übernehmen (ja)» schreiben und erneut «Aktualisieren».
+
+Die Regeln der Zuordnung stehen in Abschnitt 9 der Rechenregeln.
 
 Die Rechenregeln stehen in [`dokumente/rechenregeln.md`](../dokumente/rechenregeln.md).
 
