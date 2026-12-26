@@ -431,7 +431,7 @@ function readViewer(x: ViewerExport, exportName: { [sp: string]: string }, kennu
   const matSpalten = SP_MATERIALIEN.map((sp) => exportName[sp] || "").filter((h) => h !== "");
   const direkt = (suffix: string) => "IfcMaterial." + suffix.replace(/^Material\./, "");
   const spalten = bauteilSpalten.concat(mass, mass.map((h) => h + ".Unit"),
-    ["GlobalId", "Entity", "FileName", "IfcMaterial.Materials"], matSpalten.map(direkt));
+    ["GlobalId", "Entity", "FileName", "IfcMaterial.Materials"], matSpalten.map((h) => direkt(h)));
   for (const p of positionen) matSpalten.forEach((m) => spalten.push(p.prefix + m));
   ladeSpalten(x, spalten);
   for (const h of mass) {
@@ -466,7 +466,7 @@ function readViewer(x: ViewerExport, exportName: { [sp: string]: string }, kennu
     if (h && x.werte[h]) elemente[sp] = zeilen.map((i) => x.werte[h][i]);
   }
   elemente["Sp_ID"] = zeilen.map((i) => ex(x, "GlobalId", i));
-  elemente["Sp_Klasse"] = zeilen.map(klasseVon);
+  elemente["Sp_Klasse"] = zeilen.map((i) => klasseVon(i));
 
   // 4. Materialien (je Name eines) und eine Zeile je Schicht bzw. Profil
   const materialNr: { [name: string]: number } = {};
@@ -740,8 +740,8 @@ function compute(inp: Input): Output {
     katalog: { headers: KB_COLS, rows: katRows.map((r) => toRow(KB_COLS, r)) },
     bauteile: { headers: BA_COLS, rows: baRows.map((r) => toRow(BA_COLS, r)) },
     masterliste: { headers: MA_COLS, rows: master.map((r) => toRow(MA_COLS, r)) },
-    annahmen: { headers: AN_COLS, rows: annahmen.map(annahmeZeile) },
-    uebernahme: { headers: AN_COLS, rows: uebernahme.map(annahmeZeile) },
+    annahmen: { headers: AN_COLS, rows: annahmen.map((x) => annahmeZeile(x)) },
+    uebernahme: { headers: AN_COLS, rows: uebernahme.map((x) => annahmeZeile(x)) },
     kbobKategorien: kategorien,
     kbobListe: sortiert.map((e) => [e.category, e.name]),
     summary: [
