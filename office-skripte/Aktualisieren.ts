@@ -68,6 +68,9 @@ function main(workbook: ExcelScript.Workbook) {
 // KBOB-Liste ergänzt. false = fehlende Werte bleiben leer (wie die frühere Mappe).
 const MODELLWERTE_AUS_KBOB_ERGAENZEN = true;
 
+/** Luftschichten: Materialien mit genau diesem Namen werden nicht bilanziert. */
+const MATERIAL_OHNE_WIRKUNG = ["Air", "Luft"];
+
 // Materialklassen, die als Beton gelten (Revit schreibt die Klasse in der Sprache des Programms)
 const BETON_KLASSEN = ["Concrete", "Beton"];
 
@@ -195,16 +198,14 @@ interface Table {
 interface Settings {
   mengenquelle: string;       // "Revit" oder "Qto"
   volBasis: string;           // "netto" oder "brutto"
-  ohneWirkung: string;        // Material ohne Wirkung, z.B. "Air"
   kbobVersion: string;        // "Modell" oder z.B. "V9.0"
-  lebensdauerQuelle: string;  // "Anhang C (eBKP-H)" oder anderes = keine Ergänzung
+  lebensdauerQuelle: string;  // "Modell, sonst Anhang C" oder "nur Modell"
   amortVariante: string;      // mehrere Gruppen in Anhang C: "kürzeste", "längste" oder Mittelwert
   bewAktiv: string;           // Bewehrung berücksichtigen: "Ja" / "Nein"
   bewStahl: string;           // KBOB-Bezeichnung des Armierungsstahls
   kennungMager: string;       // Text in der KBOB-Bezeichnung von unbewehrtem Beton
   holzAnteil: number;         // Volumenanteil der Holzständer (0..1)
   holzKennung: string;        // Text im Material der Schichten mit Holzständern
-  holzBauteil: string;        // Text im Typnamen der Bauteile mit Holzständern ("" = alle)
   holzMaterial: string;       // KBOB-Bezeichnung des Holzes der Ständer
   tolVol: number;             // Toleranz Volumen Revit zu Qto (Anteil, z.B. 0.05)
   tolDicke: number;           // Toleranz Summe Schichtdicken zu Bauteildicke (m)
@@ -280,11 +281,11 @@ function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input 
   const zahl = (name: string) => num(readNamed(workbook, name)) || 0;
   const settings: Settings = {
     mengenquelle: text("LCA_Mengenquelle"), volBasis: text("LCA_Vol_Basis"),
-    ohneWirkung: text("LCA_Mat_OhneWirkung"), kbobVersion: text("LCA_KBOB_Version"),
+    kbobVersion: text("LCA_KBOB_Version"),
     lebensdauerQuelle: text("LCA_Lebensdauer_Quelle"), amortVariante: text("LCA_Amort_Variante"),
     bewAktiv: text("LCA_Bew_Aktiv"), bewStahl: text("LCA_Bew_Stahl"),
     kennungMager: text("LCA_Kennung_Mager"), holzAnteil: zahl("LCA_Holz_Anteil"),
-    holzKennung: text("LCA_Holz_Kennung"), holzBauteil: text("LCA_Holz_Bauteil"),
+    holzKennung: text("LCA_Holz_Kennung"),
     holzMaterial: text("LCA_Holz_Material"), tolVol: zahl("LCA_Tol_Vol"),
     tolDicke: zahl("LCA_Tol_Dicke"), tolFlaeche: zahl("LCA_Tol_Flaeche"),
   };
@@ -298,7 +299,7 @@ function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input 
   }
 
   // 3. Viewer-Export: Bauteile, Materialien, Schichten und Profile
-  const modell = readViewer(viewer, exportName, text("LCA_Kennung_Boden"));
+  const modell = readViewer(viewer, exportName);
 
   // 4. Übrige Tabellen
   return {
@@ -401,7 +402,7 @@ interface MaterialPosition {
  * Viewer-Export in die Form bringen, mit der die Rechnung arbeitet: Bauteile, Materialien und
  * eine Zeile je Bauteil × Schicht bzw. Profil. Werte werden nicht verändert.
  */
-function readViewer(x: ViewerExport, exportName: { [sp: string]: string }, kennungBoden: string) {
+function readViewer(x: ViewerExport, exportName: { [sp: string]: string }) {
   const meldungen: string[] = [];
 
   // 1. Schichten und Profile: welche Positionen kennt der Export? Die Zuordnung am Bauteil
@@ -534,17 +535,6 @@ function readViewer(x: ViewerExport, exportName: { [sp: string]: string }, kennu
     }
   }
 
-  // 5. Fläche der Bodenaufbauten für die Energiebezugsfläche (netto; brutto ersatzweise netto)
-  let bodenNetto = 0;
-  let bodenBrutto = 0;
-  zeilen.forEach((_, k) => {
-    if (kennungBoden === "" || !contains(spValue(elemente, "Sp_TypName", k), kennungBoden)) return;
-    const netto = num(spValue(elemente, "Sp_CovNet", k)) || 0;
-    const brutto = num(spValue(elemente, "Sp_CovGross", k));
-    bodenNetto += netto;
-    bodenBrutto += brutto === null ? netto : brutto;
-  });
-
   const datei = str(ex(x, "FileName", zeilen[0]));
   meldungen.push(`Export «${x.blatt}» (${datei}): ${zeilen.length} Bauteile, ${teile.length} `
     + `Schichten und Profile, ${materialCount} Materialien, ${x.n - zeilen.length} Zeilen ohne Bauteil`);
@@ -563,7 +553,6 @@ function readViewer(x: ViewerExport, exportName: { [sp: string]: string }, kennu
       "LCA_Imp_Tabelle": x.name, "LCA_Imp_Blatt": x.blatt, "LCA_Imp_Datei": datei,
       "LCA_Imp_Zeilen": x.n, "LCA_Imp_Bauteile": zeilen.length, "LCA_Imp_Teile": teile.length,
       "LCA_Imp_Materialien": materialCount, "LCA_Imp_Doppelt": doppelt, "LCA_Imp_NurListe": nurListe,
-      "LCA_Imp_Boden_netto": bodenNetto, "LCA_Imp_Boden_brutto": bodenBrutto,
     } as { [name: string]: Cell },
   };
 }
@@ -1035,7 +1024,7 @@ function setKennwerte(mat: Material, kbob: KbobEntry[], s: Settings) {
   mat.kbobId = used ? used.id : mat.kbobIdModell;
   mat.kbobName = used ? used.name : mat.kbobNameModell;
   mat.quelle = unique(quellen).join("; ") || "–";
-  mat.bilanzrelevant = !same(mat.name, s.ohneWirkung);
+  mat.bilanzrelevant = !MATERIAL_OHNE_WIRKUNG.some((n) => same(mat.name, n));
   mat.bewehrbar = BETON_KLASSEN.some((k) => same(mat.klasse, k))
     && (s.kennungMager === "" || !contains(mat.kbobName, s.kennungMager));
   mat.holzstaender = s.holzAnteil > 0 && s.holzKennung !== "" && mat.bilanzrelevant
@@ -1564,9 +1553,7 @@ function buildMasterliste(
     const ldJahre = num(ld.wert);
 
     // d) Anteil der Holzständer an dieser Schicht (Annahmen)
-    const mitHolz = !!mat && mat.holzstaender && !!el
-      && (s.holzBauteil === "" || contains(el.typ, s.holzBauteil));
-    const h = mitHolz ? s.holzAnteil : 0;
+    const h = mat && mat.holzstaender ? s.holzAnteil : 0;
 
     // Eine Zeile der Masterliste. Hauptzeile: Komponente des Teils (Schicht, Profil, Material).
     const zeile = (komponente: string, material: Material | undefined, volumen: number | null,
@@ -1729,7 +1716,7 @@ function lebensdauer(eingabe: number | null, el: Bauteil | undefined, s: Setting
 
 /** Sollen fehlende Lebensdauern aus SIA 2032 Anhang C ergänzt werden? (Annahmen) */
 function anhangCGewaehlt(s: Settings): boolean {
-  return same(s.lebensdauerQuelle, "Anhang C (eBKP-H)");
+  return contains(s.lebensdauerQuelle, "Anhang C");
 }
 
 /** Hauptzeile eines Teils? (nicht Bewehrung oder Holzständer) */

@@ -33,15 +33,15 @@ die Spalten einer Ergebnistabelle ab, bricht es mit einer Meldung ab, ohne etwas
 | Export des IFC Viewers | Blatt «IFC Properties» mit den Spalten `GlobalId`, `Entity` und `IfcMaterial…` (Tabellenname beliebig) |
 | Import und Ansicht | benannte Zellen `LCA_Imp_…` und `LCA_Mappe_ID` (Blatt Spaltenzuordnung), Pivots `P_Material` und `P_Bauteilkatalog` (Blatt Ansicht) |
 | Zuordnung und Grundlagen | `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` |
-| Annahmen (benannte Zellen) | `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Holz_Anteil`, `LCA_Holz_Material`, `LCA_Holz_Kennung`, `LCA_Holz_Bauteil`, `LCA_Kennung_Mager`, `LCA_Mat_OhneWirkung`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
+| Annahmen (benannte Zellen) | `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Holz_Anteil`, `LCA_Holz_Material`, `LCA_Holz_Kennung`, `LCA_Kennung_Mager`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
 | Eingaben (gelesen und erhalten) | `T_Materialliste`, `T_Bauteilkatalog`, benannte Zellen `EIN_…` der Eingabeblätter (Liste in `T_Eingabefelder`) |
 | Eingaben sichern und übernehmen | `T_Eingaben` (Blatt Annahmen, gelesen und geschrieben) |
 | Ergebnisse (geschrieben) | `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile`, `T_Masterliste` |
 
-Die Vorlage dazu ist `Oekobilanz_template_v4.xlsx` (liegt nicht im Repository, siehe `.gitignore`).
+Die Vorlage dazu ist `Oekobilanz_template_v5.xlsx` (nur lokal in `lokal/vorlagen/`).
 Mappen aus den Vorlagen v2 und v3 laufen mit diesem Skript nicht, ihnen fehlt die Tabelle `T_Eingaben`.
 
-### Blätter der Vorlage v4
+### Blätter der Vorlage v5
 
 | Sichtbar | Inhalt |
 |---|---|
@@ -51,7 +51,7 @@ Mappen aus den Vorlagen v2 und v3 laufen mit diesem Skript nicht, ihnen fehlt di
 | Masterliste | Ergebnis je Bauteil und Schicht |
 | QS | 53 Prüfungen, darunter die auffälligen Bauteile |
 | Annahmen | feste Annahmen, darunter die Liste «Eigene Eingaben» |
-| Check_390_1 | Vergleich mit den Richtwerten |
+| Check_390_1 | Bauvorhaben und Nutzung wählen, Vergleich mit den Richtwerten |
 | Spaltenzuordnung | letzter Import und Zuordnung der Spalten |
 | IFC Properties | Export des Viewers, kommt beim Export dazu |
 

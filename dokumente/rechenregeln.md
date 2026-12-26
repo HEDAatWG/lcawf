@@ -18,9 +18,9 @@ Spaltenzuordnung.
 | THG, PEnr, UBP verwendet | Übersteuerung; sonst KBOB-Liste (Version + KBOB-ID); sonst Modellwert |
 | C biogen verwendet | Übersteuerung; sonst immer aus der KBOB-Liste (bei „Modell“: V9.0); sonst 0 |
 | Quelle | „Modell“, „KBOB Vx“ oder „Modell (nicht in Vx)“; „–“ ohne KBOB-ID |
-| Bilanzrelevant | Nein, wenn der Name genau `Annahme: Material ohne Wirkung` ist (z. B. „Air“) |
+| Bilanzrelevant | Nein, wenn der Name genau „Air“ oder „Luft“ ist (fest im Skript, `MATERIAL_OHNE_WIRKUNG`) |
 | Bewehrbar | Klasse = „Concrete“ und KBOB-Bezeichnung enthält nicht `Annahme: Kennung unbewehrter Beton` („Mager“) |
-| Holzständer | Ja, wenn Anteil > 0 und Name oder KBOB-Bezeichnung `Annahme: Kennung Schichten mit Holzständern` enthält („Steinwolle“) |
+| Holzständer | Ja, wenn Anteil > 0 und Name oder KBOB-Bezeichnung `Annahme: Kennung Schichten mit Holzständern` enthält („Staenderkonstruktion_gedaemmt“); gilt für alle Bauteile mit diesem Material |
 | Status | Nicht bilanzrelevant / Kennwerte fehlen (keine KBOB-ID) / Dichte fehlt / Faktor prüfen (UBP = 0 oder UBP/THG ausserhalb 100–10'000) / OK |
 
 ## 2 Bauteil (je Element)
@@ -30,11 +30,11 @@ Spaltenzuordnung.
 | Geschoss, Typ, eBKP-H Nr/Bezeichnung, Haus | aus `Elemente`; leer → „nicht zugeordnet“ |
 | Volumen Revit | `Spalte: Dimensions.Volume` |
 | Volumen Qto netto / brutto | grösster Wert der Qto-Spalten (Beam, Column, Footing, Member, Slab, Wall) |
-| Volumen verwendet | `Annahme: Mengenquelle` Revit: Revit, sonst Qto. Qto: Qto (netto oder bei `Volumenbasis` brutto, wenn vorhanden), sonst Revit |
+| Volumen verwendet | `Annahme: Mengenquelle` (Standard Qto) Revit: Revit, sonst Qto. Qto: Qto (netto oder bei `Volumenbasis` brutto, wenn vorhanden), sonst Revit |
 | Quelle Volumen | Revit / Qto netto / Qto brutto / fehlt; „Ersatzquelle“, wenn nicht die gewählte Quelle |
 | Fläche | Qto-Fläche nach Klasse (Slab, Wall, Covering; netto/brutto) bei Mengenquelle Qto; sonst Revit-Fläche; sonst Qto |
 | Bauteildicke Modell | grösster Wert aus Wand-Breite (Qto), Default Thickness, Thickness |
-| Lebensdauer | Modellwert (`wg_Lebensdauer`); sonst SIA 2032 Anhang C über die eBKP-H-Nummer (längste passende Gruppe; bei mehreren Ausführungen `Annahme: kürzeste/längste/Mittel`); sonst leer |
+| Lebensdauer | Modellwert (`wg_Lebensdauer`); sonst, ausser bei der Wahl „nur Modell“, SIA 2032 Anhang C über die eBKP-H-Nummer (längste passende Gruppe; bei mehreren Ausführungen `Annahme: kürzeste/längste/Mittel`); sonst leer |
 | Bewehrungsgehalt | `Spalte: wg_Bewehrungsgehalt` (kg/m³) |
 
 ## 3 Materialzeile (je Element × Schicht bzw. Profil aus `Bauteil_Material`)
@@ -45,7 +45,7 @@ Spaltenzuordnung.
 | Volumenanteil | Schichtdicke / Summe Schichtdicken (0, wenn Summe 0) · Profilfläche / Summe · 1/Anzahl · 1 |
 | Volumen Material | Volumen Bauteil × Volumenanteil |
 | Dichte | verwendete Dichte, wenn Material bilanzrelevant und > 0; sonst leer |
-| Holzständer-Anteil | `Annahme: Holzständeranteil`, wenn Material „Holzständer = Ja“ und Typname `Annahme: Kennung Bauteile mit Holzständern` enthält (leer = alle); sonst 0 |
+| Holzständer-Anteil | `Annahme: Holzständeranteil`, wenn Material „Holzständer = Ja“; sonst 0 |
 | Masse | Volumen Material × (1 − Holzständer-Anteil) × Dichte; leer ohne Volumen oder Dichte |
 | THG, UBP, PEnr Material | Masse × verwendeter Faktor |
 | C biogen | Masse × C biogen verwendet + C biogen Holz |
@@ -63,7 +63,7 @@ Spaltenzuordnung.
 | Grösse | Regel |
 |---|---|
 | THG, UBP, PEnr, Masse, C biogen gesamt | Summen der Materialzeilen |
-| EBF Modell | Summe der Flächen aller Bauteile, deren Typname `Annahme: Kennung Bodenaufbau` enthält (Belagsfläche netto/brutto oder Volumen/Dicke); übersteuerbar |
+| EBF | Eingabe von Hand (Eingaben_Allgemein, Abschnitt 5); ohne Eingabe keine Werte pro m² |
 
 ## 5 Änderungen im neuen Aufbau (umgesetzt im Office Script)
 
@@ -169,6 +169,10 @@ Dichte und Kennwerte aus der Materialliste):
 |---|---|---|---|
 | Beispielprojekt 2, Stand 2 | 226 | 0 | 540.472 t |
 | Hybrid | 1154 | 0 | 2187.021 t, davon Bewehrung 423.497 t |
+
+Diese Werte gelten mit Mengenquelle Revit. Seit Vorlage v5 ist Qto der Standard: Das Beispielprojekt bleibt gleich,
+Hybrid ergibt 2186.666 t (bei den Stabbauteilen `IfcMember` ist das Qto-Volumen 0.06 m³ kleiner). Den 88 Belägen
+fehlt Qto, dort gilt das Revit-Volumen.
 
 Verkleidete Stützen teilt das Skript nach Profilfläche auf, die Anteile stimmen mit den Profilen im IFC überein.
 
