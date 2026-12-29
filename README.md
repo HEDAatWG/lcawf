@@ -21,6 +21,7 @@ Online: <https://hedaatwg.github.io/lcawf/>
 | `werkzeuge/bilder_erstellen.py` | erzeugt aus `daten/prozess.js` die nummerierten Teilbilder und das Word-Dokument in `dokumente/prozessbilder/` | nein |
 | `werkzeuge/skript_zu_pdf.py` | druckt das Office-Skript als PDF, nach jeder Änderung an `Aktualisieren.ts` | nein |
 | `werkzeuge/md_zu_pdf.py` | erzeugt ein PDF aus einer Markdown-Datei in `dokumente/` | nein |
+| `ids/lca-modellpruefung.ids` | IDS-Datei für den Flinker IFC Viewer: eBKP-H-Nummer, Ökowerte mit Rohdichte, Material je Bauteil und Schicht | ja |
 | `office-skripte/` | Quellcode der Office-Skripte (TypeScript), siehe [`office-skripte/README.md`](office-skripte/README.md) | ja |
 
 Wichtige Dokumente in `dokumente/`:
@@ -57,6 +58,13 @@ Das PDF zu den Office-Skripten nach einer Änderung an `dokumente/office-skripte
 ```
 python werkzeuge/md_zu_pdf.py dokumente/office-skripte.md
 ```
+
+### Modell prüfen (IDS)
+
+`ids/lca-modellpruefung.ids` im Flinker IFC Viewer importieren und eine Prüfung anhaken: grün = erfüllt,
+rot = nicht erfüllt. Prüfung 1 (eBKP-H-Nummer) und 3 (Material je Bauteil) färben die
+Bauteile im 3D-Modell. Prüfung 2 (Ökowerte je Material) und 4 (Material je Schicht) färben nur die Tabelle,
+weil Materialien und Schichten keine eigene Geometrie haben.
 
 Excel-Dateien und IFC-Modelle gehören nicht ins Repository (Projektdaten, Namen von Autorinnen und Autoren).
 Sie liegen nur lokal im Ordner `lokal/`, den Git ignoriert:

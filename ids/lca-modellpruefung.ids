@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ids xmlns="http://standards.buildingsmart.org/IDS" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+  <info>
+    <title>LCA Modellprüfung</title>
+    <version>1.0</version>
+    <description>Prüft IFC-Modelle vor der Ökobilanz: eBKP-H-Nummer je Bauteil, Ökowerte und Rohdichte je Material, Material je Bauteil und Schicht. Farben im Flinker IFC Viewer: grün = erfüllt, rot = nicht erfüllt.</description>
+    <date>2026-12-29</date>
+    <purpose>Freigabe des Modells für die Ökobilanz</purpose>
+  </info>
+  <specifications>
+    <specification name="1 Bauteile: eBKP-H-Nummer" identifier="LCA-1" ifcVersion="IFC4" description="Jedes Bauteil hat eine eBKP-H-Nummer." instructions="In Revit beim Typ die Baugruppenkennzeichnung (Assembly Code) setzen und neu exportieren.">
+      <?flinker passed="#2E9E5B" failed="#D7263D"?>
+      <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCWALL"/>
+              <xs:enumeration value="IFCWALLSTANDARDCASE"/>
+              <xs:enumeration value="IFCWALLELEMENTEDCASE"/>
+              <xs:enumeration value="IFCSLAB"/>
+              <xs:enumeration value="IFCSLABSTANDARDCASE"/>
+              <xs:enumeration value="IFCSLABELEMENTEDCASE"/>
+              <xs:enumeration value="IFCBEAM"/>
+              <xs:enumeration value="IFCBEAMSTANDARDCASE"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCCOLUMNSTANDARDCASE"/>
+              <xs:enumeration value="IFCMEMBER"/>
+              <xs:enumeration value="IFCMEMBERSTANDARDCASE"/>
+              <xs:enumeration value="IFCPLATE"/>
+              <xs:enumeration value="IFCPLATESTANDARDCASE"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCPILE"/>
+              <xs:enumeration value="IFCROOF"/>
+              <xs:enumeration value="IFCSTAIR"/>
+              <xs:enumeration value="IFCSTAIRFLIGHT"/>
+              <xs:enumeration value="IFCRAMP"/>
+              <xs:enumeration value="IFCRAMPFLIGHT"/>
+              <xs:enumeration value="IFCCOVERING"/>
+              <xs:enumeration value="IFCRAILING"/>
+              <xs:enumeration value="IFCCURTAINWALL"/>
+              <xs:enumeration value="IFCDOOR"/>
+              <xs:enumeration value="IFCDOORSTANDARDCASE"/>
+              <xs:enumeration value="IFCWINDOW"/>
+              <xs:enumeration value="IFCWINDOWSTANDARDCASE"/>
+              <xs:enumeration value="IFCCHIMNEY"/>
+              <xs:enumeration value="IFCSHADINGDEVICE"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPART"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCFASTENER"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCREINFORCINGBAR"/>
+              <xs:enumeration value="IFCREINFORCINGMESH"/>
+              <xs:enumeration value="IFCTENDON"/>
+              <xs:enumeration value="IFCTENDONANCHOR"/>
+            </xs:restriction>
+          </name>
+        </entity>
+      </applicability>
+      <requirements>
+        <classification cardinality="required" instructions="Zum Beispiel G02, C02.01 oder C02.01.001.">
+          <value>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="[A-J][0-9]{2}(\.[0-9]{2}(\.[0-9]{2,3})?)?"/>
+            </xs:restriction>
+          </value>
+          <system>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Uniformat"/>
+              <xs:enumeration value="eBKP-H"/>
+            </xs:restriction>
+          </system>
+        </classification>
+      </requirements>
+    </specification>
+    <specification name="2 Materialien: Ökowerte" identifier="LCA-2" ifcVersion="IFC4" description="Jedes Material hat KBOB-ID, THGE, PEn.r., UBP und Rohdichte. Luftschichten (Air, Luft) sind ausgenommen." instructions="Werte in der Materialbibliothek ergänzen, Material in Revit aktualisieren und neu exportieren.">
+      <?flinker passed="#2E9E5B" failed="#D7263D"?>
+      <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name><simpleValue>IFCMATERIAL</simpleValue></name>
+        </entity>
+        <attribute>
+          <name><simpleValue>Name</simpleValue></name>
+          <value>
+            <xs:restriction base="xs:string">
+              <xs:pattern value=".{0,2}|.{5,}|[^A]..|.[^i].|..[^r]|[^L]...|.[^u]..|..[^f].|...[^t]"/>
+            </xs:restriction>
+          </value>
+        </attribute>
+      </applicability>
+      <requirements>
+        <attribute cardinality="required">
+          <name><simpleValue>Name</simpleValue></name>
+        </attribute>
+        <property cardinality="required" instructions="KBOB-ID, zum Beispiel 01.002. «tbd» und «nicht definiert» gelten nicht.">
+          <propertySet><simpleValue>Green Building Properties</simpleValue></propertySet>
+          <baseName><simpleValue>wg_KBOB_Oeko_ID_Nr</simpleValue></baseName>
+          <value>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="[0-9]{1,2}\.[0-9]{2,3}"/>
+            </xs:restriction>
+          </value>
+        </property>
+        <property cardinality="required" instructions="Treibhausgasemissionen Erstellung, grösser als 0.">
+          <propertySet><simpleValue>Green Building Properties</simpleValue></propertySet>
+          <baseName><simpleValue>wg_KBOB_Oeko_THGE (kg CO2-eq / kg Baustoff)</simpleValue></baseName>
+          <value>
+            <xs:restriction base="xs:double">
+              <xs:minExclusive value="0"/>
+            </xs:restriction>
+          </value>
+        </property>
+        <property cardinality="required" instructions="Primärenergie nicht erneuerbar, grösser als 0.">
+          <propertySet><simpleValue>Green Building Properties</simpleValue></propertySet>
+          <baseName><simpleValue>wg_KBOB_Oeko_PEn.r. (kWh oil-eq / kg Baustoff)</simpleValue></baseName>
+          <value>
+            <xs:restriction base="xs:double">
+              <xs:minExclusive value="0"/>
+            </xs:restriction>
+          </value>
+        </property>
+        <property cardinality="required" instructions="Umweltbelastungspunkte, mindestens 1. Kleinere Werte sind fast immer ein Eingabefehler.">
+          <propertySet><simpleValue>Green Building Properties</simpleValue></propertySet>
+          <baseName><simpleValue>wg_KBOB_Oeko_UBP'21 (Pt. / kg Baustoff)</simpleValue></baseName>
+          <value>
+            <xs:restriction base="xs:double">
+              <xs:minInclusive value="1"/>
+            </xs:restriction>
+          </value>
+        </property>
+        <property cardinality="required" instructions="Rohdichte in kg/m3, grösser als 0.">
+          <propertySet><simpleValue>Materials and Finishes</simpleValue></propertySet>
+          <baseName><simpleValue>wg_KBOB_Oeko_Dichte</simpleValue></baseName>
+          <value>
+            <xs:restriction base="xs:double">
+              <xs:minExclusive value="0"/>
+            </xs:restriction>
+          </value>
+        </property>
+      </requirements>
+    </specification>
+    <specification name="3 Bauteile: Material vorhanden" identifier="LCA-3" ifcVersion="IFC4" description="Jedes Bauteil hat ein Material." instructions="In Revit dem Typ oder Bauteil ein Material aus der Materialbibliothek zuweisen.">
+      <?flinker passed="#2E9E5B" failed="#D7263D"?>
+      <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCWALL"/>
+              <xs:enumeration value="IFCWALLSTANDARDCASE"/>
+              <xs:enumeration value="IFCWALLELEMENTEDCASE"/>
+              <xs:enumeration value="IFCSLAB"/>
+              <xs:enumeration value="IFCSLABSTANDARDCASE"/>
+              <xs:enumeration value="IFCSLABELEMENTEDCASE"/>
+              <xs:enumeration value="IFCBEAM"/>
+              <xs:enumeration value="IFCBEAMSTANDARDCASE"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCCOLUMNSTANDARDCASE"/>
+              <xs:enumeration value="IFCMEMBER"/>
+              <xs:enumeration value="IFCMEMBERSTANDARDCASE"/>
+              <xs:enumeration value="IFCPLATE"/>
+              <xs:enumeration value="IFCPLATESTANDARDCASE"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCPILE"/>
+              <xs:enumeration value="IFCROOF"/>
+              <xs:enumeration value="IFCSTAIR"/>
+              <xs:enumeration value="IFCSTAIRFLIGHT"/>
+              <xs:enumeration value="IFCRAMP"/>
+              <xs:enumeration value="IFCRAMPFLIGHT"/>
+              <xs:enumeration value="IFCCOVERING"/>
+              <xs:enumeration value="IFCRAILING"/>
+              <xs:enumeration value="IFCCURTAINWALL"/>
+              <xs:enumeration value="IFCDOOR"/>
+              <xs:enumeration value="IFCDOORSTANDARDCASE"/>
+              <xs:enumeration value="IFCWINDOW"/>
+              <xs:enumeration value="IFCWINDOWSTANDARDCASE"/>
+              <xs:enumeration value="IFCCHIMNEY"/>
+              <xs:enumeration value="IFCSHADINGDEVICE"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPART"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCFASTENER"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCREINFORCINGBAR"/>
+              <xs:enumeration value="IFCREINFORCINGMESH"/>
+              <xs:enumeration value="IFCTENDON"/>
+              <xs:enumeration value="IFCTENDONANCHOR"/>
+            </xs:restriction>
+          </name>
+        </entity>
+      </applicability>
+      <requirements>
+        <material cardinality="required"/>
+      </requirements>
+    </specification>
+    <specification name="4 Schichten: Material vorhanden" identifier="LCA-4" ifcVersion="IFC4" description="Jede Schicht eines mehrschichtigen Bauteils hat ein Material." instructions="In Revit im Schichtaufbau des Typs der Schicht ein Material aus der Materialbibliothek zuweisen.">
+      <?flinker passed="#2E9E5B" failed="#D7263D"?>
+      <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name><simpleValue>IFCMATERIALLAYER</simpleValue></name>
+        </entity>
+      </applicability>
+      <requirements>
+        <attribute cardinality="optional">
+          <name><simpleValue>Name</simpleValue></name>
+        </attribute>
+        <attribute cardinality="required">
+          <name><simpleValue>Material</simpleValue></name>
+        </attribute>
+      </requirements>
+    </specification>
+  </specifications>
+</ids>
