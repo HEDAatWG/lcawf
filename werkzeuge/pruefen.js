@@ -96,6 +96,15 @@ for (const [did, d] of Object.entries(P.diagramme)) {
 }
 Object.keys(P.diagramme).forEach(did => { if (alle[did]) F('Diagramm «' + did + '» hat dieselbe id wie ein Element (Adresse #' + did + ' wäre doppelt)'); });
 (P.rundgang || []).forEach(id => { if (!alle[id]) F('rundgang: «' + id + '» gibt es nicht'); });
+// Nummern: jede Aufgabe und jeder Entscheid genau einmal, im Rundgang in derselben Reihenfolge
+const schritte = (P.abschnitte || []).flatMap(a => a.schritte);
+schritte.forEach((id, i) => {
+  if (!alle[id]) F('abschnitte: «' + id + '» gibt es nicht');
+  if (schritte.indexOf(id) !== i) F('abschnitte: «' + id + '» kommt mehrmals vor');
+});
+for (const d of Object.values(P.diagramme)) for (const e of d.elemente)
+  if ((AUFGABE.includes(e.typ) || (e.typ === 'gateway' && !e.ohneBeschriftung)) && !schritte.includes(e.id)) F('abschnitte: «' + e.id + '» hat keine Nummer');
+if ((P.rundgang || []).filter(id => schritte.includes(id)).join() !== schritte.join()) F('rundgang: Reihenfolge der Schritte weicht von «abschnitte» ab');
 (P.unterlagen || []).forEach(u => datei(u.datei, 'unterlagen'));
 
 // Versionsnummer in index.html: neue Dateien werden geladen statt alter aus dem Browser-Speicher
@@ -118,6 +127,10 @@ if (P.pdf) {
   const pdf = path.join(wurzel, P.pdf), daten = path.join(wurzel, 'daten', 'prozess.js');
   if (!fs.existsSync(pdf)) F('PDF fehlt: ' + P.pdf + ' (python werkzeuge/pdf_erstellen.py)');
   else if (fs.statSync(pdf).mtimeMs < fs.statSync(daten).mtimeMs) H('Das PDF ist älter als daten/prozess.js. Neu erzeugen: python werkzeuge/pdf_erstellen.py');
+}
+{
+  const w = path.join(wurzel, 'dokumente', 'prozessbilder', 'prozess-schritt-fuer-schritt.docx'), daten = path.join(wurzel, 'daten', 'prozess.js');
+  if (!fs.existsSync(w) || fs.statSync(w).mtimeMs < fs.statSync(daten).mtimeMs) H('Die Prozessbilder sind älter als daten/prozess.js. Neu erzeugen: python werkzeuge/bilder_erstellen.py');
 }
 console.log(`${anzahl} Elemente in ${Object.keys(P.diagramme).length} Diagrammen: ${fehler} Fehler, ${hinweise} Hinweise`);
 process.exit(fehler ? 1 : 0);

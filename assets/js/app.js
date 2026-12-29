@@ -49,6 +49,10 @@
     d.elemente.forEach(e => { e.diagramm_id = did; ALLE[e.id] = e; });
     d.fluesse.forEach((f, i) => { f.art = f.art || 'ablauf'; f.nr = i; });
   }
+  // Schrittnummern wie im PDF und in den Bildern der Arbeit: Abschnitt.Schritt, z. B. 5.3
+  const NUMMER = {}, ABSCHNITT = {};
+  (P.abschnitte || []).forEach((a, i) => a.schritte.forEach((id, k) => { NUMMER[id] = `${i + 1}.${k + 1}`; ABSCHNITT[id] = `${i + 1}: ${a.titel}`; }));
+  const mitNummer = e => (NUMMER[e.id] ? NUMMER[e.id] + ' ' : '') + e.titel;
   // Übergeordnetes Diagramm eines Teilprozesses (für die Brotkrumen)
   const ELTERN = {};
   for (const e of Object.values(ALLE)) if (e.typ === 'teilprozess' && e.diagramm) ELTERN[e.diagramm] = e;
@@ -108,6 +112,12 @@
     return lines.map((z, i) => `<text class="${cls}${i && leise ? ' bs2' : ''}" x="${x}" y="${y + i * 13}" text-anchor="${anker}">${esc(z)}</text>`).join('');
   }
 
+  // Nummer des Schrittes oben rechts am Element
+  function plakette(x, y, nr) {
+    const b = 5 + 2.6 * nr.length;
+    return `<g class="nr"><rect x="${x - b}" y="${y - 8}" width="${2 * b}" height="16" rx="8"/><text x="${x}" y="${y + 3.2}" text-anchor="middle">${esc(nr)}</text></g>`;
+  }
+
   function element(e, lane) {
     const { x, y } = e;
     let s = '', bs = '';
@@ -131,8 +141,9 @@
       const b = e.beschriftung || { x, y: y + halb(e)[1] + 15, anker: 'middle' };
       bs = text(b.x, b.y, e.zeilen || [e.titel], b.anker, 'bs', istDaten(e));
     }
+    if (NUMMER[e.id]) s += plakette(x + halb(e)[0], y - halb(e)[1], NUMMER[e.id]);
     const fl = lane ? ' f' + (lane.farbe || lane.nr + 1) : '';
-    return `<g class="el t-${e.typ}${fl}" data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="${esc(e.titel + ', ' + TYPTEXT[e.typ])}">` +
+    return `<g class="el t-${e.typ}${fl}" data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="${esc(mitNummer(e) +', ' + TYPTEXT[e.typ])}">` +
       `<rect class="treffer" x="${x - halb(e)[0] - 6}" y="${y - halb(e)[1] - 6}" width="${2 * halb(e)[0] + 12}" height="${2 * halb(e)[1] + 12}"/>${s}${bs}</g>`;
   }
 
@@ -275,7 +286,7 @@
 
   function verweis(id, zusatz) {
     const e = ALLE[id], b = knopf('', 'verweis', () => waehle(id, null, true));
-    b.append(mk('span', 'vtyp t-' + e.typ), mk('span', 'vname', e.titel));
+    b.append(mk('span', 'vtyp t-' + e.typ), mk('span', 'vname', mitNummer(e)));
     if (zusatz) b.append(mk('span', 'vzusatz', zusatz));
     return b;
   }
@@ -302,13 +313,13 @@
     const kopf = mk('div', 'kopf');
     kopf.append(knopf('← Übersicht', 'zurueck', () => waehle(null)));
     const typ = mk('p', 'typ', TYPTEXT[e.typ]);
-    kopf.append(typ, mk('h2', null, e.titel));
+    kopf.append(typ, mk('h2', null, mitNummer(e)));
     p.append(kopf);
 
     const r = P.rundgang.indexOf(e.id);
     if (r >= 0) {
       const nav = mk('div', 'rundgang');
-      nav.append(knopf('←', 'rk', () => waehle(P.rundgang[r - 1], null, true)), mk('span', 'rtext', `Rundgang ${r + 1} von ${P.rundgang.length}`),
+      nav.append(knopf('←', 'rk', () => waehle(P.rundgang[r - 1], null, true)), mk('span', 'rtext', ABSCHNITT[e.id] ? 'Abschnitt ' + ABSCHNITT[e.id] : 'Rundgang'),
         knopf('→', 'rk', () => waehle(P.rundgang[r + 1], null, true)));
       nav.firstChild.disabled = r === 0;
       nav.lastChild.disabled = r === P.rundgang.length - 1;
@@ -369,11 +380,10 @@
     if (D.id === 'haupt') {
       P.einstieg.forEach(t => p.append(mk('p', null, t)));
       p.append(knopf('Rundgang starten →', 'haupt-knopf', () => waehle(P.rundgang[0], null, true)));
-      const weitere = Object.values(P.diagramme).filter(d => d.uebergeordnet === 'haupt');
-      if (weitere.length) {
+      if (P.abschnitte) {
         const box = mk('div', 'verweise');
-        weitere.forEach(d => { const b = knopf('', 'verweis', () => waehle(null, d.id)); b.append(mk('span', 'vtyp'), mk('span', 'vname', d.titel)); box.append(b); });
-        p.append(abschnitt('Weitere Prozesse', box));
+        P.abschnitte.forEach((a, i) => { const b = knopf('', 'verweis', () => waehle(a.schritte[0], null, true)); b.append(mk('span', 'vnr', i + 1), mk('span', 'vname', a.titel)); box.append(b); });
+        p.append(abschnitt('Abschnitte', box));
       }
       if (P.unterlagen) p.append(abschnitt('Unterlagen', unterlagenListe(P.unterlagen)));
     } else {
@@ -391,7 +401,8 @@
     const eintraege = [
       ['start', 'Start'], ['ende', 'Ende'], ['benutzer', 'Aufgabe von Hand'], ['service', 'Automatische Aufgabe'],
       ['skript', 'Skript'], ['teilprozess', 'Teilprozess, zum Öffnen'], ['gateway', 'Entscheid oder Zusammenführung'],
-      ['datenobjekt', 'Datei'], ['sammlung', 'Mehrere Dateien'], ['datenspeicher', 'Ablage oder Datenbank'], ['ablauf', 'Ablauf (Sequenzfluss)'], ['daten', 'Daten lesen oder schreiben']
+      ['datenobjekt', 'Datei'], ['sammlung', 'Mehrere Dateien'], ['datenspeicher', 'Ablage oder Datenbank'], ['ablauf', 'Ablauf (Sequenzfluss)'], ['daten', 'Daten lesen oder schreiben'],
+      ['nummer', 'Nummer des Schrittes: Abschnitt und Schritt']
     ];
     for (const [typ, t] of eintraege) {
       const m = document.createElementNS(SVGNS, 'svg');
@@ -399,6 +410,7 @@
       m.setAttribute('class', 'muster');
       m.setAttribute('aria-hidden', 'true');
       if (typ === 'ablauf' || typ === 'daten') m.innerHTML = `<path class="fl ${typ}" d="M-22 0H20" marker-end="url(#l-${typ})"/><defs><marker id="l-${typ}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="${typ === 'ablauf' ? 'spitze' : 'spitze-offen'}" d="M0 0L10 5L0 10${typ === 'ablauf' ? 'z' : ''}"/></marker></defs>`;
+      else if (typ === 'nummer') m.innerHTML = plakette(0, 0, '5.3');
       else {
         const e = { id: 'x', typ: typ === 'sammlung' ? 'datenobjekt' : typ, sammlung: typ === 'sammlung', x: 0, y: 0, titel: '', ohneBeschriftung: true, zeilen: [] };
         m.innerHTML = `<g transform="scale(${istAufgabe(e) ? 0.4 : 0.8})">${element(e, { nr: 1 })}</g>`;

@@ -107,6 +107,8 @@ svg.bpmn { display: block; font-family: var(--font); }
 .el .bs { font-size: 10px; }
 .el .bs2 { fill: var(--muted); }
 .el.t-gateway .bs { font-weight: 600; }
+.nr rect { fill: var(--accent); }
+.bpmn .nr text, .muster .nr text { font-size: 9px; font-weight: 600; fill: var(--panel); }
 .el:hover .form, .el:focus-visible .form { stroke: var(--accent); }
 .el:focus { outline: none; }
 .el:focus-visible .treffer { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
@@ -158,6 +160,7 @@ svg.bpmn { display: block; font-family: var(--font); }
   background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
 }
 .verweis:hover, .unterlage:hover { border-color: var(--accent); }
+.vnr { flex: none; min-width: 22px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: var(--panel); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
 .vname { flex: 1; min-width: 0; }
 .vzusatz { font: 12px var(--mono); color: var(--muted); }
 .vtyp { flex: none; width: 14px; height: 10px; border: 1.3px solid var(--ink); border-radius: 3px; }

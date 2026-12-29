@@ -8,7 +8,7 @@ Voraussetzungen: Node.js (liest die Datendatei) und  pip install reportlab
 Inhalt des PDF (A3 quer):
   1  Hauptdiagramm in BPMN 2.0 mit nummerierten Schritten und Legende
   2  Teilprozesse, je eine Seite
-  3  Beschreibung jedes Schrittes in der Reihenfolge des Rundgangs:
+  3  Beschreibung jedes Schrittes nach Abschnitten, in der Reihenfolge des Rundgangs:
      was passiert, Vorgehen, Hinweise, Werkzeuge, Ordnerstruktur, Unterlagen
 Die Geometrie (Formen, Wege der Flüsse) folgt denselben Regeln wie assets/js/app.js.
 """
@@ -39,7 +39,7 @@ for did, d in P['diagramme'].items():
     for e in d['elemente']:
         e['diagramm_id'] = did
         ALLE[e['id']] = e
-NUMMER = {eid: i + 1 for i, eid in enumerate(P.get('rundgang', []))}
+NUMMER = {eid: f'{i}.{k}' for i, a in enumerate(P['abschnitte'], 1) for k, eid in enumerate(a['schritte'], 1)}   # wie auf der Seite und in den Bildern
 ADRESSE = P.get('adresse', '').rstrip('/') + '/'
 
 # --- Schriften ----------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ TYPTEXT = {'start': 'Startereignis', 'ende': 'Endereignis', 'benutzer': 'Aufgabe
            'skript': 'Skriptaufgabe', 'manuell': 'Manuelle Aufgabe', 'teilprozess': 'Teilprozess', 'gateway': 'Entscheid',
            'datenobjekt': 'Datei', 'datenspeicher': 'Ablage oder Datenbank'}
 AUFGABEN = {'benutzer', 'service', 'skript', 'manuell', 'teilprozess'}
-HALB = {'aufgabe': (52, 31), 'gateway': (20, 20), 'start': (16, 16), 'ende': (16, 16), 'datenobjekt': (13, 17), 'datenspeicher': (20, 18)}
+HALB = {'aufgabe': (52, 31), 'gateway': (20, 20), 'start': (16, 16), 'ende': (16, 16), 'datenobjekt': (13, 17), 'datenspeicher': (20, 18), 'verweis': (13, 13)}
 
 def halb(e): return HALB['aufgabe' if e['typ'] in AUFGABEN else e['typ']]
 def ist_daten(e): return e['typ'] in ('datenobjekt', 'datenspeicher')
@@ -94,16 +94,20 @@ def weg(f, idx):
 
 # --- Diagramm zeichnen ------------------------------------------------------------------------
 class Diagramm(Flowable):
-    """Zeichnet ein Diagramm aus prozess.js in die verfügbare Fläche."""
+    """Zeichnet ein Diagramm aus prozess.js in die verfügbare Fläche.
+
+    Für die Bilder der Arbeit (bilder_erstellen.py) gibt es zusätzlich die Angaben x0, rand, randy
+    (Ausschnitt), ohne_pool und nummern (für die Übersicht) und den Typ «verweis»."""
     def __init__(self, d, breite, hoehe):
         super().__init__()
         self.d, self.width, self.height = d, breite, hoehe
 
     def draw(self):
         d, c = self.d, self.canv
-        y0, y1 = d['lanes'][0]['y0'] - 20, d['lanes'][-1]['y1'] + 20
-        s = min(self.width / d['breite'], self.height / (y1 - y0))
-        ox = (self.width - d['breite'] * s) / 2
+        y0, y1 = d['lanes'][0]['y0'] - d.get('randy', 20), d['lanes'][-1]['y1'] + d.get('randy', 20)
+        x0, nummern = d.get('x0', 0), d.get('nummern', NUMMER)
+        s = min(self.width / (d['breite'] - x0), self.height / (y1 - y0))
+        ox = (self.width - (d['breite'] - x0) * s) / 2 - x0 * s
         X = lambda x: ox + x * s
         Y = lambda y: self.height - (y - y0) * s
         idx = {e['id']: e for e in d['elemente']}
@@ -122,7 +126,7 @@ class Diagramm(Flowable):
                 c.setFillColor(col); c.setFont(f, gr * s); c.drawCentredString(0, 0, t); c.restoreState()
 
         # Pool und Bahnen
-        x1 = d['breite'] - 40
+        x1 = d['breite'] - d.get('rand', 40)
         if d.get('teilprozess'):   # aufgeklappter Teilprozess: kein Pool, nur der Rahmen der Aktivität
             l = d['lanes'][0]
             c.setFillColor(HexColor(LANE[l.get('farbe', 2)])); c.setStrokeColor(INK); c.setLineWidth(1.6 * s)
@@ -133,7 +137,7 @@ class Diagramm(Flowable):
             c.setFillColor(HexColor(LANE[fb])); c.setStrokeColor(MUT); c.setLineWidth(.8)
             c.rect(X(68), Y(l['y1']), (x1 - 68) * s, (l['y1'] - l['y0']) * s, fill=1)
             kopf(68, l['y0'], l['y1'], 36, l['name'], l.get('werkzeug'))
-        if not d.get('teilprozess'): kopf(40, d['lanes'][0]['y0'], d['lanes'][-1]['y1'], 28, d['titel'])
+        if not d.get('teilprozess') and not d.get('ohne_pool'): kopf(40, d['lanes'][0]['y0'], d['lanes'][-1]['y1'], 28, d['titel'])
 
         # Flüsse
         for f in d['fluesse']:
@@ -174,6 +178,9 @@ class Diagramm(Flowable):
                 c.line(X(x - 6), Y(y - 6), X(x + 6), Y(y + 6)); c.line(X(x - 6), Y(y + 6), X(x + 6), Y(y - 6))
             elif e['typ'] in ('start', 'ende'):
                 c.setLineWidth((3.6 if e['typ'] == 'ende' else 1.4) * s); c.circle(X(x), Y(y), 16 * s, fill=1)
+            elif e['typ'] == 'verweis':   # Fortsetzung in einem anderen Bild
+                c.setStrokeColor(AKZENT); c.circle(X(x), Y(y), 13 * s, fill=1)
+                c.setFillColor(AKZENT); c.setFont(FB, 11 * s); c.drawCentredString(X(x), Y(y) - 4 * s, e['ziel'])
             elif e['typ'] == 'datenobjekt':
                 pa = c.beginPath(); pa.moveTo(X(x - 13), Y(y - 17)); pa.lineTo(X(x + 5), Y(y - 17)); pa.lineTo(X(x + 13), Y(y - 9))
                 pa.lineTo(X(x + 13), Y(y + 17)); pa.lineTo(X(x - 13), Y(y + 17)); pa.close(); c.drawPath(pa, fill=1)
@@ -194,10 +201,10 @@ class Diagramm(Flowable):
                 b = e.get('beschriftung') or {'x': x, 'y': y + halb(e)[1] + 15, 'anker': 'middle'}
                 for k, t in enumerate(e.get('zeilen') or [e['titel']]):
                     txt(b['x'], b['y'] + k * 13, t, 10, FB if e['typ'] == 'gateway' else F, MUT if k and ist_daten(e) else INK, b['anker'])
-            if e['id'] in NUMMER:   # Nummer des Schrittes wie im Rundgang und in der Beschreibung
-                hw, hh = halb(e)
-                c.setFillColor(AKZENT); c.circle(X(x + hw), Y(y - hh), 8 * s, fill=1, stroke=0)
-                c.setFillColor(white); c.setFont(FB, 9 * s); c.drawCentredString(X(x + hw), Y(y - hh) - 3.2 * s, str(NUMMER[e['id']]))
+            if e['id'] in nummern:   # Nummer des Schrittes wie im Rundgang und in der Beschreibung
+                hw, hh = halb(e); t = str(nummern[e['id']]); b = 8 if len(t) < 3 else 5 + 2.6 * len(t)
+                c.setFillColor(AKZENT); c.roundRect(X(x + hw - b), Y(y - hh + 8), 2 * b * s, 16 * s, 8 * s, fill=1, stroke=0)
+                c.setFillColor(white); c.setFont(FB, 9 * s); c.drawCentredString(X(x + hw), Y(y - hh) - 3.2 * s, t)
 
     def icon(self, typ, x, y, s):
         c = self.canv; c.setStrokeColor(INK); c.setLineWidth(.9 * s)
@@ -273,7 +280,7 @@ class Legende(Flowable):
             if typ == 'ablauf': pa.close(); c.setFillColor(INK)
             c.drawPath(pa, fill=typ == 'ablauf')
         elif typ == 'nummer':
-            c.setFillColor(AKZENT); c.circle(x, y, 7, fill=1, stroke=0); c.setFillColor(white); c.setFont(FB, 8); c.drawCentredString(x, y - 2.8, '1')
+            c.setFillColor(AKZENT); c.roundRect(x - 12, y - 7, 24, 14, 7, fill=1, stroke=0); c.setFillColor(white); c.setFont(FB, 8); c.drawCentredString(x, y - 2.8, '5.3')
         c.restoreState()
 
 # --- Dokument -----------------------------------------------------------------------------------
@@ -283,6 +290,7 @@ ST = {
     'titel': ParagraphStyle('t', fontName=FB, fontSize=24, leading=28, textColor=INK),
     'unter': ParagraphStyle('u', fontName=F, fontSize=12, leading=16, textColor=MUT),
     'h': ParagraphStyle('h', fontName=FB, fontSize=13, leading=17, textColor=INK, spaceBefore=12, spaceAfter=2),
+    'abschnitt': ParagraphStyle('a', fontName=FB, fontSize=16, leading=20, textColor=AKZENT, spaceBefore=18, spaceAfter=0),
     'meta': ParagraphStyle('m', fontName=F, fontSize=9, leading=12, textColor=MUT, spaceAfter=4),
     'z': ParagraphStyle('z', fontName=FB, fontSize=8.5, leading=11, textColor=MUT, spaceBefore=5, spaceAfter=1),
     'p': ParagraphStyle('p', fontName=F, fontSize=10, leading=14, textColor=INK, alignment=TA_LEFT),
@@ -299,9 +307,10 @@ def fuss(c, doc):
 def link(datei):
     return datei if datei.startswith('http') else ADRESSE + datei
 
-def schritt(e):
+def schritt(e, titel=None):
     n = NUMMER.get(e['id'])
-    teile = [Paragraph(f"{n}&nbsp;&nbsp;{escape(e['titel'])}" if n else escape(e['titel']), ST['h'])]
+    teile = [Paragraph(escape(titel), ST['abschnitt'])] if titel else []
+    teile += [Paragraph(f"{n}&nbsp;&nbsp;{escape(e['titel'])}" if n else escape(e['titel']), ST['h'])]
     lane = next((l for l in P['diagramme'][e['diagramm_id']]['lanes'] if l['id'] == e.get('lane')), None)
     meta = TYPTEXT[e['typ']] + (f" · {lane['name']} ({lane.get('werkzeug', '')})" if lane else '')
     teile.append(Paragraph(escape(meta) + f' · <link href="{ADRESSE}#{e["id"]}" color="#1f4e8c">online</link>', ST['meta']))
@@ -355,8 +364,14 @@ def main():
                   Diagramm(d, bw, bh * .55), Spacer(1, 14)]
         teile += [schritt(e) for e in d['elemente'] if e['typ'] in AUFGABEN and e['id'] not in NUMMER]   # die übrigen stehen in der Schrittliste
     teile += [NextPageTemplate('text'), PageBreak(), Paragraph('Die Schritte im Einzelnen', ST['titel']), Spacer(1, 4),
-              Paragraph('Reihenfolge wie im Diagramm und im Rundgang der Online-Seite.', ST['unter'])]
-    teile += [schritt(ALLE[i]) for i in P.get('rundgang', [])]
+              Paragraph('Nummeriert nach Abschnitt und Schritt, gleich wie im Diagramm, auf der Online-Seite und in den Bildern der Arbeit.', ST['unter'])]
+    rundgang, beginn, letzter = P.get('rundgang', []), {}, 0   # Abschnittstitel vor dem ersten Eintrag jedes Abschnitts
+    for k, eid in enumerate(rundgang):
+        if eid in NUMMER or ALLE[eid]['typ'] == 'start':       # ein Startereignis gehört zum folgenden Schritt
+            nr = int(next(NUMMER[x] for x in rundgang[k:] if x in NUMMER).split('.')[0])
+            if nr != letzter: beginn[eid] = f"{nr}  {P['abschnitte'][nr - 1]['titel']}"
+            letzter = nr
+    teile += [schritt(ALLE[i], beginn.get(i)) for i in rundgang]
     if P.get('unterlagen'):
         teile += [Paragraph('Weitere Unterlagen', ST['h'])]
         teile += [Paragraph(f'<link href="{escape(link(u["datei"]))}" color="#1f4e8c">{escape(u["titel"])}</link>', ST['li'], bulletText='›')

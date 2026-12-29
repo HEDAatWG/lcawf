@@ -18,6 +18,7 @@ Online: <https://hedaatwg.github.io/lcawf/>
 | `bilder/` | Bilder für das Detailfeld (PNG, JPG, WebP, SVG) | ja |
 | `werkzeuge/pruefen.js` | prüft `daten/prozess.js` vor dem Hochladen | nein |
 | `werkzeuge/pdf_erstellen.py` | erzeugt das BPMN-PDF aus `daten/prozess.js` | nein |
+| `werkzeuge/bilder_erstellen.py` | erzeugt aus `daten/prozess.js` die nummerierten Teilbilder und das Word-Dokument in `dokumente/prozessbilder/` | nein |
 | `werkzeuge/skript_zu_pdf.py` | druckt das Office-Skript als PDF, nach jeder Änderung an `Aktualisieren.ts` | nein |
 | `werkzeuge/md_zu_pdf.py` | erzeugt ein PDF aus einer Markdown-Datei in `dokumente/` | nein |
 | `office-skripte/` | Quellcode der Office-Skripte (TypeScript), siehe [`office-skripte/README.md`](office-skripte/README.md) | ja |
@@ -38,6 +39,7 @@ Nach jeder Änderung prüfen, das PDF neu erzeugen und im Browser ansehen:
 ```
 node werkzeuge/pruefen.js
 python werkzeuge/pdf_erstellen.py
+python werkzeuge/bilder_erstellen.py
 ```
 
 Das PDF (`dokumente/lca-workflow-bpmn.pdf`, Knopf «PDF ↓» auf der Seite) entsteht aus derselben
@@ -116,6 +118,13 @@ Punkte selbst angeben: erster Punkt auf dem Rand der Quelle, letzter auf dem Ran
 2. Im übergeordneten Diagramm ein Element mit `typ: 'teilprozess'` und `diagramm: '<id>'` setzen.
 
 Der Teilprozess öffnet sich über das Detailfeld oder mit Doppelklick, die Adresse ist `#<id>`.
+
+## Nummern der Schritte
+
+`abschnitte` in `daten/prozess.js` legt die Nummern fest: 5.3 ist der dritte Schritt im fünften Abschnitt.
+Die Seite, das PDF und die Bilder lesen sie von dort, sie sind also überall gleich. Eine neue Aufgabe oder
+einen neuen Entscheid im passenden Abschnitt eintragen, dazu im Rundgang und mit der Lage im Bild in
+`werkzeuge/bilder_erstellen.py`. `pruefen.js` meldet Schritte ohne Nummer.
 
 ## Rundgang
 

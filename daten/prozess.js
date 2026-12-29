@@ -6,6 +6,7 @@
  * Nach jeder Änderung prüfen und das PDF neu erzeugen:
  *   node werkzeuge/pruefen.js
  *   python werkzeuge/pdf_erstellen.py
+ *   python werkzeuge/bilder_erstellen.py
  *
  * Koordinaten: x und y sind die Mitte des Elements in Zeichnungseinheiten (wie Punkte im PDF).
  * Typen (BPMN 2.0):
@@ -23,22 +24,38 @@
 window.PROZESS = {
   titel: 'LCA Workflow',
   untertitel: 'Ökobilanz des Tragwerks nach SIA 2032, von den Modelldaten bis zum Dashboard',
-  stand: '26.12.2026',
+  stand: '29.12.2026',
   adresse: 'https://hedaatwg.github.io/lcawf/',   // Online-Adresse, für Links im PDF
   pdf: 'dokumente/lca-workflow-bpmn.pdf',         // erzeugt mit: python werkzeuge/pdf_erstellen.py
   einstieg: [
     'Das Diagramm zeigt den Ablauf für einen Modellstand in der Notation BPMN 2.0. Die Bahnen sind die Rollen nach ISO 19650: Autor:in, Informationsmanagement und Projektleitung.',
-    'Ein Klick auf ein Element zeigt, was dort passiert, wie man vorgeht und welche Unterlagen es gibt. Der Rundgang führt Schritt für Schritt durch alle Prozesse.'
+    'Ein Klick auf ein Element zeigt, was dort passiert, wie man vorgeht und welche Unterlagen es gibt. Der Rundgang führt Schritt für Schritt durch alle Prozesse.',
+    'Die Nummern sind überall gleich, auf dieser Seite, im PDF und in den Bildern der Arbeit: 5.3 ist der dritte Schritt im Abschnitt 5.'
   ],
   unterlagen: [
     { titel: 'ISO 19650 im LCA Workflow: Rollen und CDE-Zustände', datei: 'dokumente/iso-19650-cde.html', art: 'seite' },
     { titel: 'Office-Skripte: Einführung für die Bachelorarbeit (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' },
     { titel: 'Quellcode und Dokumentation im Repository lcawf', datei: 'https://github.com/HEDAatWG/lcawf', art: 'link' }
   ],
+  // Einzige Quelle der Schrittnummern für Seite, PDF und Bilder: Der dritte Schritt im fünften Abschnitt
+  // hat die Nummer 5.3. Nummeriert sind alle Aufgaben und Entscheide, nicht Ereignisse und Dateien.
+  abschnitte: [
+    { titel: 'Grundlagen pflegen', schritte: ['gp-pflegen'] },
+    { titel: 'Projekt vorbereiten', schritte: ['pv-ordner', 'pv-pbi'] },
+    { titel: 'Modell erstellen und exportieren', schritte: ['modell', 'export'] },
+    { titel: 'IFC prüfen und Daten ausgeben', schritte: ['vorlage', 'viewer', 'ids'] },
+    { titel: 'Daten einlesen und Qualität kontrollieren', schritte: ['abfuellen', 'kontrolle', 'qualitaet', 'bcf', 'anpassen'] },
+    { titel: 'Eingaben übernehmen und Modell anreichern', schritte: ['frueher', 'uebernehmen', 'werte'] },
+    { titel: 'Berechnen und Ergebnisse prüfen', schritte: ['skript', 'ergebnisse', 'anpassung'] },
+    { titel: 'Office-Skript «Aktualisieren» im Detail', schritte: ['lesen', 'rechnen', 'schreiben', 'dropdowns'] },
+    { titel: 'Freigeben und veröffentlichen', schritte: ['ablegen', 'freigabe', 'freigegeben', 'veroeffentlichen'] },
+    { titel: 'Varianten und Stände vergleichen', schritte: ['laden', 'vergleich'] }
+  ],
+  // Reihenfolge des Rundgangs: die Schritte wie oben, dazu Ereignisse und Dateien
   rundgang: ['gp-pflegen', 'pv-ordner', 'pv-pbi',
     'start', 'materialdatenbank', 'modell', 'export', 'sharepoint-ifc', 'modell-ifc', 'vorlage', 'viewer', 'ids', 'ids-bericht',
     'abfuellen', 'workbook', 'kontrolle', 'qualitaet', 'bcf', 'anpassen', 'frueher', 'uebernehmen', 'werte', 'aenderungen',
-    'skript', 'ergebnisse', 'anpassung', 'ablegen', 'sp-geteilt', 'freigabe', 'freigegeben', 'veroeffentlichen', 'sp-veroeff',
+    'skript', 'ergebnisse', 'anpassung', 'lesen', 'rechnen', 'schreiben', 'dropdowns', 'ablegen', 'sp-geteilt', 'freigabe', 'freigegeben', 'veroeffentlichen', 'sp-veroeff',
     'laden', 'vergleich', 'ende'],
 
   diagramme: {
@@ -246,7 +263,7 @@ window.PROZESS = {
           anleitung: ['IDS-Prüfbericht und QS-Prüfungen der Mappe ansehen.', 'Die Liste «Eigene Eingaben» im Blatt «Annahmen» durchgehen.', 'Freigeben oder mit Begründung zurückweisen.'] },
 
         { id: 'freigegeben', typ: 'gateway', lane: 'pl', x: 1850, y: 700, titel: 'Freigegeben?',
-          beschriftung: { x: 1850, y: 672, anker: 'middle' },
+          beschriftung: { x: 1850, y: 662, anker: 'middle' },
           text: 'Ist der Stand freigegeben, wird er veröffentlicht. Sonst geht er mit Begründung zurück zum Anreichern.' },
 
         { id: 'veroeffentlichen', typ: 'benutzer', lane: 'im', x: 1990, y: 555, titel: 'Stand veröffentlichen',
@@ -308,7 +325,7 @@ window.PROZESS = {
         { von: 'ergebnisse', nach: 'anpassung' },
         { von: 'anpassung', nach: 'zusammen-werte', label: 'ja', labelBei: [1871, 428, 'end'], punkte: [[1878, 440], [1878, 395], [1438, 395], [1438, 440]] },
         { von: 'anpassung', nach: 'ablegen', label: 'nein', labelBei: [1871, 500, 'end'], punkte: [[1878, 480], [1878, 506], [1748, 506], [1748, 524]] },
-        { von: 'anpassung', nach: 'bcf', label: 'Modellfehler', labelBei: [1906, 452, 'start'], punkte: [[1898, 460], [1948, 460], [1948, 312], [1150, 312], [1150, 354], [1126, 354]] },
+        { von: 'anpassung', nach: 'bcf', label: 'Modellfehler', labelBei: [1954, 400, 'start'], punkte: [[1898, 460], [1948, 460], [1948, 312], [1150, 312], [1150, 354], [1126, 354]] },
         { von: 'ablegen', nach: 'freigabe' },
         { von: 'freigabe', nach: 'freigegeben' },
         { von: 'freigegeben', nach: 'zusammen-werte', label: 'nein', labelBei: [1857, 752, 'start'], punkte: [[1850, 720], [1850, 765], [1438, 765], [1438, 480]] },
