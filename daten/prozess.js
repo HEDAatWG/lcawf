@@ -40,7 +40,7 @@ window.PROZESS = {
   // Einzige Quelle der Schrittnummern für Seite, PDF und Bilder: Der dritte Schritt im fünften Abschnitt
   // hat die Nummer 5.3. Nummeriert sind alle Aufgaben und Entscheide, nicht Ereignisse und Dateien.
   abschnitte: [
-    { titel: 'Grundlagen pflegen', schritte: ['gp-pflegen'] },
+    { titel: 'Grundlagen pflegen', schritte: ['gp-pflegen', 'gp-bauteile'] },
     { titel: 'Projekt vorbereiten', schritte: ['pv-ordner', 'pv-pbi'] },
     { titel: 'Modell erstellen und exportieren', schritte: ['modell', 'export'] },
     { titel: 'IFC prüfen und Daten ausgeben', schritte: ['vorlage', 'viewer', 'ids'] },
@@ -52,8 +52,8 @@ window.PROZESS = {
     { titel: 'Varianten und Stände vergleichen', schritte: ['laden', 'vergleich'] }
   ],
   // Reihenfolge des Rundgangs: die Schritte wie oben, dazu Ereignisse und Dateien
-  rundgang: ['gp-pflegen', 'pv-ordner', 'pv-pbi',
-    'start', 'materialdatenbank', 'modell', 'export', 'sharepoint-ifc', 'modell-ifc', 'vorlage', 'viewer', 'ids', 'ids-bericht',
+  rundgang: ['gp-pflegen', 'gp-bauteile', 'pv-ordner', 'pv-pbi',
+    'start', 'materialdatenbank', 'bauteilliste', 'modell', 'export', 'sharepoint-ifc', 'modell-ifc', 'vorlage', 'viewer', 'ids', 'ids-bericht',
     'abfuellen', 'workbook', 'kontrolle', 'qualitaet', 'bcf', 'anpassen', 'frueher', 'uebernehmen', 'werte', 'aenderungen',
     'skript', 'ergebnisse', 'anpassung', 'lesen', 'rechnen', 'schreiben', 'dropdowns', 'ablegen', 'sp-geteilt', 'freigabe', 'freigegeben', 'veroeffentlichen', 'sp-veroeff',
     'laden', 'vergleich', 'ende'],
@@ -71,21 +71,26 @@ window.PROZESS = {
         { id: 'start', typ: 'start', lane: 'autor', x: 140, y: 240, titel: 'Modellstand zu bilanzieren',
           zeilen: ['Modellstand', 'zu bilanzieren'],
           text: 'Eine Variante oder ein neuer Modellstand soll bilanziert werden. Der Ablauf läuft für jede Variante und jeden Stand einmal durch. Grundlagen und Projektordner sind vorbereitet.',
-          siehe: ['gp-pflegen', 'pv-ordner'] },
+          siehe: ['gp-pflegen', 'gp-bauteile', 'pv-ordner'] },
 
         { id: 'modell', typ: 'benutzer', lane: 'autor', x: 226, y: 240, titel: 'Modell in Revit erstellen',
-          text: 'Das Gebäudemodell entsteht in Revit, mit dem Material aus der Materialdatenbank und den Bauteilen mit eBKP-H-Nummer.',
+          text: 'Das Gebäudemodell entsteht in Revit, mit den Materialien aus der Materialdatenbank und den Bauteilen aus der Bauteilliste.',
           anleitung: [
             'Materialien aus der Materialdatenbank verwenden. Die KBOB-Kennwerte gehören als Material-Eigenschaften (wg_KBOB_Oeko_…) zum Material.',
-            'Jedem Bauteiltyp die eBKP-H-Nummer zuweisen.',
+            'Bauteiltypen nach der Bauteilliste anlegen und ihnen die eBKP-H-Nummer aus der Liste zuweisen.',
             'Wo bekannt, Bewehrungsgehalt (wg_Bewehrungsgehalt, kg/m³) und Lebensdauer (wg_Lebensdauer) eintragen.'
           ],
           werkzeuge: ['Autodesk Revit'] },
 
-        { id: 'materialdatenbank', typ: 'datenspeicher', lane: 'im', x: 226, y: 350, titel: 'Materialdatenbank',
-          zeilen: ['Materialdatenbank', 'KBOB, EPD'], beschriftung: { x: 252, y: 346, anker: 'start' },
+        { id: 'materialdatenbank', typ: 'datenspeicher', lane: 'im', x: 250, y: 350, titel: 'Materialdatenbank',
+          zeilen: ['Materialdatenbank', 'KBOB, EPD'], beschriftung: { x: 276, y: 346, anker: 'start' },
           text: 'Die vereinheitlichten Umweltkennwerte aus KBOB und EPD. Sie wird im eigenen Prozess «Grundlagen pflegen» nachgeführt und hier nur gelesen.',
           siehe: ['gp-pflegen'] },
+
+        { id: 'bauteilliste', typ: 'datenspeicher', lane: 'im', x: 196, y: 430, titel: 'Bauteilliste',
+          zeilen: ['Bauteilliste', 'feiner als eBKP-H'], beschriftung: { x: 222, y: 426, anker: 'start' },
+          text: 'Die Liste der Bauteile, feiner gegliedert als der eBKP-H. Sie wird im eigenen Prozess «Grundlagen pflegen» nachgeführt und hier nur gelesen.',
+          siehe: ['gp-bauteile'] },
 
         { id: 'zusammen-modell', typ: 'gateway', lane: 'autor', x: 383, y: 240, titel: 'Zusammenführung',
           ohneBeschriftung: true,
@@ -334,7 +339,8 @@ window.PROZESS = {
         { von: 'laden', nach: 'vergleich' },
         { von: 'vergleich', nach: 'ende' },
 
-        { art: 'daten', von: 'materialdatenbank', nach: 'modell', punkte: [[226, 332], [226, 271]] },
+        { art: 'daten', von: 'materialdatenbank', nach: 'modell', punkte: [[250, 332], [250, 271]] },
+        { art: 'daten', von: 'bauteilliste', nach: 'modell', punkte: [[196, 412], [196, 271]] },
         { art: 'daten', von: 'export', nach: 'sharepoint-ifc', punkte: [[440, 271], [412, 333]] },
         { art: 'daten', von: 'export', nach: 'modell-ifc', punkte: [[510, 271], [552, 333]] },
         { art: 'daten', von: 'modell-ifc', nach: 'viewer', punkte: [[566, 367], [590, 429]] },
@@ -355,21 +361,20 @@ window.PROZESS = {
     grundlagen: {
       titel: 'Grundlagen pflegen',
       uebergeordnet: 'haupt',
-      beschreibung: 'Eigener Prozess mit eigenem Takt: Die Materialdatenbank wird nachgeführt, wenn eine neue KBOB-Version oder neue EPD vorliegen, nicht bei jedem Modellstand.',
-      breite: 620, hoehe: 260,
-      lanes: [{ id: 'gp-im', name: 'Informationsmanagement', werkzeug: 'Ökobilanz-Grundlagen', y0: 100, y1: 310, farbe: 2 }],
+      beschreibung: 'Eigener Prozess mit eigenem Takt, nicht bei jedem Modellstand: Die Materialdatenbank wird nachgeführt, wenn eine neue KBOB-Version oder neue EPD vorliegen, die Bauteilliste, wenn ein Bauteil fehlt oder sich ändert.',
+      breite: 620, hoehe: 450,
+      lanes: [{ id: 'gp-im', name: 'Informationsmanagement', werkzeug: 'Ökobilanz-Grundlagen', y0: 100, y1: 500, farbe: 2 }],
       elemente: [
         { id: 'gp-start', typ: 'start', lane: 'gp-im', x: 150, y: 190, titel: 'Neue KBOB-Version oder EPD',
           zeilen: ['Neue KBOB-Version', 'oder EPD'],
           text: 'Eine neue Version der KBOB-Ökobilanzdaten erscheint oder für ein Produkt liegt eine neue EPD vor.' },
         { id: 'gp-pflegen', typ: 'benutzer', lane: 'gp-im', x: 290, y: 190, titel: 'Materialdatenbank pflegen',
           zeilen: ['Materialdatenbank', 'pflegen'],
-          text: 'Die KBOB-Werte und die EPD-Werte werden vereinheitlicht und in der Materialdatenbank geführt. Dazu gehören die eBKP-H-Nummern, nach denen die Bauteile eingeteilt werden.',
+          text: 'Die KBOB-Werte und die EPD-Werte werden vereinheitlicht und in der Materialdatenbank geführt.',
           anleitung: [
             'KBOB-Ökobilanzdaten in der gewünschten Version bereitstellen.',
             'Fehlende Produkte mit EPD-Werten ergänzen.',
-            'KBOB- und EPD-Werte in der Materialdatenbank vereinheitlichen.',
-            'eBKP-H-Nummern für die Bauteile festlegen.'
+            'KBOB- und EPD-Werte in der Materialdatenbank vereinheitlichen.'
           ] },
         { id: 'gp-db', typ: 'datenspeicher', lane: 'gp-im', x: 290, y: 272, titel: 'Materialdatenbank',
           beschriftung: { x: 316, y: 276, anker: 'start' },
@@ -377,12 +382,32 @@ window.PROZESS = {
           siehe: ['materialdatenbank'] },
         { id: 'gp-ende', typ: 'ende', lane: 'gp-im', x: 440, y: 190, titel: 'Materialdatenbank aktuell',
           zeilen: ['Materialdatenbank', 'aktuell'],
-          text: 'Die Materialdatenbank ist auf dem neuen Stand und steht für die Modellierung bereit.' }
+          text: 'Die Materialdatenbank ist auf dem neuen Stand und steht für die Modellierung bereit.' },
+
+        { id: 'gp-start-bauteile', typ: 'start', lane: 'gp-im', x: 150, y: 380, titel: 'Bauteil fehlt oder ändert sich',
+          zeilen: ['Bauteil fehlt', 'oder ändert sich'],
+          text: 'Für die Modellierung fehlt ein Bauteil in der Liste oder ein bestehendes ändert sich.' },
+        { id: 'gp-bauteile', typ: 'benutzer', lane: 'gp-im', x: 290, y: 380, titel: 'Bauteilliste pflegen',
+          text: 'Die Bauteilliste gliedert die Bauteile feiner als der eBKP-H. Jedes Bauteil der Liste gehört zu einer eBKP-H-Nummer. Die Angaben fliessen in die Modellierung in Revit ein.',
+          anleitung: [
+            'Fehlende Bauteile ergänzen und geänderte anpassen.',
+            'Jedem Bauteil die eBKP-H-Nummer zuordnen.',
+            'Die Liste für die Modellierung in Revit bereitstellen.'
+          ] },
+        { id: 'gp-liste', typ: 'datenspeicher', lane: 'gp-im', x: 290, y: 462, titel: 'Bauteilliste',
+          beschriftung: { x: 316, y: 466, anker: 'start' },
+          text: 'Die Liste der Bauteile, feiner gegliedert als der eBKP-H. Sie dient als Grundlage für die Modellierung in Revit.',
+          siehe: ['bauteilliste'] },
+        { id: 'gp-ende-bauteile', typ: 'ende', lane: 'gp-im', x: 440, y: 380, titel: 'Bauteilliste aktuell',
+          text: 'Die Bauteilliste ist nachgeführt und steht für die Modellierung bereit.' }
       ],
       fluesse: [
         { von: 'gp-start', nach: 'gp-pflegen' },
         { von: 'gp-pflegen', nach: 'gp-ende' },
-        { art: 'daten', von: 'gp-pflegen', nach: 'gp-db', punkte: [[290, 221], [290, 254]] }
+        { art: 'daten', von: 'gp-pflegen', nach: 'gp-db', punkte: [[290, 221], [290, 254]] },
+        { von: 'gp-start-bauteile', nach: 'gp-bauteile' },
+        { von: 'gp-bauteile', nach: 'gp-ende-bauteile' },
+        { art: 'daten', von: 'gp-bauteile', nach: 'gp-liste', punkte: [[290, 411], [290, 444]] }
       ]
     },
 
