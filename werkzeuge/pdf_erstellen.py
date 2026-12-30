@@ -7,7 +7,7 @@ Voraussetzungen: Node.js (liest die Datendatei) und  pip install reportlab
 
 Inhalt des PDF (A3 quer):
   1  Hauptdiagramm in BPMN 2.0 mit nummerierten Schritten und Legende
-  2  Teilprozesse, je eine Seite
+  2  eigene, aufgerufene und Teilprozesse, je eine Seite
   3  Beschreibung jedes Schrittes nach Abschnitten, in der Reihenfolge des Rundgangs:
      was passiert, Vorgehen, Hinweise, Werkzeuge, Ordnerstruktur, Unterlagen
 Die Geometrie (Formen, Wege der Flüsse) folgt denselben Regeln wie assets/js/app.js.
@@ -35,7 +35,9 @@ P = json.loads(subprocess.run(['node', '-e', JS], cwd=WURZEL, capture_output=Tru
 ALLE = {}
 for did, d in P['diagramme'].items():
     d['id'] = did
-    d['teilprozess'] = any(e.get('diagramm') == did for x in P['diagramme'].values() for e in x['elemente'])
+    d['aufrufer'] = [e for x in P['diagramme'].values() for e in x['elemente'] if e.get('diagramm') == did]
+    d['teilprozess'] = bool(d['aufrufer'])
+    d['aufruf'] = any(e['typ'] == 'aufruf' for e in d['aufrufer'])
     for e in d['elemente']:
         e['diagramm_id'] = did
         ALLE[e['id']] = e
@@ -59,9 +61,10 @@ INK, MUT, LINIE, AKZENT = HexColor('#18212b'), HexColor('#566270'), HexColor('#7
 LANE = {1: '#f3f5f7', 2: '#f1f5fb', 3: '#eef7f8'}
 TASK = {1: '#e3e7eb', 2: '#dce7f7', 3: '#d5eef0'}
 TYPTEXT = {'start': 'Startereignis', 'ende': 'Endereignis', 'benutzer': 'Aufgabe von Hand', 'service': 'Automatische Aufgabe',
-           'skript': 'Skriptaufgabe', 'manuell': 'Manuelle Aufgabe', 'teilprozess': 'Teilprozess', 'gateway': 'Entscheid',
+           'skript': 'Skriptaufgabe', 'manuell': 'Manuelle Aufgabe', 'teilprozess': 'Teilprozess', 'aufruf': 'Aufruf-Aktivität', 'gateway': 'Entscheid',
            'datenobjekt': 'Datei', 'datenspeicher': 'Ablage oder Datenbank'}
-AUFGABEN = {'benutzer', 'service', 'skript', 'manuell', 'teilprozess'}
+AUFGABEN = {'benutzer', 'service', 'skript', 'manuell', 'teilprozess', 'aufruf'}
+MIT_ABLAUF = ('teilprozess', 'aufruf')
 HALB = {'aufgabe': (52, 31), 'gateway': (20, 20), 'start': (16, 16), 'ende': (16, 16), 'datenobjekt': (13, 17), 'datenspeicher': (20, 18), 'verweis': (13, 13)}
 
 def halb(e): return HALB['aufgabe' if e['typ'] in AUFGABEN else e['typ']]
@@ -117,9 +120,9 @@ class Diagramm(Flowable):
             c.setFillColor(col); c.setFont(font, size * s)
             {'start': c.drawString, 'middle': c.drawCentredString, 'end': c.drawRightString}[anker](X(x), Y(y), t)
 
-        def kopf(x, ya, yb, breite, name, zusatz=None):
+        def kopf(x, ya, yb, breite, name, zusatz=None, linie=True):   # ISO/IEC 19510: Linie beim Pool, keine bei der Bahn (10.8)
             c.setFillColor(white); c.setStrokeColor(MUT); c.setLineWidth(.8)
-            c.rect(X(x), Y(yb), breite * s, (yb - ya) * s, fill=1)
+            if linie: c.rect(X(x), Y(yb), breite * s, (yb - ya) * s, fill=1)
             for dx, t, f, col, gr in ((17 if zusatz else 18, name, FB, INK, 11.5), (30, zusatz, F, MUT, 10)):
                 if not t: continue
                 c.saveState(); c.translate(X(x + dx), Y((ya + yb) / 2)); c.rotate(90)
@@ -129,14 +132,14 @@ class Diagramm(Flowable):
         x1 = d['breite'] - d.get('rand', 40)
         if d.get('teilprozess'):   # aufgeklappter Teilprozess: kein Pool, nur der Rahmen der Aktivität
             l = d['lanes'][0]
-            c.setFillColor(HexColor(LANE[l.get('farbe', 2)])); c.setStrokeColor(INK); c.setLineWidth(1.6 * s)
+            c.setFillColor(HexColor(LANE[l.get('farbe', 2)])); c.setStrokeColor(INK); c.setLineWidth((3.6 if d.get('aufruf') else 1.6) * s)
             c.roundRect(X(40), Y(d['lanes'][-1]['y1']), (x1 - 40) * s, (d['lanes'][-1]['y1'] - l['y0']) * s, 14 * s, fill=1)
             txt(56, l['y0'] + 24, d['titel'], 13, FB, anker='start')
         for i, l in ([] if d.get('teilprozess') else enumerate(d['lanes'])):
             fb = l.get('farbe', i + 1)
             c.setFillColor(HexColor(LANE[fb])); c.setStrokeColor(MUT); c.setLineWidth(.8)
             c.rect(X(68), Y(l['y1']), (x1 - 68) * s, (l['y1'] - l['y0']) * s, fill=1)
-            kopf(68, l['y0'], l['y1'], 36, l['name'], l.get('werkzeug'))
+            kopf(68, l['y0'], l['y1'], 36, l['name'], l.get('werkzeug'), linie=False)
         if not d.get('teilprozess') and not d.get('ohne_pool'): kopf(40, d['lanes'][0]['y0'], d['lanes'][-1]['y1'], 28, d['titel'])
 
         # Flüsse
@@ -165,11 +168,12 @@ class Diagramm(Flowable):
             c.setStrokeColor(INK); c.setLineWidth(1.4 * s); c.setFillColor(white)
             if e['typ'] in AUFGABEN:
                 c.setFillColor(HexColor(TASK[fb]))
+                c.setLineWidth((3.6 if e['typ'] == 'aufruf' else 1.4) * s)
                 c.roundRect(X(x - 52), Y(y + 31), 104 * s, 62 * s, 8 * s, fill=1)
                 self.icon(e['typ'], X(x - 40), Y(y - 19), s)
                 z = zeilen(e)
                 for k, t in enumerate(z): txt(x, y + 4 - (len(z) - 1) * 6.5 + k * 13, t, 11)
-                if e['typ'] == 'teilprozess':
+                if e['typ'] in MIT_ABLAUF:
                     c.setLineWidth(s); c.rect(X(x - 6), Y(y + 29), 12 * s, 12 * s)
                     c.line(X(x - 3.5), Y(y + 23), X(x + 3.5), Y(y + 23)); c.line(X(x), Y(y + 19.5), X(x), Y(y + 26.5))
             elif e['typ'] == 'gateway':
@@ -178,9 +182,13 @@ class Diagramm(Flowable):
                 c.line(X(x - 6), Y(y - 6), X(x + 6), Y(y + 6)); c.line(X(x - 6), Y(y + 6), X(x + 6), Y(y - 6))
             elif e['typ'] in ('start', 'ende'):
                 c.setLineWidth((3.6 if e['typ'] == 'ende' else 1.4) * s); c.circle(X(x), Y(y), 16 * s, fill=1)
-            elif e['typ'] == 'verweis':   # Fortsetzung in einem anderen Bild
-                c.setStrokeColor(AKZENT); c.circle(X(x), Y(y), 13 * s, fill=1)
-                c.setFillColor(AKZENT); c.setFont(FB, 11 * s); c.drawCentredString(X(x), Y(y) - 4 * s, e['ziel'])
+            elif e['typ'] == 'verweis':   # Fortsetzung in einem anderen Bild: Link-Zwischenereignis, Pfeil voll = weiter mit, leer = von
+                c.setLineWidth(s); c.circle(X(x), Y(y), 13 * s, fill=1); c.circle(X(x), Y(y), 10.4 * s)
+                pa = c.beginPath()
+                for k, (px, py) in enumerate([(-6, -2.2), (.5, -2.2), (.5, -5.2), (6.5, 0), (.5, 5.2), (.5, 2.2), (-6, 2.2)]):
+                    (pa.lineTo if k else pa.moveTo)(X(x + px), Y(y + py))
+                pa.close(); wirft = any(f['nach'] == e['id'] for f in d['fluesse'])
+                c.setFillColor(INK if wirft else white); c.drawPath(pa, fill=1)
             elif e['typ'] == 'datenobjekt':
                 pa = c.beginPath(); pa.moveTo(X(x - 13), Y(y - 17)); pa.lineTo(X(x + 5), Y(y - 17)); pa.lineTo(X(x + 13), Y(y - 9))
                 pa.lineTo(X(x + 13), Y(y + 17)); pa.lineTo(X(x - 13), Y(y + 17)); pa.close(); c.drawPath(pa, fill=1)
@@ -229,9 +237,11 @@ class Legende(Flowable):
         self.width = breite
         n = 2 + len(P['diagramme']) - 1
         self.eintraege = [('start', 'Start'), ('ende', 'Ende'), ('benutzer', 'Aufgabe von Hand'), ('service', 'automatische Aufgabe'),
-                          ('skript', 'Skript'), ('teilprozess', 'Teilprozess (eigene Seite)'), ('gateway', 'Entscheid oder Zusammenführung'),
+                          ('skript', 'Skript'), ('teilprozess', 'Teilprozess (eigene Seite)'), ('aufruf', 'Aufruf eines Ablaufs (eigene Seite)'), ('gateway', 'Entscheid oder Zusammenführung'),
                           ('datenobjekt', 'Datei'), ('sammlung', 'mehrere Dateien'), ('datenspeicher', 'Ablage oder Datenbank'), ('ablauf', 'Ablauf'),
                           ('daten', 'Daten lesen oder schreiben'), ('nummer', f'Schritt, beschrieben ab Seite {n}')]
+        benutzt = {e['typ'] for e in ALLE.values()}   # nur Symbole, die vorkommen
+        self.eintraege = [z for z in self.eintraege if z[0] in benutzt or z[0] not in TYPTEXT]
         self.zeilen = self.umbrechen()
         self.height = 24 * len(self.zeilen)
 
@@ -256,9 +266,10 @@ class Legende(Flowable):
     def symbol(c, typ, x, y):
         c.saveState(); c.setStrokeColor(INK); c.setLineWidth(1.1); c.setFillColor(white)
         if typ in AUFGABEN:
+            c.setLineWidth(2.6 if typ == 'aufruf' else 1.1)
             c.setFillColor(HexColor(TASK[2])); c.roundRect(x - 16, y - 9, 32, 18, 4, fill=1)
             Diagramm.icon(type('L', (), {'canv': c})(), typ, x - 9, y + 2, .75)
-            if typ == 'teilprozess':
+            if typ in MIT_ABLAUF:
                 c.setLineWidth(.8); c.rect(x - 4, y - 8, 8, 8); c.line(x - 2.5, y - 4, x + 2.5, y - 4); c.line(x, y - 6.5, x, y - 1.5)
         elif typ == 'gateway':
             pa = c.beginPath(); pa.moveTo(x, y + 9); pa.lineTo(x + 9, y); pa.lineTo(x, y - 9); pa.lineTo(x - 9, y); pa.close(); c.drawPath(pa, fill=1)
@@ -315,7 +326,7 @@ def schritt(e, titel=None):
     meta = TYPTEXT[e['typ']] + (f" · {lane['name']} ({lane.get('werkzeug', '')})" if lane else '')
     teile.append(Paragraph(escape(meta) + f' · <link href="{ADRESSE}#{e["id"]}" color="#1f4e8c">online</link>', ST['meta']))
     if e.get('text'): teile.append(Paragraph(escape(e['text']), ST['p']))
-    if e['typ'] == 'teilprozess' and e.get('diagramm'):
+    if e['typ'] in MIT_ABLAUF and e.get('diagramm'):
         teile.append(Paragraph('Der Ablauf im Innern steht auf einer eigenen Seite: ' + escape(P['diagramme'][e['diagramm']]['titel']) + '.', ST['p']))
     if e.get('anleitung'):
         teile.append(Paragraph('So gehst du vor', ST['z']))
@@ -351,14 +362,14 @@ def main():
     ])
     kopf_h = 92
     teile = [Paragraph(escape(P['titel']), ST['titel']), Spacer(1, 4),
-             Paragraph(escape(P['untertitel']) + f' · BPMN 2.0 · Stand {escape(P["stand"])}', ST['unter']), Spacer(1, 6),
+             Paragraph(escape(P['untertitel']) + f' · BPMN 2.0 (ISO/IEC 19510) · Stand {escape(P["stand"])}', ST['unter']), Spacer(1, 6),
              Paragraph(escape(' '.join(P.get('einstieg', [])[:1])) + ' Die Nummern führen zur Beschreibung der Schritte ab Seite '
                        + str(2 + len(P['diagramme']) - 1) + '.', ST['p']), Spacer(1, 8),
              Diagramm(P['diagramme']['haupt'], bw, bh - kopf_h - 50), Spacer(1, 8), Legende(bw)]
     for did, d in P['diagramme'].items():
         if did == 'haupt': continue
         eltern = next((e for e in ALLE.values() if e.get('diagramm') == did), None)
-        art = 'Teilprozess: ' if eltern else 'Eigener Prozess: '
+        art = 'Aufgerufener Prozess: ' if d['aufruf'] else 'Teilprozess: ' if eltern else 'Eigener Prozess: '
         teile += [PageBreak(), Paragraph(art + escape(d['titel']), ST['titel']), Spacer(1, 4),
                   Paragraph(escape(d.get('beschreibung') or (eltern['text'] if eltern else '')), ST['unter']), Spacer(1, 10),
                   Diagramm(d, bw, bh * .55), Spacer(1, 14)]

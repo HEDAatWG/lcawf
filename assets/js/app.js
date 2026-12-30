@@ -16,19 +16,21 @@
   // ===========================================================================
   const P = window.PROZESS;
   const SVGNS = 'http://www.w3.org/2000/svg';
-  const AUFGABEN = ['benutzer', 'service', 'skript', 'manuell', 'teilprozess'];
+  const AUFGABEN = ['benutzer', 'service', 'skript', 'manuell', 'teilprozess', 'aufruf'];
   const HALB = { aufgabe: [52, 31], gateway: [20, 20], start: [16, 16], ende: [16, 16], datenobjekt: [13, 17], datenspeicher: [20, 18] };
   const TYPTEXT = {
     start: 'Startereignis', ende: 'Endereignis', benutzer: 'Benutzeraufgabe', service: 'Serviceaufgabe',
-    skript: 'Skriptaufgabe', manuell: 'Manuelle Aufgabe', teilprozess: 'Teilprozess', gateway: 'Exklusives Gateway',
+    skript: 'Skriptaufgabe', manuell: 'Manuelle Aufgabe', teilprozess: 'Teilprozess', aufruf: 'Aufruf-Aktivität', gateway: 'Exklusives Gateway',
     datenobjekt: 'Datenobjekt', datenspeicher: 'Datenspeicher'
   };
   const AUSFUEHRUNG = {
     benutzer: 'Von Hand am Computer.', manuell: 'Von Hand, ohne Computer.', service: 'Läuft automatisch.',
-    skript: 'Läuft automatisch als Skript.', teilprozess: 'Enthält einen eigenen Ablauf. «Teilprozess öffnen» zeigt ihn.'
+    skript: 'Läuft automatisch als Skript.', teilprozess: 'Enthält einen eigenen Ablauf. «Ablauf öffnen» zeigt ihn.',
+    aufruf: 'Ruft einen Ablauf auf, der mehrmals gebraucht wird. «Ablauf öffnen» zeigt ihn.'
   };
-  const POOL_X = 40, POOL_KOPF = 28, LANE_KOPF = 36;
+  const POOL_X = 40, POOL_KOPF = 28;
 
+  const hatAblauf = e => e.typ === 'teilprozess' || e.typ === 'aufruf';
   const istAufgabe = e => AUFGABEN.includes(e.typ);
   const istDaten = e => e.typ === 'datenobjekt' || e.typ === 'datenspeicher';
   const halb = e => HALB[istAufgabe(e) ? 'aufgabe' : e.typ];
@@ -55,7 +57,7 @@
   const mitNummer = e => (NUMMER[e.id] ? NUMMER[e.id] + ' ' : '') + e.titel;
   // Übergeordnetes Diagramm eines Teilprozesses (für die Brotkrumen)
   const ELTERN = {};
-  for (const e of Object.values(ALLE)) if (e.typ === 'teilprozess' && e.diagramm) ELTERN[e.diagramm] = e;
+  for (const e of Object.values(ALLE)) if (hatAblauf(e) && e.diagramm) ELTERN[e.diagramm] = e;
 
   // Titel in Zeilen umbrechen (etwa 17 Zeichen pro Zeile in einer Aufgabe)
   function zeilen(e, max = 17) {
@@ -123,9 +125,9 @@
     let s = '', bs = '';
     if (istAufgabe(e)) {
       const z = zeilen(e);
-      s = `<rect class="form" x="${x - 52}" y="${y - 31}" width="104" height="62" rx="8"/>` + icon(e.typ === 'teilprozess' ? '' : e.typ, x - 40, y - 19) +
+      s = `<rect class="form" x="${x - 52}" y="${y - 31}" width="104" height="62" rx="8"/>` + icon(e.typ, x - 40, y - 19) +
         text(x, y + 4 - (z.length - 1) * 6.5, z, 'middle', 'tt');
-      if (e.typ === 'teilprozess') s += `<rect class="plus" x="${x - 6}" y="${y + 17}" width="12" height="12"/><path class="plus" d="M${x - 3.5} ${y + 23}h7M${x} ${y + 19.5}v7"/>`;
+      if (hatAblauf(e)) s += `<rect class="plus" x="${x - 6}" y="${y + 17}" width="12" height="12"/><path class="plus" d="M${x - 3.5} ${y + 23}h7M${x} ${y + 19.5}v7"/>`;
     } else if (e.typ === 'gateway') {
       s = `<path class="form" d="M${x} ${y - 20}L${x + 20} ${y}L${x} ${y + 20}L${x - 20} ${y}Z"/><path class="kreuz" d="M${x - 6} ${y - 6}L${x + 6} ${y + 6}M${x - 6} ${y + 6}L${x + 6} ${y - 6}"/>`;
     } else if (e.typ === 'start' || e.typ === 'ende') {
@@ -165,15 +167,14 @@
     let s = '<defs>' + marker('m-ablauf', 'spitze', 'M0 0L10 5L0 10z') + marker('m-ablauf-an', 'spitze an', 'M0 0L10 5L0 10z') +
       marker('m-daten', 'spitze-offen', 'M0 0L10 5L0 10') + marker('m-daten-an', 'spitze-offen an', 'M0 0L10 5L0 10') + '</defs><g class="bahnen">';
     if (ELTERN[d.id]) {
-      // Aufgeklappter Teilprozess: in BPMN ohne eigenen Pool, nur der Rahmen der Aktivität mit ihrem Namen
+      // Aufgeklappter Teilprozess: in BPMN ohne eigenen Pool, nur der Rahmen der Aktivität mit ihrem Namen (Aufruf: dicker Rand)
       const f = d.lanes[0].farbe || 2;
-      s += `<rect class="tp-rahmen f${f}" x="${POOL_X}" y="${y0}" width="${x1 - POOL_X}" height="${y1 - y0}" rx="14"/>` +
+      s += `<rect class="tp-rahmen f${f}${ELTERN[d.id].typ === 'aufruf' ? ' aufruf' : ''}" x="${POOL_X}" y="${y0}" width="${x1 - POOL_X}" height="${y1 - y0}" rx="14"/>` +
         `<text class="tp-name" x="${POOL_X + 16}" y="${y0 + 24}">${esc(d.titel)}</text></g>`;
     } else {
-    for (const l of d.lanes) {
+    for (const l of d.lanes) {   // ISO/IEC 19510, 10.8: keine Linie zwischen Name und Inhalt der Bahn
       const lx = POOL_X + POOL_KOPF;
       s += `<rect class="lane f${l.farbe || l.nr + 1}" x="${lx}" y="${l.y0}" width="${x1 - lx}" height="${l.y1 - l.y0}"/>` +
-        `<rect class="lanekopf" x="${lx}" y="${l.y0}" width="${LANE_KOPF}" height="${l.y1 - l.y0}"/>` +
         `<text class="lanename" transform="translate(${lx + 17} ${(l.y0 + l.y1) / 2}) rotate(-90)" text-anchor="middle">${esc(l.name)}</text>` +
         `<text class="lanetool" transform="translate(${lx + 30} ${(l.y0 + l.y1) / 2}) rotate(-90)" text-anchor="middle">${esc(l.werkzeug || '')}</text>`;
     }
@@ -233,7 +234,7 @@
 
   function sichtbar(e) {
     if (filter === 'hand') return e.typ === 'benutzer' || e.typ === 'manuell';
-    if (filter === 'auto') return e.typ === 'service' || e.typ === 'skript' || e.typ === 'teilprozess';
+    if (filter === 'auto') return e.typ === 'service' || e.typ === 'skript' || hatAblauf(e);
     if (filter === 'unterlagen') return !!(e.unterlagen || e.bilder || e.baum);
     return true;
   }
@@ -328,7 +329,7 @@
 
     if (AUSFUEHRUNG[e.typ]) p.append(mk('p', 'ausfuehrung', AUSFUEHRUNG[e.typ]));
     if (e.text) p.append(abschnitt('Was passiert hier', mk('p', null, e.text)));
-    if (e.typ === 'teilprozess' && e.diagramm) p.append(knopf('Teilprozess öffnen ⊞', 'haupt-knopf', () => waehle(null, e.diagramm)));
+    if (hatAblauf(e) && e.diagramm) p.append(knopf('Ablauf öffnen ⊞', 'haupt-knopf', () => waehle(null, e.diagramm)));
     if (e.anleitung) p.append(abschnitt('So gehst du vor', liste(e.anleitung, true)));
     if (e.baum) p.append(abschnitt('Ordnerstruktur', mk('pre', 'baum', e.baum)));
     if (e.dateien) {
@@ -375,7 +376,7 @@
 
   function uebersicht(p) {
     const kopf = mk('div', 'kopf');
-    kopf.append(mk('p', 'typ', D.id === 'haupt' ? 'Übersicht' : (ELTERN[D.id] ? 'Teilprozess' : 'Eigener Prozess')), mk('h2', null, D.titel));
+    kopf.append(mk('p', 'typ', D.id === 'haupt' ? 'Übersicht' : (ELTERN[D.id] ? (ELTERN[D.id].typ === 'aufruf' ? 'Aufgerufener Prozess' : 'Teilprozess') : 'Eigener Prozess')), mk('h2', null, D.titel));
     p.append(kopf);
     if (D.id === 'haupt') {
       P.einstieg.forEach(t => p.append(mk('p', null, t)));
@@ -390,21 +391,23 @@
       const el = ELTERN[D.id];
       if (D.beschreibung) p.append(mk('p', null, D.beschreibung));
       if (D.uebergeordnet) p.append(knopf('← Zurück zu ' + P.diagramme[D.uebergeordnet].titel, 'haupt-knopf', () => waehle(null, D.uebergeordnet)));
-      if (el && el.text) p.append(mk('p', null, el.text));
+      if (el && el.text && !D.beschreibung) p.append(mk('p', null, el.text));
       if (el) p.append(knopf('← Zurück zu ' + P.diagramme[el.diagramm_id].titel, 'haupt-knopf', () => waehle(el.id, null, true)));
     }
-    p.append(abschnitt('Legende (BPMN 2.0)', legende()));
+    p.append(abschnitt('Legende (BPMN 2.0, ISO/IEC 19510)', legende()));
   }
 
   function legende() {
     const box = mk('div', 'legende');
     const eintraege = [
       ['start', 'Start'], ['ende', 'Ende'], ['benutzer', 'Aufgabe von Hand'], ['service', 'Automatische Aufgabe'],
-      ['skript', 'Skript'], ['teilprozess', 'Teilprozess, zum Öffnen'], ['gateway', 'Entscheid oder Zusammenführung'],
+      ['skript', 'Skript'], ['teilprozess', 'Teilprozess, zum Öffnen'], ['aufruf', 'Aufruf eines Ablaufs, zum Öffnen'], ['gateway', 'Entscheid oder Zusammenführung'],
       ['datenobjekt', 'Datei'], ['sammlung', 'Mehrere Dateien'], ['datenspeicher', 'Ablage oder Datenbank'], ['ablauf', 'Ablauf (Sequenzfluss)'], ['daten', 'Daten lesen oder schreiben'],
       ['nummer', 'Nummer des Schrittes: Abschnitt und Schritt']
     ];
+    const benutzt = new Set(Object.values(ALLE).map(e => e.typ));
     for (const [typ, t] of eintraege) {
+      if (TYPTEXT[typ] && !benutzt.has(typ)) continue;   // nur Symbole, die vorkommen
       const m = document.createElementNS(SVGNS, 'svg');
       m.setAttribute('viewBox', '-26 -20 52 40');
       m.setAttribute('class', 'muster');
@@ -459,7 +462,7 @@
   });
   svg.addEventListener('dblclick', ev => {
     const g = ev.target.closest('.el'), e = g && ALLE[g.dataset.id];
-    if (e && e.typ === 'teilprozess' && e.diagramm) waehle(null, e.diagramm);
+    if (e && hatAblauf(e) && e.diagramm) waehle(null, e.diagramm);
   });
   svg.addEventListener('keydown', ev => {
     const g = ev.target.closest('.el');

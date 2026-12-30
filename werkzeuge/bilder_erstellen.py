@@ -10,7 +10,7 @@ Ergebnis in dokumente/prozessbilder/:
 
 Einteilung, Nummern, Titel, Typen und Beschreibungen kommen aus prozess.js. Hier stehen nur Lage und Einleitungen:
   'id': (x, y)  oder  'id': (x, y, Beschriftung-x, Beschriftung-y, Anker)
-  'v…': (x, y, Abschnitt, Text …)  Verweis auf einen anderen Abschnitt
+  'v…': (x, y, Abschnitt, Text …)  Verweis auf einen anderen Abschnitt (Link-Ereignis)
 Die Nummern sind dieselben wie auf der Seite und im PDF («abschnitte» in prozess.js).
 """
 import io, os
@@ -49,42 +49,42 @@ ABSCHNITTE = [
     dict(nr='3', datei='modell-erstellen-und-exportieren', breite=656,
          einleitung='Hier beginnt der Ablauf, der für jede Variante und jeden Modellstand einmal durchläuft.',
          bahnen=[(AUTOR, 30, 200), (IM, 200, 350)],
-         lage={'start': (145, 130), 'modell': (250, 130), 'zusammen-modell': (365, 130), 'export': (475, 130), 'v5': (365, 62, '5', 'nach Korrektur', 384, 66, 'start'),
-               'materialdatenbank': (270, 240, 296, 236, 'start'), 'bauteilliste': (225, 310, 251, 306, 'start'), 'sharepoint-ifc': (440, 250), 'modell-ifc': (520, 250), 'v4': (610, 250, '4', 'weiter mit 4')},
+         lage={'start': (145, 130), 'modell': (250, 130), 'zusammen-modell': (365, 130), 'export': (475, 130), 'v5': (365, 62, '5', 'zu 3.2: Modell korrigiert', 384, 66, 'start'),
+               'materialdatenbank': (270, 240, 296, 236, 'start'), 'bauteilliste': (225, 310, 251, 306, 'start'), 'sharepoint-ifc': (440, 250), 'modell-ifc': (520, 250), 'v4': (610, 250, '4', 'zu 4.1')},
          fluesse=[('start', 'modell'), ('modell', 'zusammen-modell'), ('v5', 'zusammen-modell'), ('zusammen-modell', 'export'), ('export', 'v4'),
                   ('~materialdatenbank', 'modell', [[270, 222], [270, 161]]), ('~bauteilliste', 'modell', [[225, 292], [225, 161]]), ('~export', 'sharepoint-ifc'), ('~export', 'modell-ifc')]),
     dict(nr='4', datei='ifc-pruefen-und-daten-ausgeben', breite=656,
          einleitung='Die IFC-Datei wird in Excel geöffnet, gegen die Informationsanforderungen geprüft und als Tabelle ausgegeben.',
          bahnen=[(IM, 30, 308)],
-         lage={'v3': (135, 160, '3', 'von 3'), 'vorlage': (230, 160), 'viewer': (360, 160), 'ids': (490, 160), 'v5': (605, 160, '5', 'weiter mit 5'),
+         lage={'v3': (135, 160, '3', 'zu 4.1'), 'vorlage': (230, 160), 'viewer': (360, 160), 'ids': (490, 160), 'v5': (605, 160, '5', 'zu 5.1'),
                'excel-vorlage': (230, 250), 'modell-ifc': (360, 65, 380, 69, 'start'), 'ids-datei': (490, 65, 510, 69, 'start'), 'ids-bericht': (490, 250)},
          fluesse=[('v3', 'vorlage'), ('vorlage', 'viewer'), ('viewer', 'ids'), ('ids', 'v5'), ('~excel-vorlage', 'vorlage'), ('~modell-ifc', 'viewer'),
                   ('~ids-datei', 'ids'), ('~ids', 'ids-bericht')]),
     dict(nr='5', datei='daten-einlesen-und-qualitaet-kontrollieren', breite=656,
          einleitung='Der Export wird eingelesen und kontrolliert. Mängel gehen als BCF-Datei an die Autor:in zurück, das korrigierte Modell durchläuft Abschnitt 3 erneut.',
          bahnen=[(AUTOR, 40, 170), (IM, 170, 480)],
-         lage={'v4': (135, 335, '4', 'von 4'), 'abfuellen': (230, 335), 'kontrolle': (360, 335), 'qualitaet': (470, 335, 470, 371, 'middle'), 'v6': (605, 335, '6', 'weiter mit 6'),
-               'workbook': (230, 421), 'bcf': (470, 230), 'bcf-datei': (600, 230), 'v7': (335, 230, '7', 'Modellfehler aus 7'), 'anpassen': (470, 105),
-               'v3': (335, 105, '3', 'weiter mit 3')},
+         lage={'v4': (135, 335, '4', 'zu 5.1'), 'abfuellen': (230, 335), 'kontrolle': (360, 335), 'qualitaet': (470, 335, 470, 371, 'middle'), 'v6': (605, 335, '6', 'zu 6.1'),
+               'workbook': (230, 421), 'bcf': (470, 230), 'bcf-datei': (600, 230), 'v7': (335, 230, '7', 'zu 5.4: Modell falsch'), 'anpassen': (470, 105),
+               'v3': (335, 105, '3', 'zu 3.2: Modell korrigiert')},
          fluesse=[('v4', 'abfuellen'), ('abfuellen', 'kontrolle'), ('kontrolle', 'qualitaet'), ('qualitaet', 'v6', 'ja', (514, 328)), ('qualitaet', 'bcf', 'nein', (476, 295)),
                   ('v7', 'bcf'), ('bcf', 'anpassen'), ('anpassen', 'v3'), ('~abfuellen', 'workbook'), ('~bcf', 'bcf-datei'), ('~bcf-datei', 'anpassen', [[600, 213], [600, 105], [522, 105]])]),
     dict(nr='6', datei='eingaben-uebernehmen-und-anreichern', breite=656,
          einleitung='Fehlende Angaben werden in Excel ergänzt. Gibt es einen früheren Stand derselben Variante, werden dessen Eingaben übernommen.',
          bahnen=[(IM, 40, 330)],
-         lage={'v5': (130, 175, '5', 'von 5'), 'frueher': (200, 175, 200, 128, 'middle'), 'uebernehmen': (285, 275), 'zusammen-uebernahme': (370, 175), 'zusammen-werte': (435, 175),
-               'werte': (530, 175), 'v7': (620, 175, '7', 'weiter mit 7', 650, 207, 'end'), 'v7b': (435, 80, '7', 'Anpassung aus 7', 454, 84, 'start'), 'v9': (435, 270, '9', 'nicht freigegeben'), 'aenderungen': (545, 270)},
+         lage={'v5': (130, 175, '5', 'zu 6.1'), 'frueher': (200, 175, 200, 128, 'middle'), 'uebernehmen': (285, 275), 'zusammen-uebernahme': (370, 175), 'zusammen-werte': (435, 175),
+               'werte': (530, 175), 'v7': (620, 175, '7', 'zu 7.1', 650, 207, 'end'), 'v7b': (435, 80, '7', 'zu 6.3: Eingabe falsch', 454, 84, 'start'), 'v9': (435, 270, '9', 'zu 6.3: nicht freigegeben'), 'aenderungen': (545, 270)},
          fluesse=[('v5', 'frueher'), ('frueher', 'zusammen-uebernahme', 'nein', (240, 168)), ('frueher', 'uebernehmen', 'ja', (206, 215), [[200, 195], [200, 275], [233, 275]]),
                   ('uebernehmen', 'zusammen-uebernahme'), ('zusammen-uebernahme', 'zusammen-werte'), ('v7b', 'zusammen-werte'), ('v9', 'zusammen-werte'),
                   ('zusammen-werte', 'werte'), ('werte', 'v7'), ('~werte', 'aenderungen', [[545, 206], [545, 253]])]),
     dict(nr='7', datei='berechnen-und-ergebnisse-pruefen', breite=656,
          einleitung='Das Office-Skript rechnet die Ökobilanz. Das Ergebnis wird geprüft und, wenn nötig, angepasst.',
          bahnen=[(IM, 30, 300)],
-         lage={'v6': (135, 160, '6', 'von 6'), 'skript': (228, 160), 'ergebnisse': (353, 160), 'anpassung': (485, 160, 472, 196, 'end'), 'v9': (605, 160, '9', 'weiter mit 9'),
-               'v6b': (485, 70, '6', 'zurück zu 6', 504, 74, 'start'), 'v5': (485, 255, '5', 'zurück zu 5 (Topics erfassen)', 504, 259, 'start')},
-         fluesse=[('v6', 'skript'), ('skript', 'ergebnisse'), ('ergebnisse', 'anpassung'), ('anpassung', 'v9', 'nein', (525, 153)), ('anpassung', 'v6b', 'ja', (491, 118)),
-                  ('anpassung', 'v5', 'Modellfehler', (491, 215))]),
+         lage={'v6': (135, 160, '6', 'zu 7.1'), 'skript': (228, 160), 'ergebnisse': (353, 160), 'anpassung': (485, 160, 472, 196, 'end'), 'v9': (605, 160, '9', 'zu 9.1'),
+               'v6b': (485, 70, '6', 'zu 6.3: Eingabe falsch', 504, 74, 'start'), 'v5': (485, 255, '5', 'zu 5.4: Modell falsch', 504, 259, 'start')},
+         fluesse=[('v6', 'skript'), ('skript', 'ergebnisse'), ('ergebnisse', 'anpassung'), ('anpassung', 'v9', 'ja', (525, 153)), ('anpassung', 'v6b', 'Eingabe falsch', (491, 118)),
+                  ('anpassung', 'v5', 'Modell falsch', (491, 215))]),
     dict(nr='8', datei='office-skript-im-detail', breite=628, teilprozess=True,
-         einleitung='Teilprozess zu Schritt 7.1. Das Skript läuft automatisch ab, die Eingaben kommen aus der Mappe, die Ergebnisse stehen danach als Tabellen in derselben Mappe.',
+         einleitung='Eigener Prozess, den die Schritte 5.1 und 7.1 aufrufen. Das Skript läuft automatisch ab, die Eingaben kommen aus der Mappe, die Ergebnisse stehen danach als Tabellen in derselben Mappe.',
          bahnen=[(IM, 20, 350)],
          lage={'skript-start': (74, 190), 'lesen': (165, 190), 'rechnen': (285, 190), 'schreiben': (405, 190), 'dropdowns': (525, 190), 'skript-ende': (604, 190, 601, 239, 'middle'),
                'in-roh': (85, 98, 85, 73, 'middle'), 'in-annahmen': (155, 98, 155, 73, 'middle'), 'in-kbob': (223, 98, 223, 73, 'middle'), 'in-eingaben': (289, 98, 289, 73, 'middle'),
@@ -96,14 +96,14 @@ ABSCHNITTE = [
     dict(nr='9', datei='freigeben-und-veroeffentlichen', breite=656,
          einleitung='Die Projektleitung prüft den Stand nach dem Vier-Augen-Prinzip. Erst freigegebene Stände werden veröffentlicht.',
          bahnen=[(IM, 20, 190), (PL, 190, 370)],
-         lage={'v7': (135, 130, '7', 'von 7'), 'ablegen': (235, 130), 'sp-geteilt': (360, 125), 'veroeffentlichen': (510, 130), 'sp-veroeff': (510, 55, 538, 52, 'start'), 'v10': (620, 130, '10', 'weiter mit 10', 650, 162, 'end'),
-               'freigabe': (235, 255), 'freigegeben': (360, 255, 360, 218, 'middle'), 'v6': (360, 332, '6', 'zurück zu 6', 379, 336, 'start')},
+         lage={'v7': (135, 130, '7', 'zu 9.1'), 'ablegen': (235, 130), 'sp-geteilt': (360, 125), 'veroeffentlichen': (510, 130), 'sp-veroeff': (510, 55, 538, 52, 'start'), 'v10': (620, 130, '10', 'zu 10.1', 650, 162, 'end'),
+               'freigabe': (235, 255), 'freigegeben': (360, 255, 360, 218, 'middle'), 'v6': (360, 332, '6', 'zu 6.3: nicht freigegeben', 379, 336, 'start')},
          fluesse=[('v7', 'ablegen'), ('ablegen', 'freigabe'), ('freigabe', 'freigegeben'), ('freigegeben', 'veroeffentlichen', 'ja', (400, 248)), ('freigegeben', 'v6', 'nein', (366, 297)),
                   ('veroeffentlichen', 'v10'), ('~ablegen', 'sp-geteilt'), ('~veroeffentlichen', 'sp-veroeff')]),
     dict(nr='10', datei='varianten-vergleichen', breite=520,
          einleitung='Power BI liest alle veröffentlichten Mappen und stellt Varianten und Stände einander gegenüber.',
          bahnen=[(IM, 20, 190), (PL, 190, 300)],
-         lage={'v9': (135, 135, '9', 'von 9'), 'laden': (245, 135), 'sp-veroeff': (245, 55, 273, 52, 'start'), 'projekt-pbix': (380, 135), 'vergleich': (245, 243), 'ende': (380, 235)},
+         lage={'v9': (135, 135, '9', 'zu 10.1'), 'laden': (245, 135), 'sp-veroeff': (245, 55, 273, 52, 'start'), 'projekt-pbix': (380, 135), 'vergleich': (245, 243), 'ende': (380, 235)},
          fluesse=[('v9', 'laden'), ('laden', 'vergleich'), ('vergleich', 'ende', [[297, 235], [364, 235]]), ('~sp-veroeff', 'laden'), ('~projekt-pbix', 'laden')]),
 ]
 
@@ -112,6 +112,13 @@ for a, q in zip(ABSCHNITTE, pdf.P['abschnitte']):
     a.update(titel=q['titel'], schritte=q['schritte'])
     fehlt = [e for e in a['schritte'] if e not in a['lage']]
     assert not fehlt, f"Abschnitt {a['nr']}: Lage fehlt für {fehlt}"
+
+# Link-Ereignisse (ISO/IEC 19510, 10.5.4): zu jedem Namen genau ein Ziel (leerer Pfeil) und mindestens eine Quelle (voller Pfeil)
+QUELLEN, ZIELE = [], []
+for a in ABSCHNITTE:
+    for eid, l in a['lage'].items():
+        if eid not in pdf.ALLE: (QUELLEN if any(f[1] == eid for f in a['fluesse']) else ZIELE).append(l[3])
+assert len(set(ZIELE)) == len(ZIELE) and set(ZIELE) == set(QUELLEN), f'Link-Ereignisse ohne Gegenstück: {set(ZIELE) ^ set(QUELLEN)}'
 
 UEBERSICHT = dict(nr='0', datei='uebersicht', titel='Übersicht der Abschnitte', breite=656,
     bahnen=[(('Vorbereitung', 1), 20, 120), (('Je Modellstand', 2), 120, 490)],
@@ -153,7 +160,7 @@ def diagramm(a):
         fluesse.append(f)
     nummern = {eid: eid for eid in a['lage']} if a['nr'] == '0' else pdf.NUMMER
     tp = a.get('teilprozess', False)
-    return dict(titel=a['titel'], breite=a['breite'], rand=2, randy=8, x0=38 if tp else 66, ohne_pool=True, teilprozess=tp, elemente=elemente, fluesse=fluesse, nummern=nummern,
+    return dict(titel=a['titel'], breite=a['breite'], rand=2, randy=8, x0=38 if tp else 66, ohne_pool=True, teilprozess=tp, aufruf=tp, elemente=elemente, fluesse=fluesse, nummern=nummern,
                 lanes=[dict(id=str(i), name=b[0][0], y0=b[1], y1=b[2], farbe=b[0][1]) for i, b in enumerate(a['bahnen'])])
 
 
@@ -201,7 +208,7 @@ def word(bilder):
         for reihe in bt.rows: reihe.cells[0].width = Cm(16); reihe._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
         p = bt.cell(0, 0).paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.keep_with_next = True; p.paragraph_format.space_after = Pt(4)
         p.add_run().add_picture(pfad, width=Pt(b))
-        doc.inline_shapes[-1]._inline.docPr.set('descr', 'BPMN-Diagramm: ' + a['titel'])
+        doc.inline_shapes[-1]._inline.docPr.set('descr', ('' if a['nr'] == '0' else 'BPMN-Diagramm: ') + a['titel'])
         p = bt.cell(1, 0).paragraphs[0]; p.style = doc.styles['Caption']; p.paragraph_format.keep_with_next = a['nr'] != '0'; p.add_run('Abbildung '); feld(p, ' SEQ Abbildung \\* ARABIC ', str(n))
         p.add_run(f": LCA Workflow, {a['titel']}" if a['nr'] == '0' else f": LCA Workflow, Abschnitt {a['nr']}: {a['titel']}")
         ab = doc.add_paragraph(); ab.paragraph_format.space_after = Pt(0); ab.paragraph_format.line_spacing = Pt(4); ab.paragraph_format.keep_with_next = a['nr'] != '0'   # trennt die beiden Tabellen, sonst fügt Word sie zusammen
@@ -223,7 +230,7 @@ def main():
     os.makedirs(ORDNER, exist_ok=True)
     pdf.AUFGABEN.add('abschnitt')
     UEBERSICHT['einleitung'] = ('Der Ablauf ist in zehn Abschnitte gegliedert. Die Abschnitte 1 und 2 bereiten vor, die Abschnitte 3 bis 10 laufen für jeden Modellstand. '
-                                'Abschnitt 8 zeigt das Office-Skript aus Schritt 7.1 im Detail. Blaue Kreise mit einer Zahl verweisen in den Bildern auf den Abschnitt, in dem es weitergeht.')
+                                'Abschnitt 8 zeigt das Office-Skript aus den Schritten 5.1 und 7.1 im Detail. Diese Übersicht ist vereinfacht, die folgenden Bilder sind BPMN 2.0 nach ISO/IEC 19510. Doppelkreise mit Pfeil (Link-Ereignisse) verbinden die Bilder: Der volle Pfeil springt zum leeren Pfeil mit demselben Namen, «zu 4.1» also zum Schritt 4.1.')
     gezeigt = {e for a in ABSCHNITTE for e in a['lage']}
     fehlt = [e for e in pdf.ALLE if e not in gezeigt]
     if fehlt: print('Nicht in den Bildern (in ABSCHNITTE ergänzen):', ', '.join(fehlt))

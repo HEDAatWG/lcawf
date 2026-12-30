@@ -9,11 +9,12 @@
  *   python werkzeuge/bilder_erstellen.py
  *
  * Koordinaten: x und y sind die Mitte des Elements in Zeichnungseinheiten (wie Punkte im PDF).
- * Typen (BPMN 2.0):
+ * Typen (BPMN 2.0, ISO/IEC 19510; Regeln dazu in README.md):
  *   start, ende                     Start- und Endereignis
  *   benutzer, service, skript,      Aufgaben: von Hand am Computer, automatisch, Skript,
  *   manuell                         ohne Computer
  *   teilprozess                     zugeklappter Teilprozess, öffnet das Diagramm in «diagramm»
+ *   aufruf                          Aufruf-Aktivität (dicker Rand): ruft ein Diagramm auf, das mehrmals gebraucht wird
  *   gateway                         exklusives Gateway (Entscheid oder Zusammenführung)
  *   datenobjekt, datenspeicher      Datei bzw. Ablage oder Datenbank (sammlung: true = mehrere Dateien)
  * Flüsse: art 'ablauf' (Sequenzfluss) oder 'daten' (Datenassoziation).
@@ -132,8 +133,8 @@ window.PROZESS = {
           werkzeuge: ['Flinker IFC Viewer for Excel'],
           unterlagen: [{ titel: 'Flinker: IFC Viewer Add-in für Excel (Dokumentation)', datei: 'https://docs.flinker.app/docs/ifc-viewer-for-microsoft-excel.html', art: 'link' }] },
 
-        { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IDS-Prüfung und Datenausgabe',
-          zeilen: ['IDS-Prüfung und', 'Datenausgabe'],
+        { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IFC prüfen und Daten ausgeben',
+          zeilen: ['IFC prüfen und', 'Daten ausgeben'],
           text: 'Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Danach gibt er alle Eigenschaften der Bauteile in die Mappe aus.',
           anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
           werkzeuge: ['Flinker IFC Viewer for Excel'],
@@ -146,8 +147,8 @@ window.PROZESS = {
         { id: 'ids-bericht', typ: 'datenobjekt', lane: 'im', x: 726, y: 560, titel: 'IDS-Prüfbericht', zeilen: ['IDS-Prüfbericht', 'Tabelle in Excel'],
           text: 'Das Ergebnis der IDS-Prüfung als flache Tabelle in der Mappe. Sie belegt, welche Anforderungen das IFC erfüllt, und bleibt mit der Mappe abgelegt.' },
 
-        { id: 'abfuellen', typ: 'skript', lane: 'im', x: 852, y: 460, titel: 'Export einlesen («Aktualisieren»)',
-          zeilen: ['Export einlesen', '(Office-Skript)'],
+        { id: 'abfuellen', typ: 'aufruf', lane: 'im', x: 852, y: 460, titel: 'Export einlesen (Office-Skript)',
+          zeilen: ['Export einlesen', '(Office-Skript)'], diagramm: 'office-skript',
           text: 'Der erste Lauf des Office-Skripts «Aktualisieren». Es liest den Export des Viewers direkt und füllt Materialliste, Bauteilkatalog, Bauteile und Masterliste. Alle Angaben kommen aus dem Modell.',
           anleitung: ['Das neue Blatt «IFC Properties» offen lassen.', 'In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
           siehe: ['skript'],
@@ -221,9 +222,9 @@ window.PROZESS = {
         { id: 'aenderungen', typ: 'datenobjekt', lane: 'im', x: 1534, y: 560, titel: 'Eigene Eingaben',
           text: 'Die Liste «Eigene Eingaben» im Blatt «Annahmen» enthält jede Eingabe, die vom Modell oder vom Standard abweicht, mit Modellwert und Eingabe. «Aktualisieren» führt sie bei jedem Lauf nach. Sie dient auch zum Übernehmen in den nächsten Stand. Power BI zeigt die Änderungen später zur Einordnung der Ergebnisse.' },
 
-        { id: 'skript', typ: 'teilprozess', lane: 'im', x: 1660, y: 460, titel: 'Office-Skript «Aktualisieren»',
-          zeilen: ['Office-Skript', '«Aktualisieren»'], diagramm: 'office-skript',
-          text: 'Das Office-Skript rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben erhalten, solange der Modellwert dazu gleich bleibt, und stehen gesammelt im Blatt «Annahmen».',
+        { id: 'skript', typ: 'aufruf', lane: 'im', x: 1660, y: 460, titel: 'Ökobilanz rechnen (Office-Skript)',
+          zeilen: ['Ökobilanz rechnen', '(Office-Skript)'], diagramm: 'office-skript',
+          text: 'Der zweite Lauf desselben Office-Skripts «Aktualisieren», jetzt mit den Eingaben. Es rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben erhalten, solange der Modellwert dazu gleich bleibt, und stehen gesammelt im Blatt «Annahmen».',
           anleitung: ['In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
           hinweise: ['Office-Skripte liegen nicht in der Mappe, sondern als .osts-Datei. Im SharePoint-Ordner «Office-Skripte» sind sie für alle zugänglich.'],
           werkzeuge: ['Microsoft Excel, Automatisieren'],
@@ -242,9 +243,9 @@ window.PROZESS = {
             'Wenn nötig in Materialliste oder Bauteilkatalog übersteuern und das Skript erneut ausführen.'
           ] },
 
-        { id: 'anpassung', typ: 'gateway', lane: 'im', x: 1878, y: 460, titel: 'Anpassung nötig?',
-          zeilen: ['Anpassung', 'nötig?'], beschriftung: { x: 1906, y: 496, anker: 'start' },
-          text: 'Muss in Excel noch etwas angepasst werden, geht es zurück zum Anreichern. Zeigt sich ein Fehler im Modell, geht er als BCF-Datei an die Autor:in. Sonst wird die Mappe zur Freigabe geteilt.' },
+        { id: 'anpassung', typ: 'gateway', lane: 'im', x: 1878, y: 460, titel: 'Ergebnisse in Ordnung?',
+          zeilen: ['Ergebnisse', 'in Ordnung?'], beschriftung: { x: 1906, y: 496, anker: 'start' },
+          text: 'Sind die Ergebnisse in Ordnung, wird die Mappe zur Freigabe geteilt. Ist eine Eingabe in Excel falsch, geht es zurück zum Anreichern. Ist das Modell falsch, geht der Fehler als BCF-Datei an die Autor:in.' },
 
         { id: 'ablegen', typ: 'benutzer', lane: 'im', x: 1748, y: 555, titel: 'Mappe zur Freigabe teilen',
           zeilen: ['Mappe zur', 'Freigabe teilen'],
@@ -305,8 +306,8 @@ window.PROZESS = {
           ],
           werkzeuge: ['Microsoft Power BI'] },
 
-        { id: 'ende', typ: 'ende', lane: 'pl', x: 2214, y: 700, titel: 'Dashboard bereit',
-          text: 'Die Ergebnisse der Variante bzw. des Standes stehen freigegeben im Dashboard zur Verfügung.' }
+        { id: 'ende', typ: 'ende', lane: 'pl', x: 2214, y: 700, titel: 'Varianten verglichen', zeilen: ['Varianten', 'verglichen'],
+          text: 'Die Variante bzw. der Stand ist freigegeben, steht im Dashboard und ist mit den anderen verglichen.' }
       ],
       fluesse: [
         { von: 'start', nach: 'modell' },
@@ -330,9 +331,9 @@ window.PROZESS = {
         { von: 'werte', nach: 'skript' },
         { von: 'skript', nach: 'ergebnisse' },
         { von: 'ergebnisse', nach: 'anpassung' },
-        { von: 'anpassung', nach: 'zusammen-werte', label: 'ja', labelBei: [1871, 428, 'end'], punkte: [[1878, 440], [1878, 395], [1438, 395], [1438, 440]] },
-        { von: 'anpassung', nach: 'ablegen', label: 'nein', labelBei: [1871, 500, 'end'], punkte: [[1878, 480], [1878, 506], [1748, 506], [1748, 524]] },
-        { von: 'anpassung', nach: 'bcf', label: 'Modellfehler', labelBei: [1954, 400, 'start'], punkte: [[1898, 460], [1948, 460], [1948, 312], [1150, 312], [1150, 354], [1126, 354]] },
+        { von: 'anpassung', nach: 'zusammen-werte', label: 'Eingabe falsch', labelBei: [1871, 388, 'end'], punkte: [[1878, 440], [1878, 395], [1438, 395], [1438, 440]] },
+        { von: 'anpassung', nach: 'ablegen', label: 'ja', labelBei: [1871, 500, 'end'], punkte: [[1878, 480], [1878, 506], [1748, 506], [1748, 524]] },
+        { von: 'anpassung', nach: 'bcf', label: 'Modell falsch', labelBei: [1954, 400, 'start'], punkte: [[1898, 460], [1948, 460], [1948, 312], [1150, 312], [1150, 354], [1126, 354]] },
         { von: 'ablegen', nach: 'freigabe' },
         { von: 'freigabe', nach: 'freigegeben' },
         { von: 'freigegeben', nach: 'zusammen-werte', label: 'nein', labelBei: [1857, 752, 'start'], punkte: [[1850, 720], [1850, 765], [1438, 765], [1438, 480]] },
@@ -459,6 +460,7 @@ window.PROZESS = {
 
     'office-skript': {
       titel: 'Office-Skript «Aktualisieren»',
+      beschreibung: 'Das Skript läuft zweimal pro Stand: in Schritt 5.1 zum Einlesen des Exports und in Schritt 7.1 zum Rechnen mit den Eingaben. Darum ist es ein eigener Prozess, den beide Schritte aufrufen.',
       breite: 900, hoehe: 400,
       lanes: [{ id: 'skript-bahn', name: 'Office-Skript', werkzeug: 'Excel', y0: 40, y1: 370, farbe: 2 }],
       elemente: [
@@ -466,8 +468,8 @@ window.PROZESS = {
           text: 'Das Skript wird in Excel über «Automatisieren › Aktualisieren» gestartet.' },
         { id: 'lesen', typ: 'skript', lane: 'skript-bahn', x: 270, y: 205, titel: 'Daten lesen',
           text: 'Das Skript liest den Export des Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C, die Eingaben in Materialliste und Bauteilkatalog und die Liste der eigenen Eingaben. Jede Tabelle mit wenigen Abfragen.' },
-        { id: 'rechnen', typ: 'skript', lane: 'skript-bahn', x: 410, y: 205, titel: 'Rechnen ohne Excel',
-          text: 'Gerechnet wird nur mit den gelesenen Daten. Wo das Modell einen Wert hat, gilt er. Eine Eingabe übersteuert ihn. Fehlt er, wird er wo möglich aus der KBOB-Liste ergänzt.' },
+        { id: 'rechnen', typ: 'skript', lane: 'skript-bahn', x: 410, y: 205, titel: 'Tabellen berechnen',
+          text: 'Gerechnet wird ohne Excel, nur mit den gelesenen Daten. Wo das Modell einen Wert hat, gilt er. Eine Eingabe übersteuert ihn. Fehlt er, wird er wo möglich aus der KBOB-Liste ergänzt.' },
         { id: 'schreiben', typ: 'skript', lane: 'skript-bahn', x: 550, y: 205, titel: 'Tabellen schreiben',
           text: 'Die vier Tabellen und die Liste der eigenen Eingaben werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.' },
         { id: 'dropdowns', typ: 'skript', lane: 'skript-bahn', x: 690, y: 205, titel: 'Dropdowns setzen',

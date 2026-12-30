@@ -19,8 +19,8 @@ let fehler = 0, hinweise = 0;
 const F = (...a) => { fehler++; console.log('FEHLER  ', ...a); };
 const H = (...a) => { hinweise++; console.log('HINWEIS ', ...a); };
 
-const TYPEN = ['start', 'ende', 'benutzer', 'service', 'skript', 'manuell', 'teilprozess', 'gateway', 'datenobjekt', 'datenspeicher'];
-const AUFGABE = ['benutzer', 'service', 'skript', 'manuell', 'teilprozess'];
+const TYPEN = ['start', 'ende', 'benutzer', 'service', 'skript', 'manuell', 'teilprozess', 'aufruf', 'gateway', 'datenobjekt', 'datenspeicher'];
+const AUFGABE = ['benutzer', 'service', 'skript', 'manuell', 'teilprozess', 'aufruf'];
 const HALB = { aufgabe: [52, 31], gateway: [20, 20], start: [16, 16], ende: [16, 16], datenobjekt: [13, 17], datenspeicher: [20, 18] };
 const halb = e => HALB[AUFGABE.includes(e.typ) ? 'aufgabe' : e.typ] || [0, 0];
 const IDFORM = /^[a-z0-9-]+$/;
@@ -56,7 +56,8 @@ for (const [did, d] of Object.entries(P.diagramme)) {
       const z = e.zeilen || [];
       if (z.length > 3 || z.some(s => s.length > 19)) F(wo + ': zeilen zu lang (höchstens 3 Zeilen mit 19 Zeichen)');
     }
-    if (e.typ === 'teilprozess' && !P.diagramme[e.diagramm]) F(wo + ': Teilprozess ohne gültiges diagramm');
+    if (['teilprozess', 'aufruf'].includes(e.typ) && !P.diagramme[e.diagramm]) F(wo + ': ' + e.typ + ' ohne gültiges diagramm');
+    if (e.typ === 'teilprozess' && Object.values(P.diagramme).flatMap(q => q.elemente).filter(q => q.diagramm === e.diagramm).length > 1) F(wo + ': Ablauf wird mehrmals gebraucht, dafür typ «aufruf» verwenden (ISO/IEC 19510, 10.3.6)');
     (e.offen || []).forEach(t => H(wo + ': noch offen: ' + t));
     (e.unterlagen || []).forEach(u => datei(u.datei, wo));
     (e.siehe || []).forEach(id => { if (!quelle.includes("id: '" + id + "'")) F(wo + ': siehe «' + id + '» gibt es nicht'); });
@@ -69,7 +70,7 @@ for (const [did, d] of Object.entries(P.diagramme)) {
   }
   // Flüsse
   const idx = Object.fromEntries(d.elemente.map(e => [e.id, e]));
-  const aus = {};
+  const aus = {}, ein = {};
   for (const f of d.fluesse) {
     const wo = did + ': Fluss ' + f.von + ' → ' + f.nach, a = idx[f.von], b = idx[f.nach];
     if (!a || !b) { F(wo + ': Element fehlt in diesem Diagramm'); continue; }
@@ -80,6 +81,7 @@ for (const [did, d] of Object.entries(P.diagramme)) {
       if (a.typ === 'ende') F(wo + ': ein Endereignis hat keinen Ausgang');
       if (b.typ === 'start') F(wo + ': ein Startereignis hat keinen Eingang');
       (aus[f.von] = aus[f.von] || []).push(f);
+      (ein[f.nach] = ein[f.nach] || []).push(f);
       if (!f.punkte && a.x !== b.x && a.y !== b.y) H(wo + ': nicht gerade, wird automatisch geknickt; mit punkte genau festlegen');
     } else if (art === 'daten') {
       if (!daten(a) && !daten(b)) F(wo + ': Datenassoziation ohne Datenobjekt oder Datenspeicher');
@@ -87,7 +89,13 @@ for (const [did, d] of Object.entries(P.diagramme)) {
     if (f.label && f.label.length > 14) H(wo + ': label länger als 14 Zeichen');
   }
   for (const e of d.elemente) {
-    const o = aus[e.id] || [];
+    const o = aus[e.id] || [], i = ein[e.id] || [];
+    // Verbindungsregeln nach ISO/IEC 19510 (10.5.2, 10.5.3, 10.6.1)
+    if (e.typ === 'start' && !o.length) F(did + '/' + e.id + ': Startereignis ohne Ausgang');
+    if (e.typ === 'ende' && !i.length) F(did + '/' + e.id + ': Endereignis ohne Eingang');
+    if (e.typ === 'gateway' && o.length < 2 && i.length < 2) F(did + '/' + e.id + ': ein Gateway muss verzweigen oder zusammenführen');
+    if (e.typ === 'gateway' && o.length > 1 && i.length > 1) H(did + '/' + e.id + ': verzweigt und führt zusammen, besser zwei Gateways');
+    if (AUFGABE.includes(e.typ) && !i.length) H(did + '/' + e.id + ': Aufgabe ohne Eingang');
     if (e.typ === 'gateway' && o.length > 1 && o.some(f => !f.label)) H(did + '/' + e.id + ': Gateway mit mehreren Ausgängen, nicht alle beschriftet');
     if (AUFGABE.includes(e.typ) && !o.length) H(did + '/' + e.id + ': Aufgabe ohne Ausgang');
   }

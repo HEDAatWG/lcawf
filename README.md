@@ -1,7 +1,7 @@
 # LCA Workflow
 
 Alles Technische der Bachelorarbeit «Ökobilanz des Tragwerks nach SIA 2032, von den Modelldaten zum
-Dashboard»: das interaktive Prozessmodell (BPMN 2.0), die Office-Skripte der Excel-Mappe und ihre
+Dashboard»: das interaktive Prozessmodell (BPMN 2.0, ISO/IEC 19510), die Office-Skripte der Excel-Mappe und ihre
 Dokumentation. Die Seite dient als Übersicht und als Anleitung für neue Nutzerinnen und Nutzer.
 
 Online: <https://hedaatwg.github.io/lcawf/>
@@ -95,7 +95,7 @@ Ein Element ist ein Eintrag in `elemente` eines Diagramms in `daten/prozess.js`:
 - `id`: nur Kleinbuchstaben, Ziffern und `-`. Sie steht in der Adresse, z. B. `index.html#export`,
   und lässt sich so aus der Arbeit direkt verlinken.
 - `typ` (BPMN): `start`, `ende`, `benutzer` (von Hand am Computer), `service` (automatisch),
-  `skript`, `manuell` (ohne Computer), `teilprozess`, `gateway` (exklusiv), `datenobjekt`, `datenspeicher`.
+  `skript`, `manuell` (ohne Computer), `teilprozess`, `aufruf`, `gateway` (exklusiv), `datenobjekt`, `datenspeicher`.
 - `x`, `y`: Mitte des Elements. Eine Aufgabe ist 104 × 62 gross, ein Gateway 40 × 40.
 - `zeilen`: optional, bricht den Titel von Hand um, z. B. `['Daten exportieren', '(Voreinstellung)']`.
 - `beschriftung`: optional für Gateways, Ereignisse und Daten: `{ x, y, anker: 'start' | 'middle' | 'end' }`.
@@ -124,8 +124,28 @@ Punkte selbst angeben: erster Punkt auf dem Rand der Quelle, letzter auf dem Ran
 1. Unter `diagramme` ein neues Diagramm mit eigener id, Bahnen, Elementen und Flüssen anlegen
    (Vorlage: `office-skript`).
 2. Im übergeordneten Diagramm ein Element mit `typ: 'teilprozess'` und `diagramm: '<id>'` setzen.
+   Wird derselbe Ablauf an mehreren Stellen gebraucht, überall `typ: 'aufruf'` verwenden.
 
-Der Teilprozess öffnet sich über das Detailfeld oder mit Doppelklick, die Adresse ist `#<id>`.
+Der Ablauf öffnet sich über das Detailfeld oder mit Doppelklick, die Adresse ist `#<id>`.
+
+## Regeln für das BPMN
+
+Massgebend ist ISO/IEC 19510:2013 (BPMN 2.0.1). Die Namensregeln stammen aus Freund/Rücker,
+«Praxishandbuch BPMN», 7. Auflage. Die Norm schreibt keine Namen vor.
+
+| Regel | Quelle |
+|---|---|
+| Zwischen dem Namen einer Bahn und ihrem Inhalt steht keine Linie, beim Pool schon | Norm 10.8 und 9.3 |
+| Ein mehrmals gebrauchter Ablauf ist eine Aufruf-Aktivität mit dickem Rand | Norm 10.3.6, Buch 2.8.2 |
+| Startereignis ohne Eingang, Endereignis ohne Ausgang, beide immer zusammen | Norm 10.5.2 und 10.5.3 |
+| Ein Gateway verzweigt oder führt zusammen, für beides zwei Gateways | Norm 10.6.1, Buch 2.3.1 |
+| Fortsetzung in einem anderen Bild der Arbeit: Link-Ereignis, Doppelkreis mit Pfeil, beide Enden gleich benannt | Norm 10.5.4, Buch 2.6.8 |
+| Zustand eines Datenobjekts in eckigen Klammern, z. B. «Excel-Mappe [abgefüllt]» | Norm 10.4.1 |
+| Aufgaben heissen Objekt + Verb («IFC exportieren»), Ereignisse Objekt + Zustand («Projekt bereit») | Buch 2.2 und 6.1.3 |
+| Gateway als Frage, jede Antwort steht an ihrem Ausgang | Buch 2.3.1 |
+
+Die Schrittnummern, die Farben und die Zeile mit den Werkzeugen sind Ergänzungen, die die Norm
+erlaubt (2.2.3 und 7.5). `pruefen.js` prüft die Verbindungsregeln und den mehrmals gebrauchten Ablauf.
 
 ## Nummern der Schritte
 
