@@ -20,7 +20,7 @@ Spaltenzuordnung.
 | Quelle | „Modell“, „KBOB Vx“ oder „Modell (nicht in Vx)“; „–“ ohne KBOB-ID |
 | Bilanzrelevant | Nein, wenn der Name genau „Air“ oder „Luft“ ist (fest im Skript, `MATERIAL_OHNE_WIRKUNG`) |
 | Bewehrbar | Klasse = „Concrete“ und KBOB-Bezeichnung enthält nicht `Annahme: Kennung unbewehrter Beton` („Mager“) |
-| Holzständer | Ja, wenn Anteil > 0 und Name oder KBOB-Bezeichnung `Annahme: Kennung Schichten mit Holzständern` enthält („Staenderkonstruktion_gedaemmt“); gilt für alle Bauteile mit diesem Material |
+| Holzständer | Ja, wenn mindestens eine Schicht mit diesem Material im Bauteilkatalog einen Holzständeranteil hat (Abschnitt 10) |
 | Status | Nicht bilanzrelevant / Kennwerte fehlen (keine KBOB-ID) / Dichte fehlt / Faktor prüfen (UBP = 0 oder UBP/THG ausserhalb 100–10'000) / OK |
 
 ## 2 Bauteil (je Element)
@@ -45,7 +45,7 @@ Spaltenzuordnung.
 | Volumenanteil | Schichtdicke / Summe Schichtdicken (0, wenn Summe 0) · Profilfläche / Summe · 1/Anzahl · 1 |
 | Volumen Material | Volumen Bauteil × Volumenanteil |
 | Dichte | verwendete Dichte, wenn Material bilanzrelevant und > 0; sonst leer |
-| Holzständer-Anteil | `Annahme: Holzständeranteil`, wenn Material „Holzständer = Ja“; sonst 0 |
+| Holzständer-Anteil | Eingabe im Bauteilkatalog je Bauteiltyp und Schicht; leer = 0 (Abschnitt 10) |
 | Masse | Volumen Material × (1 − Holzständer-Anteil) × Dichte; leer ohne Volumen oder Dichte |
 | THG, UBP, PEnr Material | Masse × verwendeter Faktor |
 | C biogen | Masse × C biogen verwendet + C biogen Holz |
@@ -53,7 +53,8 @@ Spaltenzuordnung.
 | Wirkung Bewehrung | Bewehrung × Faktoren des `Annahme: Armierungsstahl` (KBOB-Liste, Suche über die Bezeichnung) |
 | Masse Holz | Volumen Material × Holzständer-Anteil × Dichte des `Annahme: Holzständer (Material)` (KBOB-Liste über die Bezeichnung) |
 | Wirkung Holz | Masse Holz × Faktoren dieses Holzes; C biogen ebenso |
-| Summen je Zeile | Masse/THG/UBP/PEnr gesamt = Material + Bewehrung + Holz |
+| Schalung | eigene Zeile je geschaltem Bauteil (Abschnitt 10) |
+| Summen | THG/UBP/PEnr gesamt = Material + Bewehrung + Holz + Schalung; Masse ohne Schalung |
 | Lebensdauer | die des Bauteils |
 | THG pro Jahr | THG gesamt / Lebensdauer (leer ohne Lebensdauer) |
 | Prüfhinweis | Material nicht in Faktorentabelle / Status des Materials / Kein Volumen / Schichtdicke 0 / Anteil geschätzt (gleichmässig) / OK |
@@ -95,14 +96,14 @@ Geprüft: Mit abgeschalteter Ergänzung liefert das Script für das Hybrid-Model
 Tabelle `T_Bauteile` (je Bauteil) übernimmt die Grössen der früheren Bauteilbilanz (Volumen,
 Quellen, Abweichungen, Flächen, Summen, Prüfhinweis); geprüft: dieselben Werte bei allen 1154
 Bauteilen. Die QS-Prüfungen, die Annahmen und die Schlüsselzahlen sind Formeln auf
-`T_Masterliste`, `T_Bauteile` und `T_Materialliste`. Schlüssel für Power BI sind die Nummern
-`Bauteil-Nr` und `Material-Nr` (Power BI unterscheidet keine Gross-/Kleinschreibung,
-IFC-GlobalIds schon).
+`T_Masterliste`, `T_Bauteile` und `T_Materialliste`. In Power BI hängen alle Tabellen über
+die Spalte «Stand» (Dateiname der Mappe) an `T_Projekt`. Nie über die GlobalId verknüpfen: Power BI
+unterscheidet keine Gross-/Kleinschreibung, IFC-GlobalIds schon.
 
 Beschlossener Aufbau:
 
-- Bewehrung und Holzständer werden in der Masterliste eigene Zeilen mit eigenem Material
-  (Armierungsstahl bzw. Holz aus der Materialliste) statt Zusatzspalten.
+- Bewehrung, Holzständer und Schalung werden in der Masterliste eigene Zeilen mit eigenem Material
+  (Armierungsstahl, Holz bzw. Schalungsplatte aus der Materialliste) statt Zusatzspalten.
 - Lebensdauer gilt je Schicht: Modell → Anhang C → Übersteuerung im Bauteilkatalog.
 - Das Material einer Schicht kann im Bauteilkatalog je Typ und Schicht ersetzt werden
   (nur Materialien aus der Materialliste).
@@ -138,11 +139,12 @@ Faktoren je m²: Wirkung = Schichtfläche × Faktor.
 ## 7 Summen aus der Masterliste
 
 Die Masterliste ist die Grundlage aller Ergebnisse. Die anderen Tabellen summieren ihre Zeilen
-(Hauptzeilen = Schicht, Profil oder Material, also ohne die Zeilen Bewehrung und Holzständer):
+(Hauptzeilen = Schicht, Profil oder Material, also ohne die Zeilen Bewehrung, Holzständer und Schalung):
 
 | Tabelle | Spalten | Summe über |
 |---|---|---|
-| Bauteile | Masse, THG, UBP, PEnr, C biogen, THG pro Jahr | alle Zeilen des Bauteils |
+| Bauteile | THG, UBP, PEnr, C biogen, THG pro Jahr | alle Zeilen des Bauteils |
+| Bauteile | Masse | alle Zeilen des Bauteils ohne Schalung |
 | Bauteile | Summe Volumenanteile, Bewehrbare Zeilen | Hauptzeilen des Bauteils |
 | Bauteilkatalog | Anzahl Bauteile, Volumen Material | Hauptzeilen mit diesem Katalog-Schlüssel |
 | Materialliste | Zeilen in Masterliste, Volumen in Masterliste | alle Zeilen mit diesem Material |
@@ -174,6 +176,8 @@ Diese Werte gelten mit Mengenquelle Revit. Seit Vorlage v5 ist Qto der Standard:
 Hybrid ergibt 2186.666 t (bei den Stabbauteilen `IfcMember` ist das Qto-Volumen 0.06 m³ kleiner). Den 88 Belägen
 fehlt Qto, dort gilt das Revit-Volumen.
 
+Diese Werte sind ohne Schalung. Mit Schalung stehen sie in Abschnitt 10.
+
 Verkleidete Stützen teilt das Skript nach Profilfläche auf, die Anteile stimmen mit den Profilen im IFC überein.
 
 ## 9 Eingaben über Modellstände hinweg
@@ -199,3 +203,58 @@ ein neuer Export in dieselbe Mappe kommt.
 - **Annahme zur Typ-ID:** Sie bleibt beim Umbenennen eines Typs in Revit gleich. Ein neu angelegter Typ hat eine neue ID und
   wird als «nicht gefunden» gemeldet. Stand 2 des
   Beispielprojekts bestätigt gleiche IDs bei unveränderten Typen. Umbenannt wurde dort kein Typ, das ist noch zu prüfen.
+
+## 10 Holzständer und Schalung
+
+**Holzständer.** Der Holzständeranteil (Volumenanteil, 0 bis 100 %) ist eine Eingabe im Bauteilkatalog, je Bauteiltyp und
+Schicht. Leer heisst 0 %. Er ersetzt die frühere Annahme, die für alle Schichten mit einem bestimmten Material galt.
+
+- Volumen und Fläche der Schicht × (1 − Anteil) bleiben beim Material der Schicht.
+- Volumen × Anteil wird eine eigene Zeile «Holzständer» mit dem Holz aus `Annahme: Holzständer (Material)`.
+- Ein Anteil ausserhalb 0 bis 100 % zählt als 0, der Prüfhinweis meldet «Holzständeranteil ungültig».
+
+**Schalung.** Masse = Bauteilfläche × geschalte Seiten × Dicke der Platte ÷ Nutzungen × Rohdichte der Platte.
+Wirkung = Masse × Faktoren der Platte.
+
+| Bauteil | Geschalte Seiten |
+|---|---|
+| Wand mit eBKP-H C02 | 2 |
+| Decke (`IfcSlab`) mit eBKP-H C04 | 1 |
+| Bodenplatte, Stütze, Träger, Belag | 0 |
+| Typname enthält `Annahme: Kennung vorfabrizierte Bauteile` („vorfab“) | 0 |
+
+- Nur Bauteile mit einer bewehrbaren Betonschicht, also ohne Magerbeton. Je Bauteil gibt es höchstens eine Zeile «Schalung».
+- Wände und Decken ohne eBKP-H-Nummer werden wie C02 bzw. C04 behandelt.
+- Standard der Vorlage: 3- und 5-Schicht Massivholzplatte, 2.7 cm, 5 Nutzungen (Quelle: Anleitung LCA-Tool Greg 2024.1,
+  Folie 25). Abschaltbar mit `Annahme: Schalung berücksichtigen`.
+- Das Volumen bleibt leer, der biogene Kohlenstoff ist 0 und die Masse zählt nicht zum Total, weil die Platten nicht im
+  Gebäude bleiben.
+- Die Lebensdauer ist die des Bauteils.
+
+Geprüft am 30.12.2026 mit der aktuellen Vorlage (Mengenquelle Qto): Die Schalung ist für jedes Bauteil unabhängig
+nachgerechnet. Ohne Schalung ergeben sich die Werte aus Abschnitt 8.
+
+| Modell | THG ohne Schalung | Schalung | THG gesamt |
+|---|---|---|---|
+| Beispielprojekt 2, Stand 1 | 539.416 t | 9.318 t (61 Bauteile) | 548.734 t |
+| Beispielprojekt 2, Stand 2 | 540.472 t | 9.318 t (61 Bauteile) | 549.791 t |
+| Hybrid | 2186.666 t | 14.544 t (142 Bauteile) | 2201.210 t |
+
+## 11 Ergänzungen ausserhalb des Modells
+
+Vorarbeiten, Hülle, Ausbau und Gebäudetechnik rechnet die Mappe mit Formeln im Blatt «Eingaben_Ergänzungen» (Tabelle
+`T_Ergaenzungen`), nicht das Skript: Menge × Vorprojektwert je Einheit und Jahr (SIA 2032, Anhang D) × Amortisationszeit.
+Sie stehen nicht in der Masterliste. Die Vorprojektwerte enthalten weder UBP noch Masse noch biogenen Kohlenstoff, diese
+Totale gelten darum nur für das Modell. Die Übersicht zählt Modell und Ergänzungen zusammen, in Power BI macht das die Abfrage «Bilanz».
+
+## 12 Betrieb und Mobilität
+
+Auch diese beiden Blätter rechnen mit Formeln. Nutzungskategorie, Bauvorhaben und EBF kommen für Ergänzungen, Betrieb,
+Mobilität und Grenzwertvergleich aus denselben Feldern in «Eingaben_Allgemein».
+
+- **Betrieb** zählt erst, wenn Nutzungskategorie, beide Heizsysteme und die Gebäudehüllzahl (oder der Heizwärmebedarf)
+  eingegeben sind.
+- **Mobilität** zählt erst, wenn für jede Personengruppe der Nutzung PE und THG eingetragen sind, 0 wenn es sie nicht gibt.
+- Fehlt einer der beiden Bereiche, zeigen Grenzwerte_Rechner und Power BI kein Total nach SIA 390/1.
+- **Erdwärmesonde:** QS 48 meldet, wenn die Position in den Ergänzungen und das Heizsystem im Betrieb nicht zusammenpassen.
+- **Photovoltaik und Solarkollektoren** zählen in der Erstellung, im Betrieb gibt es dafür keine Gutschrift.

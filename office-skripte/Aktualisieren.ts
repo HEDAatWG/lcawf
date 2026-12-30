@@ -11,10 +11,11 @@
  *
  * Die vier Tabellen
  *   Materialliste   ein Material pro Zeile: Kennwerte (Dichte, THG, PEnr, UBP ...) und ihre Quelle
- *   Bauteilkatalog  ein Bauteiltyp × Schicht bzw. Profil pro Zeile: Material, Dicke, Lebensdauer
+ *   Bauteilkatalog  ein Bauteiltyp × Schicht bzw. Profil pro Zeile: Material, Dicke, Lebensdauer,
+ *                   Bewehrungsgehalt, Holzständeranteil
  *   Bauteile        ein Bauteil pro Zeile: Volumen, Fläche, Prüfhinweise, Summen
- *   Masterliste     ein Bauteil × Schicht bzw. Profil pro Zeile, dazu Bewehrung und Holzständer
- *                   als eigene Zeilen: Menge, Kennwerte, Wirkung, Lebensdauer
+ *   Masterliste     ein Bauteil × Schicht bzw. Profil pro Zeile, dazu Bewehrung, Holzständer und
+ *                   Schalung als eigene Zeilen: Menge, Kennwerte, Wirkung, Lebensdauer
  *
  * Grundsätze
  *   - Wo das Modell einen Wert hat, gilt er. Eine Eingabe (gelbe Spalte) übersteuert ihn; fehlt er,
@@ -25,7 +26,7 @@
  *   - Die Liste der Eingaben sichert auch: ihre Zeilen in die Liste einer neuen Mappe kopieren und
  *     das Script starten. Die Felder werden wieder ausgefüllt.
  *   - Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich. So zeigen die Formeln
- *     der Mappe (QS_Prüfungen, Annahmenliste ...) weiter auf sie.
+ *     der Mappe (Übersicht, QS, Annahmen ...) weiter auf sie.
  *
  * Geschwindigkeit: Jede Abfrage an Excel (z.B. getValues) ist ein Rundgang zwischen Script und
  * Mappe und kostet Zeit. Das Script liest deshalb jede Tabelle mit wenigen Abfragen, rechnet ohne
@@ -106,6 +107,7 @@ const KB_COLS = [  // Bauteilkatalog
   "Lebensdauer Modell (a)", "Lebensdauer Anhang C (a)", "Lebensdauer Eingabe (a)",
   "Lebensdauer (a)",
   "Bewehrungsgehalt Modell (kg/m3)", "Bewehrungsgehalt Eingabe (kg/m3)", "Bewehrungsgehalt (kg/m3)",
+  "Holzständeranteil Eingabe (%)", "Holzständeranteil (%)",
   "Volumen Material (m3)", "Typ-ID", "Vorkommen",
 ];
 // Liste der Eingaben auf dem Blatt Annahmen: eine Zeile je Eingabe
@@ -118,6 +120,7 @@ const KB_EINGABEN: { [eingabe: string]: string } = {
   "Material (Wahl)": "Material Modell", "Schichtdicke Eingabe (m)": "Schichtdicke Modell (m)",
   "Lebensdauer Eingabe (a)": "Lebensdauer Modell (a)",
   "Bewehrungsgehalt Eingabe (kg/m3)": "Bewehrungsgehalt Modell (kg/m3)",
+  "Holzständeranteil Eingabe (%)": "",  // kein Modellwert
 };
 const ML_EINGABEN: { [eingabe: string]: string } = {
   "KBOB-Kategorie (Wahl)": "KBOB-ID Modell", "KBOB-Material (Wahl)": "KBOB-ID Modell",
@@ -204,9 +207,12 @@ interface Settings {
   bewAktiv: string;           // Bewehrung berücksichtigen: "Ja" / "Nein"
   bewStahl: string;           // KBOB-Bezeichnung des Armierungsstahls
   kennungMager: string;       // Text in der KBOB-Bezeichnung von unbewehrtem Beton
-  holzAnteil: number;         // Volumenanteil der Holzständer (0..1)
-  holzKennung: string;        // Text im Material der Schichten mit Holzständern
   holzMaterial: string;       // KBOB-Bezeichnung des Holzes der Ständer
+  schalungAktiv: string;      // Schalung berücksichtigen: "Ja" / "Nein"
+  schalungMaterial: string;   // KBOB-Bezeichnung der Schalungsplatte
+  schalungDicke: number;      // Dicke der Platte (m)
+  schalungNutzungen: number;  // Nutzungen je Platte
+  schalungKennung: string;    // Typname enthält diesen Text: vorfabriziert, keine Schalung
   tolVol: number;             // Toleranz Volumen Revit zu Qto (Anteil, z.B. 0.05)
   tolDicke: number;           // Toleranz Summe Schichtdicken zu Bauteildicke (m)
   tolFlaeche: number;         // Toleranz Fläche Qto zu Volumen/Dicke (Anteil)
@@ -284,9 +290,10 @@ function readInput(workbook: ExcelScript.Workbook, viewer: ViewerExport): Input 
     kbobVersion: text("LCA_KBOB_Version"),
     lebensdauerQuelle: text("LCA_Lebensdauer_Quelle"), amortVariante: text("LCA_Amort_Variante"),
     bewAktiv: text("LCA_Bew_Aktiv"), bewStahl: text("LCA_Bew_Stahl"),
-    kennungMager: text("LCA_Kennung_Mager"), holzAnteil: zahl("LCA_Holz_Anteil"),
-    holzKennung: text("LCA_Holz_Kennung"),
-    holzMaterial: text("LCA_Holz_Material"), tolVol: zahl("LCA_Tol_Vol"),
+    kennungMager: text("LCA_Kennung_Mager"), holzMaterial: text("LCA_Holz_Material"),
+    schalungAktiv: text("LCA_Schalung_Aktiv"), schalungMaterial: text("LCA_Schalung_Material"),
+    schalungDicke: zahl("LCA_Schalung_Dicke"), schalungNutzungen: zahl("LCA_Schalung_Nutzungen"),
+    schalungKennung: text("LCA_Schalung_Kennung"), tolVol: zahl("LCA_Tol_Vol"),
     tolDicke: zahl("LCA_Tol_Dicke"), tolFlaeche: zahl("LCA_Tol_Flaeche"),
   };
 
@@ -739,6 +746,9 @@ function compute(inp: Input): Output {
   const andereZahl = zahl(/statt \d+ Bauteile/);
 
   const total = (col: string) => master.reduce((sum, r) => sum + (num(r[col]) || 0), 0);
+  // Masse ohne Schalung, wie in der Übersicht: die Platten bleiben nicht im Gebäude
+  const masse = master.reduce((sum, r) =>
+    sum + (r["Komponente"] === "Schalung" ? 0 : num(r["Masse (kg)"]) || 0), 0);
   return {
     materialliste: { headers: ML_COLS, rows: mlRows.map((r) => toRow(ML_COLS, r)) },
     katalog: { headers: KB_COLS, rows: katRows.map((r) => toRow(KB_COLS, r)) },
@@ -754,7 +764,7 @@ function compute(inp: Input): Output {
       `Masterliste: ${master.length} Zeilen, Bauteile: ${baRows.length}, ` +
         `Katalog: ${katRows.length}, Materialliste: ${mlRows.length}`,
       `THG ${(total("THG (kg CO2e)") / 1000).toFixed(3)} t CO2e, ` +
-        `Masse ${(total("Masse (kg)") / 1000).toFixed(3)} t, ` +
+        `Masse ${(masse / 1000).toFixed(3)} t, ` +
         `UBP ${(total("UBP") / 1e6).toFixed(3)} Mio., ` +
         `PEnr ${(total("PEnr (kWh)") / 1000).toFixed(3)} MWh, ` +
         `C biogen ${(total("C biogen (kg C)") / 1000).toFixed(3)} t`,
@@ -810,7 +820,7 @@ interface Material {
   kbobIdModell: string; kbobNameModell: string;
   modell: { dichte: number | null; thg: number | null; pe: number | null; ubp: number | null };
   inputs: Row;                // Eingabespalten der bisherigen Materialliste
-  defaultKbob: string;        // KBOB-Bezeichnung aus den Annahmen (Armierungsstahl, Holz)
+  defaultKbob: string;        // KBOB-Bezeichnung aus den Annahmen (Armierungsstahl, Holz, Schalung)
   // verwendete Werte (setKennwerte):
   kbobId: string; kbobName: string;
   mengenbezugModell: string;  // "Volumen", wenn das Modell eine Rohdichte hat
@@ -819,7 +829,8 @@ interface Material {
   dichte: number | null; flaechengewicht: number | null;
   thg: number | null; pe: number | null; ubp: number | null; c: number;
   quelle: string;             // Quellen der Kennwerte, z.B. "Modell; KBOB V9.0 (Modell-ID)"
-  bilanzrelevant: boolean; bewehrbar: boolean; holzstaender: boolean;
+  bilanzrelevant: boolean; bewehrbar: boolean;
+  holzstaender: boolean;      // mindestens eine Schicht mit Holzständeranteil (buildMasterliste)
   status: string;             // "OK", "Kennwerte fehlen", "Dichte fehlt" ...
 }
 
@@ -876,7 +887,7 @@ function buildMaterials(inp: Input, kbob: KbobEntry[], offen: Annahme[]): Materi
     };
   }
 
-  // 3. Armierungsstahl und Holz der Holzständer aus den Annahmen, falls nicht im Modell
+  // 3. Armierungsstahl, Holz der Holzständer und Schalung aus den Annahmen, falls nicht im Modell
   const ensure = (kbobName: string, herkunft: string) => {
     if (kbobName === "") return;
     if (list.some((x) => x.imModell && same(x.kbobNameModell, kbobName))) return;
@@ -889,6 +900,7 @@ function buildMaterials(inp: Input, kbob: KbobEntry[], offen: Annahme[]): Materi
   };
   ensure(s.bewStahl, "Annahmen (Bewehrung)");
   ensure(s.holzMaterial, "Annahmen (Holzständer)");
+  if (same(s.schalungAktiv, "Ja")) ensure(s.schalungMaterial, "Annahmen (Schalung)");
 
   // 4. Eingaben: bisherige prüfen, dann die eines früheren Standes einsetzen
   for (const mat of list) {
@@ -1027,8 +1039,6 @@ function setKennwerte(mat: Material, kbob: KbobEntry[], s: Settings) {
   mat.bilanzrelevant = !MATERIAL_OHNE_WIRKUNG.some((n) => same(mat.name, n));
   mat.bewehrbar = BETON_KLASSEN.some((k) => same(mat.klasse, k))
     && (s.kennungMager === "" || !contains(mat.kbobName, s.kennungMager));
-  mat.holzstaender = s.holzAnteil > 0 && s.holzKennung !== "" && mat.bilanzrelevant
-    && (contains(mat.name, s.holzKennung) || contains(mat.kbobName, s.holzKennung));
 
   // Status: was fehlt oder auffällt. "Faktor prüfen" ist eine Plausibilitätsprüfung: UBP = 0
   // oder UBP/THG ausserhalb 100 bis 10'000 deutet auf einen falschen Kennwert hin.
@@ -1509,8 +1519,9 @@ interface Menge {
 }
 
 /**
- * Masterliste: je Teil (Schicht, Profil, Material) eine Hauptzeile, dazu bei bewehrbaren
- * Schichten eine Zeile Bewehrung und bei Schichten mit Holzständern eine Zeile Holzständer.
+ * Masterliste: je Teil (Schicht, Profil, Material) eine Hauptzeile, dazu bei bewehrbaren Schichten
+ * eine Zeile Bewehrung, bei Schichten mit Holzständern eine Zeile Holzständer und je geschaltem
+ * Bauteil eine Zeile Schalung.
  * Wirkung = Masse × Faktor (bei Faktoren je m2: Schichtfläche × Faktor).
  */
 function buildMasterliste(
@@ -1519,13 +1530,16 @@ function buildMasterliste(
 ): Row[] {
   const byName: { [nameLower: string]: Material } = {};
   for (const m of materials) byName[m.name.toLowerCase()] = m;
-  // Armierungsstahl und Holz der Holzständer laut Annahmen: das Material des Modells mit dieser
-  // KBOB-Bezeichnung, sonst das Material mit diesem Namen (von buildMaterials ergänzt)
+  // Armierungsstahl, Holz der Holzständer und Schalungsplatte laut Annahmen: das Material des
+  // Modells mit dieser KBOB-Bezeichnung, sonst das Material mit diesem Namen (von buildMaterials
+  // ergänzt)
   const ausAnnahmen = (kbobName: string) => (kbobName === "" ? undefined
     : materials.find((m) => m.imModell && same(m.kbobNameModell, kbobName))
       || byName[kbobName.toLowerCase()]);
   const rebar = ausAnnahmen(s.bewStahl);
   const holz = ausAnnahmen(s.holzMaterial);
+  const schalung = same(s.schalungAktiv, "Ja") ? ausAnnahmen(s.schalungMaterial) : undefined;
+  const geschalt: { [id: string]: boolean } = {};  // Schalung nur einmal je Bauteil
   const bewehrungAktiv = same(s.bewAktiv, "Ja");
 
   const rows: Row[] = [];
@@ -1552,8 +1566,11 @@ function buildMasterliste(
     const ld = lebensdauer(num(k["Lebensdauer Eingabe (a)"]), el, s);
     const ldJahre = num(ld.wert);
 
-    // d) Anteil der Holzständer an dieser Schicht (Annahmen)
-    const h = mat && mat.holzstaender ? s.holzAnteil : 0;
+    // d) Anteil der Holzständer an dieser Schicht (Eingabe im Bauteilkatalog)
+    const anteilHolz = holzAnteil(k);
+    if (anteilHolz === null) hints.push("Holzständeranteil ungültig (0 bis 100 %)");
+    const h = anteilHolz || 0;
+    if (h > 0 && mat) mat.holzstaender = true;  // Spalte Holzständer der Materialliste
 
     // Eine Zeile der Masterliste. Hauptzeile: Komponente des Teils (Schicht, Profil, Material).
     const zeile = (komponente: string, material: Material | undefined, volumen: number | null,
@@ -1593,11 +1610,11 @@ function buildMasterliste(
         "THG-Faktor (kg CO2e/kg)": material && material.thg !== null ? material.thg : "",
         "UBP-Faktor (UBP/kg)": material && material.ubp !== null ? material.ubp : "",
         "PEnr-Faktor (kWh/kg)": material && material.pe !== null ? material.pe : "",
-        "C biogen-Faktor (kg C/kg)": material ? material.c : "",
+        "C biogen-Faktor (kg C/kg)": !material ? "" : komponente === "Schalung" ? 0 : material.c,
         "THG (kg CO2e)": thg,
         "UBP": wirkung(material ? material.ubp : null),
         "PEnr (kWh)": wirkung(material ? material.pe : null),
-        "C biogen (kg C)": wirkung(material ? material.c : null),
+        "C biogen (kg C)": komponente === "Schalung" ? 0 : wirkung(material ? material.c : null),
         "Lebensdauer (a)": ld.wert, "Quelle Lebensdauer": ld.quelle,
         "THG pro Jahr (kg CO2e/a)": ldJahre !== null && ldJahre > 0 && typeof thg === "number"
           ? thg / ldJahre : "",
@@ -1613,8 +1630,9 @@ function buildMasterliste(
     const fg = mat && mat.bilanzrelevant && flaechenMaterial && mat.flaechengewicht !== null
       ? mat.flaechengewicht : null;
     const volHaupt = m.volumen === null ? null : m.volumen * (1 - h);  // ohne Holzständer
+    const flHaupt = m.flaeche === null ? null : m.flaeche * (1 - h);   // ebenso die Fläche
     const masse = flaechenMaterial
-      ? (m.flaeche === null || fg === null ? null : m.flaeche * fg)
+      ? (flHaupt === null || fg === null ? null : flHaupt * fg)
       : (volHaupt === null || dichte === null ? null : volHaupt * dichte);
     if (!mat) hints.push("Material nicht in Materialliste");
     else if (["OK", "Nicht bilanzrelevant", "Faktor prüfen"].indexOf(mat.status) >= 0) {
@@ -1633,7 +1651,7 @@ function buildMasterliste(
     const bewEingabe = num(k["Bewehrungsgehalt Eingabe (kg/m3)"]);
     const bewehrung = bewEingabe !== null ? bewEingabe : el ? el.bewehrung : null;
     if (bewehrbar && el && bewehrung === null) hints.push("Bewehrungsgehalt fehlt");
-    rows.push(zeile(p.komponente, mat, volHaupt, masse, dichte === null ? "" : dichte, m.flaeche,
+    rows.push(zeile(p.komponente, mat, volHaupt, masse, dichte === null ? "" : dichte, flHaupt,
       hints.length ? hints.join("; ") : "OK"));
 
     // f) Bewehrung: Bewehrungsgehalt (kg/m3) × Volumen der Schicht, mit dem Armierungsstahl
@@ -1648,6 +1666,21 @@ function buildMasterliste(
       const dHolz = holz && holz.dichte !== null ? holz.dichte : null;
       rows.push(zeile("Holzständer", holz, volHolz, dHolz === null ? null : volHolz * dHolz,
         dHolz === null ? "" : dHolz, null, dHolz === null ? "Holz ohne Dichte" : "OK"));
+    }
+
+    // h) Schalung: einmal je Bauteil, bei der ersten Betonschicht. Volumen leer und Kohlenstoff 0,
+    //    weil die Platten nicht im Gebäude bleiben.
+    const seiten = schalungsSeiten(el, s);
+    if (schalung && el && seiten > 0 && mat && mat.bewehrbar && !geschalt[el.id]) {
+      geschalt[el.id] = true;
+      const volPlatte = el.flaeche !== null && s.schalungNutzungen > 0
+        ? el.flaeche * seiten * s.schalungDicke / s.schalungNutzungen : null;
+      const dPlatte = schalung.dichte;
+      rows.push(zeile("Schalung", schalung, null,
+        volPlatte === null || dPlatte === null ? null : volPlatte * dPlatte,
+        dPlatte === null ? "" : dPlatte, null,
+        volPlatte === null ? "Keine Fläche"
+          : dPlatte === null || schalung.thg === null ? "Schalung ohne Kennwerte" : "OK"));
     }
   }
   const gezaehlt: { [bauteilMaterial: string]: boolean } = {};
@@ -1719,9 +1752,26 @@ function anhangCGewaehlt(s: Settings): boolean {
   return contains(s.lebensdauerQuelle, "Anhang C");
 }
 
-/** Hauptzeile eines Teils? (nicht Bewehrung oder Holzständer) */
+/** Holzständeranteil einer Katalogzeile (0 bis 1). Leer = 0; null = ungültige Eingabe. */
+function holzAnteil(k: Row): number | null {
+  const eingabe = k["Holzständeranteil Eingabe (%)"];
+  if (str(eingabe) === "") return 0;
+  const h = num(eingabe);
+  return h !== null && h >= 0 && h <= 1 ? h : null;
+}
+
+/** Geschalte Seiten: Betonwand 2, Betondecke 1, sonst 0 (Bodenplatte, vorfabrizierter Typ ...). */
+function schalungsSeiten(el: Bauteil | undefined, s: Settings): number {
+  if (!el || (s.schalungKennung !== "" && contains(el.katalogTyp, s.schalungKennung))) return 0;
+  const gruppe = (g: string) => same(el.ebkpNr, "nicht zugeordnet")
+    || el.ebkpNr.toUpperCase().startsWith(g);
+  if (/^IfcWall/i.test(el.klasse)) return gruppe("C02") ? 2 : 0;
+  return same(el.klasse, "IfcSlab") && gruppe("C04") ? 1 : 0;
+}
+
+/** Hauptzeile eines Teils? (nicht Bewehrung, Holzständer oder Schalung) */
 function isHauptzeile(r: Row): boolean {
-  return r["Komponente"] !== "Bewehrung" && r["Komponente"] !== "Holzständer";
+  return ["Bewehrung", "Holzständer", "Schalung"].indexOf(str(r["Komponente"])) < 0;
 }
 
 // -----------------------------------------------------------------------------
@@ -1779,6 +1829,7 @@ function katalogRows(katalog: { [key: string]: Row }, master: Row[], s: Settings
       : bewModell === "uneinheitlich" ? "je Bauteil" : bewModell;
     return merge(k, {
       "Bewehrungsgehalt (kg/m3)": bew,
+      "Holzständeranteil (%)": holzAnteil(k) || 0,
       "Anzahl Bauteile": Object.keys(x.bauteile).length, "Material": x.material,
       "Schichtdicke (m)": x.dicke, "Lebensdauer (a)": ld,
       "Volumen Material (m3)": x.volumen,
@@ -1813,7 +1864,7 @@ function bauteileRows(
       if (r["Prüfhinweis"] !== "OK") x.hinweise++;
       if (contains(r["Prüfhinweis"], "Bewehrungsgehalt fehlt")) x.ohneBewehrung++;
     }
-    x.masse += num(r["Masse (kg)"]) || 0;
+    if (r["Komponente"] !== "Schalung") x.masse += num(r["Masse (kg)"]) || 0;
     x.thg += num(r["THG (kg CO2e)"]) || 0;
     x.ubp += num(r["UBP"]) || 0;
     x.pe += num(r["PEnr (kWh)"]) || 0;
@@ -1940,7 +1991,7 @@ function writeTable(workbook: ExcelScript.Workbook, name: string, data: Table,
   data.headers.forEach((h, i) => {
     const column = body.getColumn(i);
     const textOnly = !isInput(h) && data.rows.every((r) => typeof r[i] !== "number");
-    column.setNumberFormat(textOnly ? "@" : "General");
+    column.setNumberFormat(h.endsWith("(%)") ? "0.0%" : textOnly ? "@" : "General");
     if (!farbig) return;
     const color = columnColor(h);
     if (color === "") column.getFormat().getFill().clear();
@@ -1962,6 +2013,7 @@ function writeTable(workbook: ExcelScript.Workbook, name: string, data: Table,
 /**
  * Dropdowns der Eingabespalten: KBOB-Kategorie und -Material in der Materialliste (Listen auf
  * dem Blatt "Listen"), Mengenbezug, und im Bauteilkatalog die Materialien der Materialliste.
+ * Dazu die Gültigkeitsprüfung für den Holzständeranteil.
  */
 function writeDropdowns(workbook: ExcelScript.Workbook, materialliste: ExcelScript.Range,
   katalog: ExcelScript.Range, out: Output) {
@@ -2007,6 +2059,20 @@ function writeDropdowns(workbook: ExcelScript.Workbook, materialliste: ExcelScri
     + `0,MAX(1,COUNTIF(LCA_Liste_KatSpalte,${zelle})),1)`);
   dropdown(ml("Mengenbezug (Wahl)"), "Volumen,Fläche");
   dropdown(katalog.getColumn(KB_COLS.indexOf("Material (Wahl)")), "=LCA_Materialnamen");
+
+  // 4. Holzständeranteil: nur Werte von 0 bis 100 %
+  const anteil = katalog.getColumn(KB_COLS.indexOf("Holzständeranteil Eingabe (%)"))
+    .getDataValidation();
+  anteil.clear();
+  anteil.setRule({
+    decimal: {
+      formula1: "0", formula2: "1", operator: ExcelScript.DataValidationOperator.between,
+    },
+  });
+  anteil.setErrorAlert({
+    showAlert: true, style: ExcelScript.DataValidationAlertStyle.stop, title: "Holzständeranteil",
+    message: "Wert zwischen 0 % und 100 % eingeben.",
+  });
 }
 
 /**

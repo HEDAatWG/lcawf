@@ -33,31 +33,40 @@ die Spalten einer Ergebnistabelle ab, bricht es mit einer Meldung ab, ohne etwas
 | Export des IFC Viewers | Blatt «IFC Properties» mit den Spalten `GlobalId`, `Entity` und `IfcMaterial…` (Tabellenname beliebig) |
 | Import und Ansicht | benannte Zellen `LCA_Imp_…` und `LCA_Mappe_ID` (Blatt Spaltenzuordnung), Pivots `P_Material` und `P_Bauteilkatalog` (Blatt Ansicht) |
 | Zuordnung und Grundlagen | `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` |
-| Annahmen (benannte Zellen) | `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Holz_Anteil`, `LCA_Holz_Material`, `LCA_Holz_Kennung`, `LCA_Kennung_Mager`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
+| Annahmen (benannte Zellen) | `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Kennung_Mager`, `LCA_Holz_Material`, `LCA_Schalung_Aktiv`, `LCA_Schalung_Material`, `LCA_Schalung_Dicke`, `LCA_Schalung_Nutzungen`, `LCA_Schalung_Kennung`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
 | Eingaben (gelesen und erhalten) | `T_Materialliste`, `T_Bauteilkatalog`, benannte Zellen `EIN_…` der Eingabeblätter (Liste in `T_Eingabefelder`) |
 | Eingaben sichern und übernehmen | `T_Eingaben` (Blatt Annahmen, gelesen und geschrieben) |
 | Ergebnisse (geschrieben) | `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile`, `T_Masterliste` |
 
-Die Vorlage dazu ist `Oekobilanz_template_v5.xlsx` (nur lokal in `lokal/vorlagen/`).
-Mappen aus den Vorlagen v2 und v3 laufen mit diesem Skript nicht, ihnen fehlt die Tabelle `T_Eingaben`.
+Die Vorlage dazu ist `NNNN_TA-NrIndex_yymmdd_Oeko_template.xlsx` (nur lokal in `lokal/vorlagen/`).
+Mappen aus älteren Vorlagen (bis v5) laufen mit diesem Skript nicht: Im Bauteilkatalog fehlen die Spalten für den
+Holzständeranteil, das Skript bricht mit einer Meldung ab. Ihre Eingaben lassen sich über die Liste «Eigene Eingaben»
+in eine neue Mappe übernehmen. Der frühere Holzständeranteil im Blatt «Eingaben_Allgemein» gehört nicht dazu, er ist
+neu im Bauteilkatalog je Schicht einzutragen.
 
-### Blätter der Vorlage v5
+### Blätter der Vorlage
 
-| Sichtbar | Inhalt |
-|---|---|
-| Anleitung | Methodik, Schlüsselzahlen, Ablauf, Blattübersicht |
-| Eingaben_Allgemein, Materialliste, Bauteilkatalog | Eingaben |
-| Ansicht | Summen nach Material und nach Bauteil, Klick zeigt die Bauteile im Viewer |
-| Masterliste | Ergebnis je Bauteil und Schicht |
-| QS | 53 Prüfungen, darunter die auffälligen Bauteile |
-| Annahmen | feste Annahmen, darunter die Liste «Eigene Eingaben» |
-| Check_390_1 | Bauvorhaben und Nutzung wählen, Vergleich mit den Richtwerten |
-| Spaltenzuordnung | letzter Import und Zuordnung der Spalten |
-| IFC Properties | Export des Viewers, kommt beim Export dazu |
+Die Farbe des Blattregisters zeigt die Gruppe. Alle Blätter sind eingeblendet, die grauen braucht es im Alltag nicht.
 
-Ausgeblendet sind Eingaben_Ergänzungen (Vorarbeiten und Gebäudetechnik), Eingaben_Betrieb, Eingaben_Mobilität,
-Bauteile, KBOB_Materialien, Amortisation, Vorprojektwerte, Listen und Eingabefelder. Einblenden: Rechtsklick auf ein
-Blattregister, «Einblenden». Sie rechnen auch ausgeblendet mit.
+| Gruppe (Farbe) | Blatt | Inhalt |
+|---|---|---|
+| Start (dunkelgrün) | Übersicht | Totale mit Bewehrung, Schalung und Ergänzungen, Elementgruppen, Zahl der QS-Meldungen, Tabelle `T_Projekt` für Power BI |
+| | Anleitung | Methodik, Ablauf, Blattübersicht |
+| Eingabe (ocker) | Eingaben_Allgemein | Mengen, KBOB-Version, Lebensdauer, EBF, Geschossfläche und Gebäudevolumen, Armierung, Holzständer, Schalung, Nutzung |
+| | Materialliste, Bauteilkatalog | Eingaben je Material und je Schicht, auch der Holzständeranteil |
+| | Eingaben_Ergänzungen | Vorarbeiten, Hülle, Ausbau und Gebäudetechnik nach SIA 2032, Anhang D. Rechnet mit Formeln, ohne Skript |
+| | Eingaben_Betrieb, Eingaben_Mobilität | Betrieb und Mobilität nach SIA 390/1, ebenfalls mit Formeln |
+| Kontrolle (rot) | Spaltenzuordnung | letzter Import und Zuordnung der Spalten |
+| | QS | 56 Prüfungen, darunter die auffälligen Bauteile |
+| | Annahmen | feste Annahmen, darunter die Liste «Eigene Eingaben» |
+| Ergebnis (blau) | Ansicht | Summen nach Material und nach Bauteil, Klick zeigt die Bauteile im Viewer |
+| | Grenzwerte_Rechner | Vergleich mit SIA 390/1, Minergie, ECO und SNBS |
+| | Masterliste, Bauteile | Ergebnis je Bauteil und Schicht (mit Bewehrung, Holzständer und Schalung) und je Bauteil |
+| | Power_BI | Abfragen und Measures in Modulen, zum Einfügen in die Power-BI-Vorlagen |
+| Grundlagen (dunkelgrau) | Grenzwerte, KBOB_Materialien, Amortisation, Vorprojektwerte | Grenzwerte und Kennwerte |
+| Hintergrund (hellgrau) | Vergleich_Tools, Übernahme, Minergie_SNBS, Listen, Eingabefelder | Vergleich mit anderen Werkzeugen und Hilfsblätter, für ein Projekt nicht nötig |
+
+Das Blatt «IFC Properties» kommt mit dem Export des Viewers dazu. Die Reihenfolge der Blätter ist frei, ihre Namen nicht.
 
 ### Export aus dem Viewer
 

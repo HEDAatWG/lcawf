@@ -24,7 +24,7 @@
 window.PROZESS = {
   titel: 'LCA Workflow',
   untertitel: 'Ökobilanz des Tragwerks nach SIA 2032, von den Modelldaten bis zum Dashboard',
-  stand: '29.12.2026',
+  stand: '30.12.2026',
   adresse: 'https://hedaatwg.github.io/lcawf/',   // Online-Adresse, für Links im PDF
   pdf: 'dokumente/lca-workflow-bpmn.pdf',         // erzeugt mit: python werkzeuge/pdf_erstellen.py
   einstieg: [
@@ -134,14 +134,14 @@ window.PROZESS = {
 
         { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IDS-Prüfung und Datenausgabe',
           zeilen: ['IDS-Prüfung und', 'Datenausgabe'],
-          text: 'Mit einem vorbereiteten IDS gibt der Viewer die nötigen Daten aus. Im gleichen Schritt prüft er die Qualität des IFC gegen die Informationsanforderungen im IDS. Das Ergebnis steht als flache Tabelle in der Mappe.',
-          anleitung: ['Das vorbereitete IDS laden.', 'Prüfung starten und das Ergebnis ansehen.', 'Die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
+          text: 'Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Danach gibt er alle Eigenschaften der Bauteile in die Mappe aus.',
+          anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
           werkzeuge: ['Flinker IFC Viewer for Excel'],
-          unterlagen: [{ titel: 'ISO 19650: IDS als Informationsanforderung', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
+          unterlagen: [{ titel: 'IDS-Datei für die Modellprüfung (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/ids/lca-modellpruefung.ids', art: 'link' }, { titel: 'ISO 19650: IDS als Informationsanforderung', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
 
         { id: 'ids-datei', typ: 'datenobjekt', lane: 'im', x: 726, y: 350, titel: 'IDS-Datei',
           beschriftung: { x: 745, y: 354, anker: 'start' },
-          text: 'Die vorbereitete IDS-Datei (Information Delivery Specification). Sie hält die Informationsanforderungen maschinenlesbar fest: welche Daten das IFC enthalten muss und welche ausgegeben werden.' },
+          text: 'Die vorbereitete IDS-Datei (Information Delivery Specification). Sie hält die Informationsanforderungen maschinenlesbar fest: eBKP-H-Nummer, Ökowerte und Rohdichte der Materialien, Material je Bauteil und Schicht.' },
 
         { id: 'ids-bericht', typ: 'datenobjekt', lane: 'im', x: 726, y: 560, titel: 'IDS-Prüfbericht', zeilen: ['IDS-Prüfbericht', 'Tabelle in Excel'],
           text: 'Das Ergebnis der IDS-Prüfung als flache Tabelle in der Mappe. Sie belegt, welche Anforderungen das IFC erfüllt, und bleibt mit der Mappe abgelegt.' },
@@ -208,10 +208,11 @@ window.PROZESS = {
 
         { id: 'werte', typ: 'benutzer', lane: 'im', x: 1534, y: 460, titel: 'Modell in Excel anreichern',
           zeilen: ['Modell in Excel', 'anreichern'],
-          text: 'Das Modell wird in Excel mit Daten angereichert oder verändert, zum Beispiel Ständeranteil bei Holzrahmenwänden, Material der Armierung, Aushubvolumen, Folienmaterial, Fläche Baugrubenabschluss und Energiebezugsfläche.',
+          text: 'Das Modell wird in Excel mit Daten angereichert oder verändert, zum Beispiel Holzständeranteil, Material der Armierung, Schalung, Folienmaterial und Energiebezugsfläche. Was im Tragwerksmodell fehlt, etwa Aushub, Fassade oder Gebäudetechnik, lässt sich mit Vorprojektwerten nach SIA 2032 ergänzen.',
           anleitung: [
-            'Im Blatt «Eingaben_Allgemein» die Vorgaben setzen, zum Beispiel Armierungsstahl und Holzständeranteil.',
-            'Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer oder Bewehrungsgehalt. Leer heisst: Der Modellwert gilt.',
+            'Im Blatt «Eingaben_Allgemein» die Vorgaben setzen, zum Beispiel Armierungsstahl, Schalung, Energiebezugsfläche und Nutzungskategorie.',
+            'Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer, Bewehrungsgehalt oder Holzständeranteil. Leer heisst: Der Modellwert gilt, beim Holzständeranteil 0 %.',
+            'Wenn nötig im Blatt «Eingaben_Ergänzungen» Vorarbeiten, Hülle, Ausbau und Gebäudetechnik mit «Ja» zuschalten. Dafür braucht es kein Skript.',
             '«Aktualisieren» hält jede Eingabe in der Liste «Eigene Eingaben» im Blatt «Annahmen» fest.'
           ],
           hinweise: ['Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).'],
@@ -236,7 +237,8 @@ window.PROZESS = {
           text: 'Die Ergebnisse werden geprüft. Materialliste und Bauteilkatalog lassen sich übersteuern, zum Beispiel über die KBOB-Auswahl, die Schichtdicke oder die Lebensdauer.',
           anleitung: [
             'Status und Prüfhinweise in Materialliste und Bauteilen durchgehen.',
-            'Die QS-Prüfungen der Mappe kontrollieren.',
+            'Im Blatt «Übersicht» die Totale und die Elementgruppen ansehen, im Blatt «QS» die Prüfungen.',
+            'Im Blatt «Grenzwerte_Rechner» die Bilanz mit SIA 390/1, Minergie, ECO und SNBS vergleichen.',
             'Wenn nötig in Materialliste oder Bauteilkatalog übersteuern und das Skript erneut ausführen.'
           ] },
 
@@ -265,7 +267,7 @@ window.PROZESS = {
         { id: 'freigabe', typ: 'benutzer', lane: 'pl', x: 1748, y: 700, titel: 'Stand prüfen und freigeben',
           zeilen: ['Stand prüfen', 'und freigeben'],
           text: 'Die Projektleitung prüft den geteilten Stand nach dem Vier-Augen-Prinzip: IDS-Prüfbericht, QS-Prüfungen, Liste der eigenen Eingaben und die wichtigsten Kennzahlen.',
-          anleitung: ['IDS-Prüfbericht und QS-Prüfungen der Mappe ansehen.', 'Die Liste «Eigene Eingaben» im Blatt «Annahmen» durchgehen.', 'Freigeben oder mit Begründung zurückweisen.'] },
+          anleitung: ['IDS-Prüfbericht und das Blatt «Übersicht» mit Totalen und QS-Meldungen ansehen.', 'Die Liste «Eigene Eingaben» im Blatt «Annahmen» durchgehen.', 'Freigeben oder mit Begründung zurückweisen.'] },
 
         { id: 'freigegeben', typ: 'gateway', lane: 'pl', x: 1850, y: 700, titel: 'Freigegeben?',
           beschriftung: { x: 1850, y: 662, anker: 'middle' },
@@ -284,8 +286,8 @@ window.PROZESS = {
 
         { id: 'laden', typ: 'benutzer', lane: 'im', x: 2116, y: 555, titel: 'Daten laden',
           text: 'Power BI liest mit dem Connector «SharePoint-Ordner» alle Mappen aus «03_Veroeffentlicht» und fasst Dateien mit gleichem Aufbau zusammen.',
-          anleitung: ['Projekt.pbix öffnen und die Daten aktualisieren.', 'Im Power Query nach «03_Veroeffentlicht» und Endung .xlsx filtern.'],
-          hinweise: ['Power BI übernimmt die Spalten der ersten Datei als Vorlage. Prüfen, ob Spalten fehlen, die nur in anderen Dateien vorkommen.'],
+          anleitung: ['Projekt.pbix öffnen und die Daten aktualisieren.', 'Der Parameter «Ordner» zeigt auf «03_Veroeffentlicht» des Projekts. Jede Mappe darin wird ein Stand.', 'Die Abfragen sind Module im Blatt «Power_BI» der Mappe: Bilanz, SIA 390/1, Labels, Betrieb und Mobilität, Kontrolle. Jede Power-BI-Vorlage enthält nur die Module, die sie braucht.', 'Die Grenzwerte (T_GW_…) kommen aus einer einzigen Mappe.'],
+          hinweise: ['Fehlt eine Tabelle in einer älteren Mappe, fehlt dort nur dieser Teil. Prüfen, ob alle Stände erscheinen.'],
           werkzeuge: ['Microsoft Power BI'],
           unterlagen: [{ titel: 'Microsoft: Connector SharePoint-Ordner', datei: 'https://learn.microsoft.com/power-query/connectors/sharepointfolder', art: 'link' }] },
 
@@ -432,7 +434,7 @@ window.PROZESS = {
         { id: 'pv-pbi', typ: 'benutzer', lane: 'pv-im', x: 450, y: 210, titel: 'Power-BI-Vorlage wählen und öffnen',
           zeilen: ['Power-BI-Vorlage', 'wählen und öffnen'],
           text: 'Je nach Zweck und Adressaten wird eine der Power-BI-Vorlagen gewählt und als Projekt.pbix im Projektordner gespeichert.',
-          anleitung: ['Die passende Power-BI-Vorlage wählen.', 'Öffnen und als Projekt.pbix im Projektordner speichern.', 'Die Datenquelle auf «03_Veroeffentlicht» des Projektordners setzen.'],
+          anleitung: ['Die passende Power-BI-Vorlage wählen.', 'Öffnen und als Projekt.pbix im Projektordner speichern.', 'Beim Öffnen die Parameter eingeben: Ordner «03_Veroeffentlicht» des Projekts und die Mappe mit den Grenzwerten.'],
           werkzeuge: ['Microsoft Power BI'] },
         { id: 'pv-vorlagen', typ: 'datenobjekt', sammlung: true, lane: 'pv-im', x: 450, y: 126, titel: 'Power-BI-Vorlagen',
           beschriftung: { x: 469, y: 130, anker: 'start' },
@@ -469,14 +471,14 @@ window.PROZESS = {
         { id: 'schreiben', typ: 'skript', lane: 'skript-bahn', x: 550, y: 205, titel: 'Tabellen schreiben',
           text: 'Die vier Tabellen und die Liste der eigenen Eingaben werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.' },
         { id: 'dropdowns', typ: 'skript', lane: 'skript-bahn', x: 690, y: 205, titel: 'Dropdowns setzen',
-          text: 'Die Auswahllisten der Eingabespalten werden neu gesetzt, zum Beispiel KBOB-Kategorie und KBOB-Material.' },
+          text: 'Die Auswahllisten der Eingabespalten werden neu gesetzt, zum Beispiel KBOB-Kategorie und KBOB-Material. Beim Holzständeranteil sind nur Werte von 0 bis 100 % erlaubt.' },
         { id: 'skript-ende', typ: 'ende', lane: 'skript-bahn', x: 800, y: 205, titel: 'Tabellen aktuell',
           text: 'Alle Ergebnistabellen sind aktuell. Eine Kurzfassung steht im Ausgabefenster des Skripts.' },
 
         { id: 'in-roh', typ: 'datenobjekt', lane: 'skript-bahn', x: 180, y: 112, titel: 'Viewer-Export', beschriftung: { x: 180, y: 84, anker: 'middle' },
           text: 'Das Blatt «IFC Properties» aus dem IFC Viewer: eine Zeile je Bauteil, die Schichten nebeneinander in Spalten.' },
         { id: 'in-annahmen', typ: 'datenobjekt', lane: 'skript-bahn', x: 250, y: 112, titel: 'Annahmen', beschriftung: { x: 250, y: 84, anker: 'middle' },
-          text: 'Das Blatt mit den Vorgaben, zum Beispiel KBOB-Version, Mengenquelle, Armierungsstahl und Holzständeranteil.' },
+          text: 'Das Blatt mit den Vorgaben, zum Beispiel KBOB-Version, Mengenquelle, Armierungsstahl und Schalung.' },
         { id: 'in-kbob', typ: 'datenobjekt', lane: 'skript-bahn', x: 320, y: 112, titel: 'KBOB-Liste', beschriftung: { x: 320, y: 84, anker: 'middle' },
           text: 'KBOB-Ökobilanzdaten in mehreren Versionen und SIA 2032 Anhang C für die Lebensdauer.' },
         { id: 'in-eingaben', typ: 'datenobjekt', lane: 'skript-bahn', x: 390, y: 112, titel: 'Eingaben', beschriftung: { x: 390, y: 84, anker: 'middle' },
@@ -485,11 +487,11 @@ window.PROZESS = {
         { id: 't-materialliste', typ: 'datenobjekt', lane: 'skript-bahn', x: 445, y: 305, titel: 'Materialliste',
           text: 'Ein Material pro Zeile: Modellwerte, KBOB-Ergänzung, Eingaben und die verwendeten Kennwerte mit Quelle.' },
         { id: 't-bauteilkatalog', typ: 'datenobjekt', lane: 'skript-bahn', x: 515, y: 305, titel: 'Bauteilkatalog', beschriftung: { x: 515, y: 345, anker: 'middle' },
-          text: 'Ein Bauteiltyp mit einer Schicht oder einem Profil pro Zeile. Material und Lebensdauer lassen sich übersteuern.' },
+          text: 'Ein Bauteiltyp mit einer Schicht oder einem Profil pro Zeile. Material, Schichtdicke, Lebensdauer, Bewehrungsgehalt und Holzständeranteil lassen sich eingeben.' },
         { id: 't-bauteile', typ: 'datenobjekt', lane: 'skript-bahn', x: 585, y: 305, titel: 'Bauteile',
           text: 'Ein Bauteil pro Zeile: Volumen, Fläche, Quellen, Abweichungen, Summen und Prüfhinweis.' },
         { id: 't-masterliste', typ: 'datenobjekt', lane: 'skript-bahn', x: 655, y: 305, titel: 'Masterliste',
-          text: 'Ein Bauteil mit einer Schicht oder einem Profil pro Zeile, dazu Bewehrung und Holzständer als eigene Zeilen. Grundlage aller Summen.' }
+          text: 'Ein Bauteil mit einer Schicht oder einem Profil pro Zeile, dazu Bewehrung, Holzständer und Schalung als eigene Zeilen. Grundlage aller Summen.' }
       ],
       fluesse: [
         { von: 'skript-start', nach: 'lesen' },

@@ -193,7 +193,7 @@ Eine frühere Fassung fragte beim Lesen für jede Zeile neu nach. Beim Hybrid-Mo
 
 ## Das Skript «Aktualisieren»
 
-Die Datei `office-skripte/Aktualisieren.ts` hat rund 2 100 Zeilen in sieben Abschnitten:
+Die Datei `office-skripte/Aktualisieren.ts` hat rund 2 200 Zeilen in sieben Abschnitten:
 
 | Abschnitt | Inhalt |
 |---|---|
@@ -205,9 +205,9 @@ Die Datei `office-skripte/Aktualisieren.ts` hat rund 2 100 Zeilen in sieben Absc
 | 6 Schreiben | vier Tabellen als Werte, Liste der eigenen Eingaben, Auswahllisten, Angaben zum Import, Pivots |
 | 7 Hilfsfunktionen | Zahlen und Texte sicher umwandeln |
 
-Es liest den Export des IFC Viewers (Blatt «IFC Properties»), dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Eingaben_Allgemein», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Holz_Anteil`.
+Es liest den Export des IFC Viewers (Blatt «IFC Properties»), dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Eingaben_Allgemein», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Schalung_Aktiv`. Der Holzständeranteil steht je Bauteiltyp und Schicht im Bauteilkatalog.
 
-Es schreibt `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile` und `T_Masterliste`. Die Regeln dahinter stehen in `dokumente/rechenregeln.md`.
+Es schreibt `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile` und `T_Masterliste`. Bewehrung, Holzständer und Schalung sind in der Masterliste eigene Zeilen. Die Regeln dahinter stehen in `dokumente/rechenregeln.md`.
 
 Der Viewer schreibt eine Zeile je Bauteil, die Schichten stehen nebeneinander in Spalten. «Aktualisieren» macht daraus eine Zeile je Schicht. Die Spaltennamen stehen in der Spaltenzuordnung `T_Spalten` und lassen sich dort anpassen.
 
