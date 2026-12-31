@@ -51,7 +51,7 @@ window.PROZESS = {
     { titel: 'Daten einlesen und Qualität kontrollieren', schritte: ['abfuellen', 'kontrolle', 'qualitaet', 'bcf', 'anpassen'] },
     { titel: 'Eingaben übernehmen und Modell anreichern', schritte: ['frueher', 'uebernehmen', 'werte'] },
     { titel: 'Berechnen und Ergebnisse prüfen', schritte: ['skript', 'ergebnisse', 'anpassung'] },
-    { titel: 'Office-Skript «Aktualisieren» im Detail', schritte: ['lesen', 'rechnen', 'schreiben', 'dropdowns'] },
+    { titel: 'Office-Skript «Aktualisieren» im Detail', schritte: ['lesen', 'rechnen', 'schreiben', 'stand'] },
     { titel: 'Freigeben und veröffentlichen', schritte: ['ablegen', 'freigabe', 'freigegeben', 'veroeffentlichen'] },
     { titel: 'Varianten und Stände vergleichen', schritte: ['laden', 'vergleich'] }
   ],
@@ -59,7 +59,7 @@ window.PROZESS = {
   rundgang: ['gp-pflegen', 'gp-bauteile', 'pv-ordner', 'pv-pbi',
     'start', 'materialdatenbank', 'bauteilliste', 'modell', 'export', 'sharepoint-ifc', 'modell-ifc', 'vorlage', 'viewer', 'ids', 'ids-bericht',
     'abfuellen', 'workbook', 'kontrolle', 'qualitaet', 'bcf', 'anpassen', 'frueher', 'uebernehmen', 'werte', 'aenderungen',
-    'skript', 'ergebnisse', 'anpassung', 'lesen', 'rechnen', 'schreiben', 'dropdowns', 'ablegen', 'sp-geteilt', 'freigabe', 'freigegeben', 'veroeffentlichen', 'sp-veroeff',
+    'skript', 'ergebnisse', 'anpassung', 'lesen', 'rechnen', 'schreiben', 'stand', 'ablegen', 'sp-geteilt', 'freigabe', 'freigegeben', 'veroeffentlichen', 'sp-veroeff',
     'laden', 'vergleich', 'ende'],
 
   diagramme: {
@@ -139,7 +139,7 @@ window.PROZESS = {
         { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IFC prüfen und Daten ausgeben',
           zeilen: ['IFC prüfen und', 'Daten ausgeben'],
           text: 'Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Mängel werden gleich als Topics erfasst und als BCF-Datei gespeichert. Danach gibt der Viewer alle Eigenschaften der Bauteile in die Mappe aus.',
-          anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» als BCF-Datei speichern.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
+          anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» als BCF-Datei speichern.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».', 'Danach die Projektdaten (Projekt, Gebäude, Geschosse) ebenso mit «Save to Excel» ausgeben. Das ist freiwillig und ergibt ein zweites Blatt.'],
           werkzeuge: ['Flinker IFC Viewer for Excel'],
           unterlagen: [{ titel: 'IDS-Datei für die Modellprüfung (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/ids/lca-modellpruefung.ids', art: 'link' }, { titel: 'ISO 19650: IDS als Informationsanforderung', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
 
@@ -152,8 +152,8 @@ window.PROZESS = {
 
         { id: 'abfuellen', typ: 'aufruf', lane: 'im', x: 852, y: 460, titel: 'Export einlesen (Office-Skript)',
           zeilen: ['Export einlesen', '(Office-Skript)'], diagramm: 'office-skript',
-          text: 'Der erste Lauf des Office-Skripts «Aktualisieren». Es liest den Export des Viewers direkt und füllt Materialliste, Bauteilkatalog, Bauteile und Masterliste. Alle Angaben kommen aus dem Modell.',
-          anleitung: ['Das neue Blatt «IFC Properties» offen lassen.', 'In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
+          text: 'Der erste Lauf des Office-Skripts «Aktualisieren». Es liest den Export des Viewers direkt und füllt Materialliste, Bauteilkatalog, Bauteile und Masterliste. Die Projektdaten stellt es im Blatt «Projektdaten» untereinander dar. Alle Angaben kommen aus dem Modell.',
+          anleitung: ['Das Blatt «IFC Properties» mit den Bauteilen offen lassen.', 'In Excel «Automatisieren › Aktualisieren» ausführen.', 'Die Kurzfassung im Ausgabefenster lesen.'],
           siehe: ['skript'],
           unterlagen: [{ titel: 'Office-Skripte: Einführung (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' }],
           werkzeuge: ['Microsoft Excel, Automatisieren'] },
@@ -220,7 +220,8 @@ window.PROZESS = {
           anleitung: [
             'Im Blatt «Eingaben_Allgemein» die Vorgaben setzen, zum Beispiel Armierungsstahl, Schalung, Energiebezugsfläche und Nutzungskategorie.',
             'Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer, Bewehrungsgehalt oder Holzständeranteil. Leer heisst: Der Modellwert gilt, beim Holzständeranteil 0 %.',
-            'Wenn nötig im Blatt «Eingaben_Ergänzungen» Vorarbeiten, Hülle, Ausbau und Gebäudetechnik mit «Ja» zuschalten. Dafür braucht es kein Skript.',
+            'Wenn nötig im Blatt «Eingaben_Ergänzungen» Vorarbeiten, Hülle, Ausbau und Gebäudetechnik mit «Ja» zuschalten. Aushub, Baugrubenabschluss und Pfählung lassen sich direkt, über Masse oder aus dem Modell bestimmen. Dafür braucht es kein Skript.',
+            'Steht oben auf dem Blatt «Ergebnisse veraltet», sind Einstellungen oder Eingaben noch nicht eingerechnet. Das erledigt der nächste Schritt.',
             '«Aktualisieren» hält jede Eingabe in der Liste «Eigene Eingaben» im Blatt «Annahmen» fest.'
           ],
           hinweise: ['Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).'],
@@ -481,14 +482,14 @@ window.PROZESS = {
         { id: 'rechnen', typ: 'skript', lane: 'skript-bahn', x: 410, y: 205, titel: 'Tabellen berechnen',
           text: 'Gerechnet wird ohne Excel, nur mit den gelesenen Daten. Wo das Modell einen Wert hat, gilt er. Eine Eingabe übersteuert ihn. Fehlt er, wird er wo möglich aus der KBOB-Liste ergänzt.' },
         { id: 'schreiben', typ: 'skript', lane: 'skript-bahn', x: 550, y: 205, titel: 'Tabellen schreiben',
-          text: 'Die vier Tabellen und die Liste der eigenen Eingaben werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.' },
-        { id: 'dropdowns', typ: 'skript', lane: 'skript-bahn', x: 690, y: 205, titel: 'Dropdowns setzen',
-          text: 'Die Auswahllisten der Eingabespalten werden neu gesetzt, zum Beispiel KBOB-Kategorie und KBOB-Material. Beim Holzständeranteil sind nur Werte von 0 bis 100 % erlaubt.' },
+          text: 'Die vier Tabellen und die Liste der eigenen Eingaben werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich. Im Bauteilkatalog trennt eine dickere Linie die Bauteiltypen.' },
+        { id: 'stand', typ: 'skript', lane: 'skript-bahn', x: 690, y: 205, titel: 'Stand festhalten',
+          text: 'Das Skript trägt ein, mit welchen Einstellungen gerechnet wurde. Ändert danach jemand eine Einstellung oder Eingabe, zeigt die Mappe «Ergebnisse veraltet», bis das Skript wieder läuft.' },
         { id: 'skript-ende', typ: 'ende', lane: 'skript-bahn', x: 800, y: 205, titel: 'Tabellen aktuell',
           text: 'Alle Ergebnistabellen sind aktuell. Eine Kurzfassung steht im Ausgabefenster des Skripts.' },
 
         { id: 'in-roh', typ: 'datenobjekt', lane: 'skript-bahn', x: 180, y: 112, titel: 'Viewer-Export', beschriftung: { x: 180, y: 84, anker: 'middle' },
-          text: 'Das Blatt «IFC Properties» aus dem IFC Viewer: eine Zeile je Bauteil, die Schichten nebeneinander in Spalten.' },
+          text: 'Das Blatt «IFC Properties» aus dem IFC Viewer: eine Zeile je Bauteil, die Schichten nebeneinander in Spalten. Dazu, wenn vorhanden, das Blatt mit den Projektdaten.' },
         { id: 'in-annahmen', typ: 'datenobjekt', lane: 'skript-bahn', x: 250, y: 112, titel: 'Annahmen', beschriftung: { x: 250, y: 84, anker: 'middle' },
           text: 'Das Blatt mit den Vorgaben, zum Beispiel KBOB-Version, Mengenquelle, Armierungsstahl und Schalung.' },
         { id: 'in-kbob', typ: 'datenobjekt', lane: 'skript-bahn', x: 320, y: 112, titel: 'KBOB-Liste', beschriftung: { x: 320, y: 84, anker: 'middle' },
@@ -503,14 +504,16 @@ window.PROZESS = {
         { id: 't-bauteile', typ: 'datenobjekt', lane: 'skript-bahn', x: 585, y: 305, titel: 'Bauteile',
           text: 'Ein Bauteil pro Zeile: Volumen, Fläche, Quellen, Abweichungen, Summen und Prüfhinweis.' },
         { id: 't-masterliste', typ: 'datenobjekt', lane: 'skript-bahn', x: 655, y: 305, titel: 'Masterliste',
-          text: 'Ein Bauteil mit einer Schicht oder einem Profil pro Zeile, dazu Bewehrung, Holzständer und Schalung als eigene Zeilen. Grundlage aller Summen.' }
+          text: 'Ein Bauteil mit einer Schicht oder einem Profil pro Zeile, dazu Bewehrung, Holzständer und Schalung als eigene Zeilen. Grundlage aller Summen.' },
+        { id: 't-projektdaten', typ: 'datenobjekt', lane: 'skript-bahn', x: 725, y: 305, titel: 'Projektdaten', beschriftung: { x: 725, y: 345, anker: 'middle' },
+          text: 'Angaben zum Projekt, die Geschosse und der ganze Export der Projektdaten, untereinander statt nebeneinander.' }
       ],
       fluesse: [
         { von: 'skript-start', nach: 'lesen' },
         { von: 'lesen', nach: 'rechnen' },
         { von: 'rechnen', nach: 'schreiben' },
-        { von: 'schreiben', nach: 'dropdowns' },
-        { von: 'dropdowns', nach: 'skript-ende' },
+        { von: 'schreiben', nach: 'stand' },
+        { von: 'stand', nach: 'skript-ende' },
         { art: 'daten', von: 'in-roh', nach: 'lesen' },
         { art: 'daten', von: 'in-annahmen', nach: 'lesen' },
         { art: 'daten', von: 'in-kbob', nach: 'lesen' },
@@ -518,7 +521,8 @@ window.PROZESS = {
         { art: 'daten', von: 'schreiben', nach: 't-materialliste' },
         { art: 'daten', von: 'schreiben', nach: 't-bauteilkatalog' },
         { art: 'daten', von: 'schreiben', nach: 't-bauteile' },
-        { art: 'daten', von: 'schreiben', nach: 't-masterliste' }
+        { art: 'daten', von: 'schreiben', nach: 't-masterliste' },
+        { art: 'daten', von: 'schreiben', nach: 't-projektdaten' }
       ]
     }
   }

@@ -1,6 +1,6 @@
 # Office-Skripte im LCA Workflow
 
-Einführung für die Bachelorarbeit: Herkunft, Technik, Sprache, Funktionsweise und das Skript «Aktualisieren». Stand 26.12.2026.
+Einführung für die Bachelorarbeit: Herkunft, Technik, Sprache, Funktionsweise und das Skript «Aktualisieren». Stand 31.12.2026.
 
 ## Kurz gesagt
 
@@ -93,7 +93,7 @@ let dicken: number[] = [0.2, 0.05];  // Liste (Array) von Zahlen
 Die wichtigsten Typen sind `number` (Zahl), `string` (Text), `boolean` (wahr oder falsch) und Listen wie `number[]`. Ein Wert, der mehrere Typen haben kann, wird mit `|` beschrieben. So steht es in «Aktualisieren» für eine Excel-Zelle:
 
 ```
-type Cell = string | number | boolean;   // eine Zelle ist Text, Zahl oder wahr/falsch
+type Wert = string | number | boolean;   // eine Zelle ist Text, Zahl oder wahr/falsch
 ```
 
 ### Objekte und eigene Typen
@@ -101,11 +101,13 @@ type Cell = string | number | boolean;   // eine Zelle ist Text, Zahl oder wahr/
 Ein Objekt fasst mehrere Werte unter Namen zusammen. Mit `interface` oder `type` beschreibt man seinen Aufbau:
 
 ```
-interface Table {
-  headers: string[];   // Spaltenüberschriften
-  rows: Cell[][];      // Zeilen, jede Zeile eine Liste von Zellen
-}
+type Zeile = { [spalte: string]: Wert };   // Zeile einer Tabelle: Spaltenname -> Wert
+
+const material: Zeile = { "Material": "Beton C30/37", "Dichte (kg/m3)": 2400 };
+material["Dichte (kg/m3)"];               // 2400
 ```
+
+So arbeitet «Aktualisieren»: Eine Zeile einer Tabelle ist ein Objekt mit den Spaltennamen von Excel. Was im Code steht, findet man unter demselben Namen in der Mappe.
 
 ### Funktionen
 
@@ -189,23 +191,30 @@ Weil jede Abfrage ein Rundgang ist, arbeitet «Aktualisieren» in drei Schritten
 2. **Rechnen:** nur mit den gelesenen Daten, ohne Excel.
 3. **Schreiben:** die Ergebnisse in grossen Blöcken zurückschreiben, 1 000 Zeilen pro Abfrage.
 
-Eine frühere Fassung fragte beim Lesen für jede Zeile neu nach. Beim Hybrid-Modell waren das 3 792 Abfragen. Die heutige Fassung braucht rund 100 bis 150, unabhängig von der Grösse des Modells. Die Rechnung selbst dauert unter 0.2 Sekunden. Microsoft empfiehlt dasselbe: Daten vor Schleifen lesen und lokal halten, kein `try…catch` in Schleifen, wenige `console.log`.
+Eine frühere Fassung fragte beim Lesen für jede Zeile neu nach. Beim Hybrid-Modell waren das 3 792 Abfragen. Die heutige Fassung braucht unter 100, unabhängig von der Grösse des Modells, und rechnet in weniger als einer Sekunde. Microsoft empfiehlt dasselbe: Daten vor Schleifen lesen und lokal halten, kein `try…catch` in Schleifen, wenige `console.log`.
 
 ## Das Skript «Aktualisieren»
 
-Die Datei `office-skripte/Aktualisieren.ts` hat rund 2 200 Zeilen in sieben Abschnitten:
+Die Datei `office-skripte/Aktualisieren.ts` hat rund 1 500 Zeilen in acht Abschnitten. `main` steht zuoberst und zeigt den ganzen Ablauf auf einer Seite:
 
 | Abschnitt | Inhalt |
 |---|---|
 | 1 Ablauf | `main`: Lesen, Rechnen, Schreiben, Kurzfassung ausgeben |
-| 2 Einstellungen | Schalter wie `MODELLWERTE_AUS_KBOB_ERGAENZEN`, Betonklassen, Blockgrösse |
-| 3 Spalten | Spalten der vier Ergebnistabellen und ihre Farben |
-| 4 Lesen | Export des IFC Viewers, Annahmen, Eingaben aus dem früheren Stand, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C |
-| 5 Rechnen | Materialien, Bauteile, Bauteilkatalog, Masterliste, Summen |
-| 6 Schreiben | vier Tabellen als Werte, Liste der eigenen Eingaben, Auswahllisten, Angaben zum Import, Pivots |
-| 7 Hilfsfunktionen | Zahlen und Texte sicher umwandeln |
+| 2 Festlegungen | Betonklassen, Luftschichten, Blockgrösse, Eingabespalten und Spalten der Tabellen |
+| 3 Datentypen | was ein `Eingang`, ein `Modell` und ein `Teil` (Schicht oder Profil) enthalten |
+| 4 Lesen | Einstellungen, KBOB-Liste, SIA 2032 Anhang C, Export der Bauteile und Export der Projektdaten |
+| 5 Eigene Eingaben | prüfen, übernehmen, als Liste sichern |
+| 6 Rechnen | Bauteile, Materialliste, Bauteilkatalog, Masterliste mit Summen |
+| 7 Schreiben | Tabellen als Werte, Trennlinien im Bauteilkatalog, Projektdaten, Stand der Ergebnisse |
+| 8 Hilfsfunktionen | Zahlen und Texte sicher umwandeln |
+
+Zum Lesen reicht zuerst `main`, danach `rechne` und `baueMasterliste`: Dort steht die ganze Rechnung. Farben, Zahlenformate und Dropdowns kommen aus der Vorlage und nicht aus dem Skript.
 
 Es liest den Export des IFC Viewers (Blatt «IFC Properties»), dazu `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` und die bisherigen Eingaben in `T_Materialliste` und `T_Bauteilkatalog`. Die Annahmen stehen als benannte Zellen `LCA_…` auf dem Blatt «Eingaben_Allgemein», zum Beispiel `LCA_KBOB_Version`, `LCA_Bew_Stahl` oder `LCA_Schalung_Aktiv`. Der Holzständeranteil steht je Bauteiltyp und Schicht im Bauteilkatalog.
+
+Die Einstellungen liest es aus der Tabelle `T_Stand` («Eingaben_Allgemein», Abschnitt 8) und trägt dort am Schluss ein, womit gerechnet wurde. Ändert danach jemand eine Einstellung oder eine Eingabe, zeigt die Mappe «Ergebnisse veraltet», bis das Skript wieder läuft.
+
+Gibt es in der Mappe auch den Export der Projektdaten, stellt das Skript ihn im Blatt «Projektdaten» senkrecht dar: die wichtigsten Angaben, die Geschosse und daneben jede Angabe des Exports. Ohne diesen Export läuft es trotzdem.
 
 Es schreibt `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile` und `T_Masterliste`. Bewehrung, Holzständer und Schalung sind in der Masterliste eigene Zeilen. Die Regeln dahinter stehen in `dokumente/rechenregeln.md`.
 

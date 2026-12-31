@@ -33,14 +33,16 @@ die Spalten einer Ergebnistabelle ab, bricht es mit einer Meldung ab, ohne etwas
 | Export des IFC Viewers | Blatt «IFC Properties» mit den Spalten `GlobalId`, `Entity` und `IfcMaterial…` (Tabellenname beliebig) |
 | Import und Ansicht | benannte Zellen `LCA_Imp_…` und `LCA_Mappe_ID` (Blatt Spaltenzuordnung), Pivots `P_Material` und `P_Bauteilkatalog` (Blatt Ansicht) |
 | Zuordnung und Grundlagen | `T_Spalten` (Spaltenzuordnung), `T_KBOB_Material`, `T_Amortisation` |
-| Annahmen (benannte Zellen) | `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Kennung_Mager`, `LCA_Holz_Material`, `LCA_Schalung_Aktiv`, `LCA_Schalung_Material`, `LCA_Schalung_Dicke`, `LCA_Schalung_Nutzungen`, `LCA_Schalung_Kennung`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
+| Export der Projektdaten (freiwillig) | Blatt «IFC Properties (2)» mit Spalten `IfcProject…`, ohne `GlobalId` |
+| Einstellungen | Tabelle `T_Stand` (Eingaben_Allgemein, Abschnitt 8) mit den Namen `LCA_KBOB_Version`, `LCA_Mengenquelle`, `LCA_Vol_Basis`, `LCA_Bew_Aktiv`, `LCA_Bew_Stahl`, `LCA_Kennung_Mager`, `LCA_Holz_Material`, `LCA_Schalung_Aktiv`, `LCA_Schalung_Material`, `LCA_Schalung_Dicke`, `LCA_Schalung_Nutzungen`, `LCA_Schalung_Kennung`, `LCA_Lebensdauer_Quelle`, `LCA_Amort_Variante`, `LCA_Tol_Vol`, `LCA_Tol_Flaeche`, `LCA_Tol_Dicke` |
 | Eingaben (gelesen und erhalten) | `T_Materialliste`, `T_Bauteilkatalog`, benannte Zellen `EIN_…` der Eingabeblätter (Liste in `T_Eingabefelder`) |
 | Eingaben sichern und übernehmen | `T_Eingaben` (Blatt Annahmen, gelesen und geschrieben) |
 | Ergebnisse (geschrieben) | `T_Materialliste`, `T_Bauteilkatalog`, `T_Bauteile`, `T_Masterliste` |
+| Projektdaten (geschrieben) | `T_Projektdaten`, `T_Geschosse`, `T_Projektexport`, Zelle `LCA_Projekt_Hinweis` (Blatt Projektdaten) |
 
 Die Vorlage dazu ist `NNNN_TA-NrIndex_yymmdd_Oeko_template.xlsx` (nur lokal in `lokal/vorlagen/`).
-Mappen aus älteren Vorlagen (bis v5) laufen mit diesem Skript nicht: Im Bauteilkatalog fehlen die Spalten für den
-Holzständeranteil, das Skript bricht mit einer Meldung ab. Ihre Eingaben lassen sich über die Liste «Eigene Eingaben»
+Mappen aus älteren Vorlagen (vor dem 31.12.2026) laufen mit diesem Skript nicht: Es fehlen die Tabelle `T_Stand` und das
+Blatt «Projektdaten», das Skript bricht mit einer Meldung ab. Ihre Eingaben lassen sich über die Liste «Eigene Eingaben»
 in eine neue Mappe übernehmen. Der frühere Holzständeranteil im Blatt «Eingaben_Allgemein» gehört nicht dazu, er ist
 neu im Bauteilkatalog je Schicht einzutragen.
 
@@ -52,12 +54,13 @@ Die Farbe des Blattregisters zeigt die Gruppe. Alle Blätter sind eingeblendet, 
 |---|---|---|
 | Start (dunkelgrün) | Übersicht | Totale mit Bewehrung, Schalung und Ergänzungen, Elementgruppen, Zahl der QS-Meldungen, Tabelle `T_Projekt` für Power BI |
 | | Anleitung | Methodik, Ablauf, Blattübersicht |
-| Eingabe (ocker) | Eingaben_Allgemein | Mengen, KBOB-Version, Lebensdauer, EBF, Geschossfläche und Gebäudevolumen, Armierung, Holzständer, Schalung, Nutzung |
+| | Projektdaten | Angaben zum Projekt, Geschosse und der ganze Export der Projektdaten |
+| Eingabe (ocker) | Eingaben_Allgemein | Mengen, KBOB-Version, Lebensdauer, EBF, Geschossfläche und Gebäudevolumen, Armierung, Holzständer, Schalung, Nutzung, Stand der Ergebnisse |
 | | Materialliste, Bauteilkatalog | Eingaben je Material und je Schicht, auch der Holzständeranteil |
 | | Eingaben_Ergänzungen | Vorarbeiten, Hülle, Ausbau und Gebäudetechnik nach SIA 2032, Anhang D. Rechnet mit Formeln, ohne Skript |
 | | Eingaben_Betrieb, Eingaben_Mobilität | Betrieb und Mobilität nach SIA 390/1, ebenfalls mit Formeln |
 | Kontrolle (rot) | Spaltenzuordnung | letzter Import und Zuordnung der Spalten |
-| | QS | 56 Prüfungen, darunter die auffälligen Bauteile |
+| | QS | 57 Prüfungen, darunter die auffälligen Bauteile |
 | | Annahmen | feste Annahmen, darunter die Liste «Eigene Eingaben» |
 | Ergebnis (blau) | Ansicht | Summen nach Material und nach Bauteil, Klick zeigt die Bauteile im Viewer |
 | | Grenzwerte_Rechner | Vergleich mit SIA 390/1, Minergie, ECO und SNBS |
@@ -76,6 +79,7 @@ Der Viewer gibt eine Zeile je Bauteil aus, die Schichten stehen nebeneinander in
 - **Welcher Export gilt?** Das offene Blatt, wenn es ein Export ist. Sonst der zuletzt verwendete (Blatt Spaltenzuordnung).
 - **Material am Bauteil und am Typ:** Es gilt das am Bauteil. Der Viewer liefert bei manchen Bauteilen beide.
 - **Spaltennamen** stehen in `T_Spalten`. Bei Materialien steht dort nur das Ende des Namens, z. B. `Material.Name`.
+  Ein `*` steht für beliebigen Text: `Qto_*.NetVolume` findet das Volumen jeder Bauteilklasse.
 - **Einheiten:** Längen, Flächen und Volumen müssen in m, m² und m³ sein, sonst bricht das Skript ab.
 - **Nötige Spalten:** alle Namen aus `T_Spalten`, dazu die Spalten `.Unit`, `LayerThickness`, `Profile.XDim` und `Profile.YDim`.
 

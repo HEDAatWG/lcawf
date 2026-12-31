@@ -206,6 +206,7 @@ Anleitung:
 2. Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.
 3. Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» als BCF-Datei speichern.
 4. Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».
+5. Danach die Projektdaten (Projekt, Gebäude, Geschosse) ebenso mit «Save to Excel» ausgeben. Das ist freiwillig und ergibt ein zweites Blatt.
 
 Werkzeuge: Flinker IFC Viewer for Excel
 
@@ -243,10 +244,10 @@ Online: https://hedaatwg.github.io/lcawf/#ids-bericht</bpmn:documentation>
     <bpmn:callActivity id="abfuellen" name="Export einlesen (Office-Skript)" calledElement="prozess-office-skript">
       <bpmn:documentation>Schritt 5.1
 
-Der erste Lauf des Office-Skripts «Aktualisieren». Es liest den Export des Viewers direkt und füllt Materialliste, Bauteilkatalog, Bauteile und Masterliste. Alle Angaben kommen aus dem Modell.
+Der erste Lauf des Office-Skripts «Aktualisieren». Es liest den Export des Viewers direkt und füllt Materialliste, Bauteilkatalog, Bauteile und Masterliste. Die Projektdaten stellt es im Blatt «Projektdaten» untereinander dar. Alle Angaben kommen aus dem Modell.
 
 Anleitung:
-1. Das neue Blatt «IFC Properties» offen lassen.
+1. Das Blatt «IFC Properties» mit den Bauteilen offen lassen.
 2. In Excel «Automatisieren › Aktualisieren» ausführen.
 3. Die Kurzfassung im Ausgabefenster lesen.
 
@@ -410,8 +411,9 @@ Das Modell wird in Excel mit Daten angereichert oder verändert, zum Beispiel Ho
 Anleitung:
 1. Im Blatt «Eingaben_Allgemein» die Vorgaben setzen, zum Beispiel Armierungsstahl, Schalung, Energiebezugsfläche und Nutzungskategorie.
 2. Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer, Bewehrungsgehalt oder Holzständeranteil. Leer heisst: Der Modellwert gilt, beim Holzständeranteil 0 %.
-3. Wenn nötig im Blatt «Eingaben_Ergänzungen» Vorarbeiten, Hülle, Ausbau und Gebäudetechnik mit «Ja» zuschalten. Dafür braucht es kein Skript.
-4. «Aktualisieren» hält jede Eingabe in der Liste «Eigene Eingaben» im Blatt «Annahmen» fest.
+3. Wenn nötig im Blatt «Eingaben_Ergänzungen» Vorarbeiten, Hülle, Ausbau und Gebäudetechnik mit «Ja» zuschalten. Aushub, Baugrubenabschluss und Pfählung lassen sich direkt, über Masse oder aus dem Modell bestimmen. Dafür braucht es kein Skript.
+4. Steht oben auf dem Blatt «Ergebnisse veraltet», sind Einstellungen oder Eingaben noch nicht eingerechnet. Das erledigt der nächste Schritt.
+5. «Aktualisieren» hält jede Eingabe in der Liste «Eigene Eingaben» im Blatt «Annahmen» fest.
 
 Hinweise:
 - Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).

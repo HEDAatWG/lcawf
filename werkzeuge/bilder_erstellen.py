@@ -86,13 +86,13 @@ ABSCHNITTE = [
     dict(nr='8', datei='office-skript-im-detail', breite=628, teilprozess=True,
          einleitung='Eigener Prozess, den die Schritte 5.1 und 7.1 aufrufen. Das Skript läuft automatisch ab, die Eingaben kommen aus der Mappe, die Ergebnisse stehen danach als Tabellen in derselben Mappe.',
          bahnen=[(IM, 20, 350)],
-         lage={'skript-start': (74, 190), 'lesen': (165, 190), 'rechnen': (285, 190), 'schreiben': (405, 190), 'dropdowns': (525, 190), 'skript-ende': (604, 190, 601, 239, 'middle'),
+         lage={'skript-start': (74, 190), 'lesen': (165, 190), 'rechnen': (285, 190), 'schreiben': (405, 190), 'stand': (525, 190), 'skript-ende': (604, 190, 601, 239, 'middle'),
                'in-roh': (85, 98, 85, 73, 'middle'), 'in-annahmen': (155, 98, 155, 73, 'middle'), 'in-kbob': (223, 98, 223, 73, 'middle'), 'in-eingaben': (289, 98, 289, 73, 'middle'),
-               't-materialliste': (290, 295), 't-bauteilkatalog': (368, 295), 't-bauteile': (445, 295), 't-masterliste': (515, 295)},
+               't-materialliste': (290, 295), 't-bauteilkatalog': (368, 295), 't-bauteile': (445, 295), 't-masterliste': (515, 295), 't-projektdaten': (585, 295)},
          zeilen={'skript-start': ['Skript', 'gestartet'], 'skript-ende': ['Tabellen', 'aktuell']},
-         fluesse=[('skript-start', 'lesen'), ('lesen', 'rechnen'), ('rechnen', 'schreiben'), ('schreiben', 'dropdowns'), ('dropdowns', 'skript-ende')]
+         fluesse=[('skript-start', 'lesen'), ('lesen', 'rechnen'), ('rechnen', 'schreiben'), ('schreiben', 'stand'), ('stand', 'skript-ende')]
                  + [('~' + a, 'lesen') for a in ('in-roh', 'in-annahmen', 'in-kbob', 'in-eingaben')]
-                 + [('~schreiben', a) for a in ('t-materialliste', 't-bauteilkatalog', 't-bauteile', 't-masterliste')]),
+                 + [('~schreiben', a) for a in ('t-materialliste', 't-bauteilkatalog', 't-bauteile', 't-masterliste', 't-projektdaten')]),
     dict(nr='9', datei='freigeben-und-veroeffentlichen', breite=656,
          einleitung='Die Projektleitung prüft den Stand nach dem Vier-Augen-Prinzip. Erst freigegebene Stände werden veröffentlicht.',
          bahnen=[(IM, 20, 190), (PL, 190, 370)],

@@ -18,7 +18,7 @@ Spaltenzuordnung.
 | THG, PEnr, UBP verwendet | Übersteuerung; sonst KBOB-Liste (Version + KBOB-ID); sonst Modellwert |
 | C biogen verwendet | Übersteuerung; sonst immer aus der KBOB-Liste (bei „Modell“: V9.0); sonst 0 |
 | Quelle | „Modell“, „KBOB Vx“ oder „Modell (nicht in Vx)“; „–“ ohne KBOB-ID |
-| Bilanzrelevant | Nein, wenn der Name genau „Air“ oder „Luft“ ist (fest im Skript, `MATERIAL_OHNE_WIRKUNG`) |
+| Bilanzrelevant | Nein, wenn der Name genau „Air“ oder „Luft“ ist (fest im Skript, `LUFT`) |
 | Bewehrbar | Klasse = „Concrete“ und KBOB-Bezeichnung enthält nicht `Annahme: Kennung unbewehrter Beton` („Mager“) |
 | Holzständer | Ja, wenn mindestens eine Schicht mit diesem Material im Bauteilkatalog einen Holzständeranteil hat (Abschnitt 10) |
 | Status | Nicht bilanzrelevant / Kennwerte fehlen (keine KBOB-ID) / Dichte fehlt / Faktor prüfen (UBP = 0 oder UBP/THG ausserhalb 100–10'000) / OK |
@@ -29,7 +29,7 @@ Spaltenzuordnung.
 |---|---|
 | Geschoss, Typ, eBKP-H Nr/Bezeichnung, Haus | aus `Elemente`; leer → „nicht zugeordnet“ |
 | Volumen Revit | `Spalte: Dimensions.Volume` |
-| Volumen Qto netto / brutto | grösster Wert der Qto-Spalten (Beam, Column, Footing, Member, Slab, Wall) |
+| Volumen Qto netto / brutto | grösster Wert aller Qto-Spalten mit Volumen (`Qto_*.NetVolume` bzw. `Qto_*.GrossVolume`), für jede Bauteilklasse |
 | Volumen verwendet | `Annahme: Mengenquelle` (Standard Qto) Revit: Revit, sonst Qto. Qto: Qto (netto oder bei `Volumenbasis` brutto, wenn vorhanden), sonst Revit |
 | Quelle Volumen | Revit / Qto netto / Qto brutto / fehlt; „Ersatzquelle“, wenn nicht die gewählte Quelle |
 | Fläche | Qto-Fläche nach Klasse (Slab, Wall, Covering; netto/brutto) bei Mengenquelle Qto; sonst Revit-Fläche; sonst Qto |
@@ -74,7 +74,6 @@ Kennwerte eines Materials (Dichte, THG, PEnr, UBP), in dieser Reihenfolge:
 2. KBOB-Auswahl per Dropdown (Kategorie und Material, Version laut Annahmen)
 3. **Modellwert** (Standard, wo vorhanden; Dichte nur, wenn > 0)
 4. KBOB-Liste über die KBOB-ID des Modells, wenn der Modellwert fehlt
-   (abschaltbar: `MODELLWERTE_AUS_KBOB_ERGAENZEN`)
 
 C biogen hat keinen Modellwert: Eingabe, sonst KBOB (Auswahl bzw. Modell-ID), sonst 0.
 Die Annahme „KBOB-Version“ ersetzt damit keine Modellwerte mehr; sie bestimmt nur die Version
@@ -131,9 +130,10 @@ Volumen, gilt die Bauteilfläche. Bauteile mit nur einem Material: Bauteilfläch
 
 **Schicht** (Volumen-Material): Volumen = Schichtfläche × Dicke; Dicke = Eingabe im Bauteilkatalog,
 sonst Modell. Ohne Eingabe ist das genau Bauteilvolumen × Dicke ÷ Summe der Dicken. Eine Eingabe
-ändert nur das Volumen dieser Schicht (QS 15 zeigt die Differenz zum Bauteilvolumen).
+ändert nur das Volumen dieser Schicht. Der Prüfhinweis des Bauteils sagt es, QS 14 und 15 werten es nicht als Fehler.
 
-**Flächen-Material**: Masse = Schichtfläche × Flächengewicht; die Dicke hat keinen Einfluss.
+**Flächen-Material**: Masse = Schichtfläche × Flächengewicht; die Dicke hat keinen Einfluss. Bei Schichten mit
+Holzständern ist die Schichtfläche in der Masterliste ohne deren Anteil.
 Faktoren je m²: Wirkung = Schichtfläche × Faktor.
 
 ## 7 Summen aus der Masterliste
@@ -247,6 +247,18 @@ Vorarbeiten, Hülle, Ausbau und Gebäudetechnik rechnet die Mappe mit Formeln im
 Sie stehen nicht in der Masterliste. Die Vorprojektwerte enthalten weder UBP noch Masse noch biogenen Kohlenstoff, diese
 Totale gelten darum nur für das Modell. Die Übersicht zählt Modell und Ergänzungen zusammen, in Power BI macht das die Abfrage «Bilanz».
 
+**Mengen der Vorarbeiten** (Eingaben_Ergänzungen, Abschnitt 1). Es gilt die erste Angabe, die ausgefüllt ist:
+
+| Position | 1. direkt | 2. über Masse | 3. aus dem Modell |
+|---|---|---|---|
+| Aushub (m³) | Volumen | Fläche der Baugrube × (Tiefe + Zuschlag) | Bodenplatte × (Tiefe + Zuschlag), die Tiefe ist immer einzugeben |
+| Baugrubenabschluss (m²) | Fläche | Länge × Höhe | Aussenwand unter Terrain |
+| Pfählung (m² Bodenplatte) | Fläche | Anzahl × Länge ÷ 1.5 m/m² | Bodenplatte |
+
+Der Zuschlag ist 1 m (Vereinfachung nach SIA 2032, Tabelle 2) und lässt sich ändern. Ist nur eines von zwei Massen
+eingegeben, bleibt die Menge leer und die Mappe meldet, was fehlt. Die Kennwerte gelten für eine Rühlwand und für
+Mikrobohrpfähle. Für andere Arten sind sie nur eine Näherung.
+
 ## 12 Betrieb und Mobilität
 
 Auch diese beiden Blätter rechnen mit Formeln. Nutzungskategorie, Bauvorhaben und EBF kommen für Ergänzungen, Betrieb,
@@ -258,3 +270,17 @@ Mobilität und Grenzwertvergleich aus denselben Feldern in «Eingaben_Allgemein�
 - Fehlt einer der beiden Bereiche, zeigen Grenzwerte_Rechner und Power BI kein Total nach SIA 390/1.
 - **Erdwärmesonde:** QS 48 meldet, wenn die Position in den Ergänzungen und das Heizsystem im Betrieb nicht zusammenpassen.
 - **Photovoltaik und Solarkollektoren** zählen in der Erstellung, im Betrieb gibt es dafür keine Gutschrift.
+
+## 13 Prüfung der Fassung vom 31.12.2026
+
+Das Skript wurde gekürzt und neu geordnet. Alte und neue Fassung liefern in 54 Fällen (5 Modellexporte, verschiedene
+Einstellungen, Eingaben und deren Übernahme) dieselben Ergebnisse. Unterschiede gibt es nur im Wortlaut eines Prüfhinweises
+und in Anzeigespalten (Schichtfläche bei Holzständern, Qto-Fläche brutto).
+
+Danach kam das Qto-Volumen aller Klassen dazu. Vorher fehlten Treppenläufe, wenn sie kein Revit-Volumen haben. Beide
+Varianten sind für jedes Bauteil unabhängig aus dem Export nachgerechnet:
+
+| Modell | Bauteile | Abweichungen | THG | Masse |
+|---|---|---|---|---|
+| Hybrid, mit eigenen Eingaben | 1154 | 0 | 2037.212 t | 16510.981 t |
+| Testmodell mit Treppen und Pfählen | 392 | 0 | 655.164 t (vorher 651.919 t, ohne 16 Treppenläufe) | 5840.628 t |
