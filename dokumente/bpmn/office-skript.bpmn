@@ -100,7 +100,7 @@ Online: https://hedaatwg.github.io/lcawf/#in-kbob</bpmn:documentation>
     </bpmn:dataObjectReference>
     <bpmn:dataObject id="objekt-in-eingaben"/>
     <bpmn:dataObjectReference id="in-eingaben" name="Eingaben" dataObjectRef="objekt-in-eingaben">
-      <bpmn:documentation>Die gelben Eingabespalten in Materialliste und Bauteilkatalog, dazu die Eingaben eines früheren Standes. Sie bleiben erhalten, solange der Modellwert gleich bleibt.
+      <bpmn:documentation>Die gelben Eingabespalten in Materialliste und Bauteilkatalog, dazu übernommene Eingaben aus einer bisherigen Mappe. Sie bleiben erhalten, solange der Modellwert gleich bleibt.
 
 Online: https://hedaatwg.github.io/lcawf/#in-eingaben</bpmn:documentation>
     </bpmn:dataObjectReference>

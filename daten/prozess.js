@@ -138,8 +138,8 @@ window.PROZESS = {
 
         { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IFC prüfen und Daten ausgeben',
           zeilen: ['IFC prüfen und', 'Daten ausgeben'],
-          text: 'Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Danach gibt er alle Eigenschaften der Bauteile in die Mappe aus.',
-          anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
+          text: 'Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Mängel werden gleich als Topics erfasst und in der BCF-Datei gespeichert. Danach gibt der Viewer alle Eigenschaften der Bauteile in die Mappe aus.',
+          anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» in der BCF-Datei speichern.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
           werkzeuge: ['Flinker IFC Viewer for Excel'],
           unterlagen: [{ titel: 'IDS-Datei für die Modellprüfung (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/ids/lca-modellpruefung.ids', art: 'link' }, { titel: 'ISO 19650: IDS als Informationsanforderung', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
 
@@ -164,25 +164,25 @@ window.PROZESS = {
         { id: 'kontrolle', typ: 'benutzer', lane: 'im', x: 978, y: 460, titel: 'Modell in Excel kontrollieren',
           zeilen: ['Modell in Excel', 'kontrollieren'],
           text: 'Zusätzlich zur IDS-Prüfung lässt sich das Modell direkt in Excel mit den Tabellen kontrollieren. Der Viewer zeigt die Elemente zu den gewählten Zeilen.',
-          anleitung: ['Die QS-Prüfungen und die Prüfhinweise durchgehen.', 'Im Blatt «Ansicht» auf eine Zeile klicken: Der Viewer zeigt die Bauteile dazu.', 'Fehlende oder falsche Daten als Topic erfassen.'] },
+          anleitung: ['Die QS-Prüfungen und die Prüfhinweise durchgehen.', 'Im Blatt «Ansicht» auf eine Zeile klicken: Der Viewer zeigt die Bauteile dazu.', 'Fehlende oder falsche Daten für die Topics in Schritt 5.4 notieren.'] },
 
         { id: 'qualitaet', typ: 'gateway', lane: 'im', x: 1074, y: 460, titel: 'Qualität ok?',
           beschriftung: { x: 1074, y: 497, anker: 'middle' },
-          text: 'Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.' },
+          text: 'Der Entscheid gilt für die IDS-Prüfung und die Kontrolle in Excel zusammen. Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.' },
 
         { id: 'bcf', typ: 'benutzer', lane: 'im', x: 1074, y: 354, titel: 'Topics erfassen, BCF speichern',
-          text: 'Mängel werden im IFC Viewer als Topics erfasst und als BCF-Datei gespeichert. Die Autor:in passt das Modell danach in Revit an.',
+          text: 'Die Mängel aus der Kontrolle in Excel oder aus der Ergebnisprüfung werden im IFC Viewer als Topics erfasst. Sie kommen in dieselbe BCF-Datei wie die Topics aus der IDS-Prüfung (Schritt 4.3). Die Autor:in passt das Modell danach in Revit an.',
           anleitung: [
             'Im IFC Viewer «Add topic» wählen.',
             'Titel, Typ «Issue», Status, Zuständigkeit und Beschreibung ausfüllen, wenn nötig einen Viewpoint ergänzen.',
-            'Mit «Save topics» die BCF-Datei speichern und der Autor:in geben.'
+            'Mit «Save topics» alle Topics in derselben BCF-Datei speichern und diese der Autor:in geben.'
           ],
           hinweise: ['Revit öffnet BCF-Dateien nur mit einem Plugin, zum Beispiel dem BCF Manager von BIMcollab. Vorher die BCF-Version prüfen (2.1 oder 3.0).'],
           werkzeuge: ['Flinker IFC Viewer for Excel'] },
 
         { id: 'bcf-datei', typ: 'datenobjekt', lane: 'im', x: 960, y: 352, titel: 'BCF-Datei',
           beschriftung: { x: 941, y: 356, anker: 'end' },
-          text: 'Die Topics mit den Mängeln, die in Revit behoben werden müssen.' },
+          text: 'Eine Datei mit allen Topics, die in Revit behoben werden müssen: aus der IDS-Prüfung (4.3) und aus der Kontrolle in Excel oder der Ergebnisprüfung (5.4).' },
 
         { id: 'anpassen', typ: 'benutzer', lane: 'autor', x: 1074, y: 240, titel: 'Modell anpassen',
           text: 'Die Autor:in öffnet die BCF-Datei in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.',
@@ -192,14 +192,14 @@ window.PROZESS = {
         { id: 'zusammen-bcf', typ: 'gateway', lane: 'im', x: 1180, y: 354, titel: 'Zusammenführung', ohneBeschriftung: true,
           text: 'Hier treffen die Mängel aus der Kontrolle und die Modellfehler aus der Ergebnisprüfung zusammen. Beide gehen als Topics an die Autor:in.' },
 
-        { id: 'frueher', typ: 'gateway', lane: 'im', x: 1150, y: 460, titel: 'Früherer Stand vorhanden?', zeilen: ['Früherer Stand', 'vorhanden?'],
+        { id: 'frueher', typ: 'gateway', lane: 'im', x: 1150, y: 460, titel: 'Bisherige Eingaben übernehmen?', zeilen: ['Bisherige Eingaben', 'übernehmen?'],
           beschriftung: { x: 1172, y: 492, anker: 'start' },
-          text: 'Gibt es von dieser Variante schon einen früheren Stand, werden dessen Eingaben übernommen. Sonst geht es direkt zum Anreichern.' },
+          text: 'Sollen Eingaben aus einer bisherigen Mappe weiter gelten? Das kann die Mappe eines früheren Standes sein oder die aus dem laufenden Durchgang, wenn das Modell korrigiert wurde. Gibt es keine Eingaben oder sollen sie nicht mehr gelten, geht es direkt zum Anreichern.' },
 
         { id: 'uebernehmen', typ: 'benutzer', lane: 'im', x: 1246, y: 560, titel: 'Eingaben übernehmen', zeilen: ['Eingaben', 'übernehmen'],
-          text: 'Die Eingaben des früheren Standes werden in die neue Mappe kopiert. Das Office-Skript «Aktualisieren» füllt damit die gelben Felder aus. So bleiben die Annahmen zwischen den Ständen gleich und der Vergleich in Power BI stimmt.',
+          text: 'Die Eingaben der gewählten bisherigen Mappe werden in die neue Mappe kopiert. Das Office-Skript «Aktualisieren» füllt damit die gelben Felder aus. So bleiben die Annahmen gleich und die Stände lassen sich in Power BI direkt vergleichen.',
           anleitung: [
-            'In der Mappe des früheren Standes unten im Blatt «Annahmen» alle Zeilen der Liste «Eigene Eingaben» kopieren.',
+            'In der bisherigen Mappe unten im Blatt «Annahmen» alle Zeilen der Liste «Eigene Eingaben» kopieren.',
             'In der neuen Mappe in dieselbe Liste als Werte einfügen, ab der ersten freien Zeile, und «Aktualisieren» ausführen.',
             'Die Spalte «Status» durchgehen. Bei «prüfen» gilt der Modellwert. Soll die Eingabe gelten, «ja» eintragen und erneut «Aktualisieren».'
           ],
@@ -357,6 +357,7 @@ window.PROZESS = {
         { art: 'daten', von: 'excel-vorlage', nach: 'vorlage', punkte: [[474, 543], [474, 491]] },
         { art: 'daten', von: 'ids-datei', nach: 'ids', punkte: [[726, 367], [726, 429]] },
         { art: 'daten', von: 'ids', nach: 'ids-bericht', punkte: [[726, 491], [726, 543]] },
+        { art: 'daten', von: 'ids', nach: 'bcf-datei', punkte: [[760, 429], [760, 397], [960, 397], [960, 369]] },
         { art: 'daten', von: 'abfuellen', nach: 'workbook', punkte: [[852, 491], [852, 543]] },
         { art: 'daten', von: 'bcf', nach: 'bcf-datei', punkte: [[1022, 352], [973, 352]] },
         { art: 'daten', von: 'bcf-datei', nach: 'anpassen', punkte: [[960, 335], [960, 240], [1022, 240]] },
@@ -492,7 +493,7 @@ window.PROZESS = {
         { id: 'in-kbob', typ: 'datenobjekt', lane: 'skript-bahn', x: 320, y: 112, titel: 'KBOB-Liste', beschriftung: { x: 320, y: 84, anker: 'middle' },
           text: 'KBOB-Ökobilanzdaten in mehreren Versionen und SIA 2032 Anhang C für die Lebensdauer.' },
         { id: 'in-eingaben', typ: 'datenobjekt', lane: 'skript-bahn', x: 390, y: 112, titel: 'Eingaben', beschriftung: { x: 390, y: 84, anker: 'middle' },
-          text: 'Die gelben Eingabespalten in Materialliste und Bauteilkatalog, dazu die Eingaben eines früheren Standes. Sie bleiben erhalten, solange der Modellwert gleich bleibt.' },
+          text: 'Die gelben Eingabespalten in Materialliste und Bauteilkatalog, dazu übernommene Eingaben aus einer bisherigen Mappe. Sie bleiben erhalten, solange der Modellwert gleich bleibt.' },
 
         { id: 't-materialliste', typ: 'datenobjekt', lane: 'skript-bahn', x: 445, y: 305, titel: 'Materialliste',
           text: 'Ein Material pro Zeile: Modellwerte, KBOB-Ergänzung, Eingaben und die verwendeten Kennwerte mit Quelle.' },

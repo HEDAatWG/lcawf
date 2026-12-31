@@ -199,12 +199,13 @@ Online: https://hedaatwg.github.io/lcawf/#viewer</bpmn:documentation>
     <bpmn:userTask id="ids" name="IFC prüfen und Daten ausgeben">
       <bpmn:documentation>Schritt 4.3
 
-Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Danach gibt er alle Eigenschaften der Bauteile in die Mappe aus.
+Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Mängel werden gleich als Topics erfasst und in der BCF-Datei gespeichert. Danach gibt der Viewer alle Eigenschaften der Bauteile in die Mappe aus.
 
 Anleitung:
 1. Die IDS-Datei mit «Import IDS» laden.
 2. Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.
-3. Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».
+3. Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» in der BCF-Datei speichern.
+4. Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».
 
 Werkzeuge: Flinker IFC Viewer for Excel
 
@@ -222,6 +223,9 @@ Online: https://hedaatwg.github.io/lcawf/#ids</bpmn:documentation>
       </bpmn:dataInputAssociation>
       <bpmn:dataOutputAssociation id="daten-ids-ids-bericht">
         <bpmn:targetRef>ids-bericht</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="daten-ids-bcf-datei">
+        <bpmn:targetRef>bcf-datei</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:userTask>
     <bpmn:dataObject id="objekt-ids-datei"/>
@@ -275,7 +279,7 @@ Zusätzlich zur IDS-Prüfung lässt sich das Modell direkt in Excel mit den Tabe
 Anleitung:
 1. Die QS-Prüfungen und die Prüfhinweise durchgehen.
 2. Im Blatt «Ansicht» auf eine Zeile klicken: Der Viewer zeigt die Bauteile dazu.
-3. Fehlende oder falsche Daten als Topic erfassen.
+3. Fehlende oder falsche Daten für die Topics in Schritt 5.4 notieren.
 
 Online: https://hedaatwg.github.io/lcawf/#kontrolle</bpmn:documentation>
       <bpmn:incoming>fluss-abfuellen-kontrolle</bpmn:incoming>
@@ -284,7 +288,7 @@ Online: https://hedaatwg.github.io/lcawf/#kontrolle</bpmn:documentation>
     <bpmn:exclusiveGateway id="qualitaet" name="Qualität ok?" gatewayDirection="Diverging">
       <bpmn:documentation>Schritt 5.3
 
-Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.
+Der Entscheid gilt für die IDS-Prüfung und die Kontrolle in Excel zusammen. Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.
 
 Online: https://hedaatwg.github.io/lcawf/#qualitaet</bpmn:documentation>
       <bpmn:incoming>fluss-kontrolle-qualitaet</bpmn:incoming>
@@ -294,12 +298,12 @@ Online: https://hedaatwg.github.io/lcawf/#qualitaet</bpmn:documentation>
     <bpmn:userTask id="bcf" name="Topics erfassen, BCF speichern">
       <bpmn:documentation>Schritt 5.4
 
-Mängel werden im IFC Viewer als Topics erfasst und als BCF-Datei gespeichert. Die Autor:in passt das Modell danach in Revit an.
+Die Mängel aus der Kontrolle in Excel oder aus der Ergebnisprüfung werden im IFC Viewer als Topics erfasst. Sie kommen in dieselbe BCF-Datei wie die Topics aus der IDS-Prüfung (Schritt 4.3). Die Autor:in passt das Modell danach in Revit an.
 
 Anleitung:
 1. Im IFC Viewer «Add topic» wählen.
 2. Titel, Typ «Issue», Status, Zuständigkeit und Beschreibung ausfüllen, wenn nötig einen Viewpoint ergänzen.
-3. Mit «Save topics» die BCF-Datei speichern und der Autor:in geben.
+3. Mit «Save topics» alle Topics in derselben BCF-Datei speichern und diese der Autor:in geben.
 
 Hinweise:
 - Revit öffnet BCF-Dateien nur mit einem Plugin, zum Beispiel dem BCF Manager von BIMcollab. Vorher die BCF-Version prüfen (2.1 oder 3.0).
@@ -315,7 +319,7 @@ Online: https://hedaatwg.github.io/lcawf/#bcf</bpmn:documentation>
     </bpmn:userTask>
     <bpmn:dataObject id="objekt-bcf-datei"/>
     <bpmn:dataObjectReference id="bcf-datei" name="BCF-Datei" dataObjectRef="objekt-bcf-datei">
-      <bpmn:documentation>Die Topics mit den Mängeln, die in Revit behoben werden müssen.
+      <bpmn:documentation>Eine Datei mit allen Topics, die in Revit behoben werden müssen: aus der IDS-Prüfung (4.3) und aus der Kontrolle in Excel oder der Ergebnisprüfung (5.4).
 
 Online: https://hedaatwg.github.io/lcawf/#bcf-datei</bpmn:documentation>
     </bpmn:dataObjectReference>
@@ -348,10 +352,10 @@ Online: https://hedaatwg.github.io/lcawf/#zusammen-bcf</bpmn:documentation>
       <bpmn:incoming>fluss-anpassung-zusammen-bcf</bpmn:incoming>
       <bpmn:outgoing>fluss-zusammen-bcf-bcf</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:exclusiveGateway id="frueher" name="Früherer Stand vorhanden?" gatewayDirection="Diverging">
+    <bpmn:exclusiveGateway id="frueher" name="Bisherige Eingaben übernehmen?" gatewayDirection="Diverging">
       <bpmn:documentation>Schritt 6.1
 
-Gibt es von dieser Variante schon einen früheren Stand, werden dessen Eingaben übernommen. Sonst geht es direkt zum Anreichern.
+Sollen Eingaben aus einer bisherigen Mappe weiter gelten? Das kann die Mappe eines früheren Standes sein oder die aus dem laufenden Durchgang, wenn das Modell korrigiert wurde. Gibt es keine Eingaben oder sollen sie nicht mehr gelten, geht es direkt zum Anreichern.
 
 Online: https://hedaatwg.github.io/lcawf/#frueher</bpmn:documentation>
       <bpmn:incoming>fluss-qualitaet-frueher</bpmn:incoming>
@@ -361,10 +365,10 @@ Online: https://hedaatwg.github.io/lcawf/#frueher</bpmn:documentation>
     <bpmn:userTask id="uebernehmen" name="Eingaben übernehmen">
       <bpmn:documentation>Schritt 6.2
 
-Die Eingaben des früheren Standes werden in die neue Mappe kopiert. Das Office-Skript «Aktualisieren» füllt damit die gelben Felder aus. So bleiben die Annahmen zwischen den Ständen gleich und der Vergleich in Power BI stimmt.
+Die Eingaben der gewählten bisherigen Mappe werden in die neue Mappe kopiert. Das Office-Skript «Aktualisieren» füllt damit die gelben Felder aus. So bleiben die Annahmen gleich und die Stände lassen sich in Power BI direkt vergleichen.
 
 Anleitung:
-1. In der Mappe des früheren Standes unten im Blatt «Annahmen» alle Zeilen der Liste «Eigene Eingaben» kopieren.
+1. In der bisherigen Mappe unten im Blatt «Annahmen» alle Zeilen der Liste «Eigene Eingaben» kopieren.
 2. In der neuen Mappe in dieselbe Liste als Werte einfügen, ab der ersten freien Zeile, und «Aktualisieren» ausführen.
 3. Die Spalte «Status» durchgehen. Bei «prüfen» gilt der Modellwert. Soll die Eingabe gelten, «ja» eintragen und erneut «Aktualisieren».
 
@@ -795,7 +799,7 @@ Online: https://hedaatwg.github.io/lcawf/#ende</bpmn:documentation>
       <bpmndi:BPMNShape id="form-frueher" bpmnElement="frueher" isMarkerVisible="true">
         <dc:Bounds x="1130" y="440" width="40" height="40"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1172" y="482" width="90.8" height="28"/>
+          <dc:Bounds x="1172" y="482" width="115.6" height="28"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="form-uebernehmen" bpmnElement="uebernehmen">
@@ -1075,6 +1079,12 @@ Online: https://hedaatwg.github.io/lcawf/#ende</bpmn:documentation>
       <bpmndi:BPMNEdge id="kante-daten-ids-ids-bericht" bpmnElement="daten-ids-ids-bericht">
         <di:waypoint x="726" y="500"/>
         <di:waypoint x="726" y="543"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-ids-bcf-datei" bpmnElement="daten-ids-bcf-datei">
+        <di:waypoint x="760" y="420"/>
+        <di:waypoint x="760" y="397"/>
+        <di:waypoint x="960" y="397"/>
+        <di:waypoint x="960" y="369"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="kante-daten-abfuellen-workbook" bpmnElement="daten-abfuellen-workbook">
         <di:waypoint x="852" y="500"/>
