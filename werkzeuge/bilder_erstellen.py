@@ -33,8 +33,8 @@ IM, AUTOR, PL = ('Informationsmanagement', 2), ('Autor:in', 1), ('Projektleitung
 
 ABSCHNITTE = [
     dict(nr='1', datei='grundlagen-pflegen', breite=520,
-         einleitung='Eigener Prozess, unabhängig vom einzelnen Projekt. Die Materialdatenbank wird nachgeführt, sobald neue Umweltkennwerte vorliegen, die Bauteilliste, sobald ein Bauteil fehlt oder sich ändert.',
-         bahnen=[(IM, 100, 480)],
+         einleitung='Zwei eigene Prozesse, unabhängig vom einzelnen Projekt. Die Materialdatenbank wird nachgeführt, sobald neue Umweltkennwerte vorliegen, die Bauteilliste, sobald ein Bauteil fehlt oder sich ändert.',
+         bahnen=[(IM, 100, 285), (IM, 301, 480)], pools=['Materialdatenbank pflegen', 'Bauteilliste pflegen'],
          lage={'gp-start': (162, 165), 'gp-pflegen': (290, 165), 'gp-ende': (435, 165), 'gp-db': (290, 257, 316, 261, 'start'),
                'gp-start-bauteile': (162, 350), 'gp-bauteile': (290, 350), 'gp-ende-bauteile': (435, 350), 'gp-liste': (290, 442, 316, 446, 'start')},
          zeilen={'gp-start': ['Neue KBOB-Version', 'oder EPD'], 'gp-ende': ['Materialdatenbank', 'aktuell']},
@@ -64,10 +64,10 @@ ABSCHNITTE = [
          einleitung='Der Export wird eingelesen und kontrolliert. Mängel gehen als BCF-Datei an die Autor:in zurück, das korrigierte Modell durchläuft Abschnitt 3 erneut.',
          bahnen=[(AUTOR, 40, 170), (IM, 170, 480)],
          lage={'v4': (135, 335, '4', 'zu 5.1'), 'abfuellen': (230, 335), 'kontrolle': (360, 335), 'qualitaet': (470, 335, 470, 371, 'middle'), 'v6': (605, 335, '6', 'zu 6.1'),
-               'workbook': (230, 421), 'bcf': (470, 230), 'bcf-datei': (600, 230), 'v7': (335, 230, '7', 'zu 5.4: Modell falsch'), 'anpassen': (470, 105),
+               'workbook': (230, 421), 'bcf': (470, 230), 'bcf-datei': (600, 230), 'v7': (290, 230, '7', 'zu 5.4: Modell falsch'), 'zusammen-bcf': (385, 230), 'anpassen': (470, 105),
                'v3': (335, 105, '3', 'zu 3.2: Modell korrigiert')},
-         fluesse=[('v4', 'abfuellen'), ('abfuellen', 'kontrolle'), ('kontrolle', 'qualitaet'), ('qualitaet', 'v6', 'ja', (514, 328)), ('qualitaet', 'bcf', 'nein', (476, 295)),
-                  ('v7', 'bcf'), ('bcf', 'anpassen'), ('anpassen', 'v3'), ('~abfuellen', 'workbook'), ('~bcf', 'bcf-datei'), ('~bcf-datei', 'anpassen', [[600, 213], [600, 105], [522, 105]])]),
+         fluesse=[('v4', 'abfuellen'), ('abfuellen', 'kontrolle'), ('kontrolle', 'qualitaet'), ('qualitaet', 'v6', 'ja', (514, 328)), ('qualitaet', 'zusammen-bcf', 'nein', (476, 301), [[470, 315], [470, 288], [385, 288], [385, 250]]), ('zusammen-bcf', 'bcf'),
+                  ('v7', 'zusammen-bcf'), ('bcf', 'anpassen'), ('anpassen', 'v3'), ('~abfuellen', 'workbook'), ('~bcf', 'bcf-datei'), ('~bcf-datei', 'anpassen', [[600, 213], [600, 105], [522, 105]])]),
     dict(nr='6', datei='eingaben-uebernehmen-und-anreichern', breite=656,
          einleitung='Fehlende Angaben werden in Excel ergänzt. Gibt es einen früheren Stand derselben Variante, werden dessen Eingaben übernommen.',
          bahnen=[(IM, 40, 330)],
@@ -160,8 +160,8 @@ def diagramm(a):
         fluesse.append(f)
     nummern = {eid: eid for eid in a['lage']} if a['nr'] == '0' else pdf.NUMMER
     tp = a.get('teilprozess', False)
-    return dict(titel=a['titel'], breite=a['breite'], rand=2, randy=8, x0=38 if tp else 66, ohne_pool=True, teilprozess=tp, aufruf=tp, elemente=elemente, fluesse=fluesse, nummern=nummern,
-                lanes=[dict(id=str(i), name=b[0][0], y0=b[1], y1=b[2], farbe=b[0][1]) for i, b in enumerate(a['bahnen'])])
+    return dict(titel=a['titel'], breite=a['breite'], rand=2, randy=8, x0=38 if tp or a.get('pools') else 66, ohne_pool=not a.get('pools'), teilprozess=tp, aufruf=tp, elemente=elemente, fluesse=fluesse, nummern=nummern,
+                lanes=[dict(id=str(i), name=b[0][0], y0=b[1], y1=b[2], farbe=b[0][1], pool=a['pools'][i] if a.get('pools') else None) for i, b in enumerate(a['bahnen'])])
 
 
 def bild(a):

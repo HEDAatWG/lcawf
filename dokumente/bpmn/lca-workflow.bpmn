@@ -1,0 +1,1114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erzeugt aus daten/prozess.js mit werkzeuge/bpmn_erstellen.js, Stand 30.12.2026. Nicht von Hand ändern. -->
+<bpmn:definitions xmlns="https://hedaatwg.github.io/lcawf/bpmn" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitionen-haupt" name="LCA Workflow" targetNamespace="https://hedaatwg.github.io/lcawf/bpmn" exporter="lcawf bpmn_erstellen.js" exporterVersion="30.12.2026">
+  <bpmn:import importType="http://www.omg.org/spec/BPMN/20100524/MODEL" location="office-skript.bpmn" namespace="https://hedaatwg.github.io/lcawf/bpmn"/>
+  <bpmn:collaboration id="kollaboration-haupt">
+    <bpmn:participant id="pool-haupt" name="LCA Workflow" processRef="prozess-haupt"/>
+  </bpmn:collaboration>
+  <bpmn:process id="prozess-haupt" name="LCA Workflow" isExecutable="false">
+    <bpmn:documentation>Ökobilanz des Tragwerks nach SIA 2032, von den Modelldaten bis zum Dashboard</bpmn:documentation>
+    <bpmn:laneSet id="bahnen-haupt">
+      <bpmn:lane id="bahn-autor" name="Autor:in">
+        <bpmn:documentation>Aufgabenteam · Revit</bpmn:documentation>
+        <bpmn:flowNodeRef>start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>modell</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>zusammen-modell</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>export</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>anpassen</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="bahn-im" name="Informationsmanagement">
+        <bpmn:documentation>Prüfung und Ökobilanz · Excel, Power BI</bpmn:documentation>
+        <bpmn:flowNodeRef>vorlage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>viewer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ids</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>abfuellen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>kontrolle</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>qualitaet</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>bcf</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>zusammen-bcf</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>frueher</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>uebernehmen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>zusammen-uebernahme</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>zusammen-werte</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>werte</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>skript</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ergebnisse</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>anpassung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ablegen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>veroeffentlichen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>laden</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="bahn-pl" name="Projektleitung">
+        <bpmn:documentation>Freigabe und Entscheid</bpmn:documentation>
+        <bpmn:flowNodeRef>freigabe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>freigegeben</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>vergleich</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ende</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start" name="Modellstand zu bilanzieren">
+      <bpmn:documentation>Eine Variante oder ein neuer Modellstand soll bilanziert werden. Der Ablauf läuft für jede Variante und jeden Stand einmal durch. Grundlagen und Projektordner sind vorbereitet.
+
+Siehe auch: 1.1 Materialdatenbank pflegen; 1.2 Bauteilliste pflegen; 2.1 Projektordner anlegen
+
+Online: https://hedaatwg.github.io/lcawf/#start</bpmn:documentation>
+      <bpmn:outgoing>fluss-start-modell</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="modell" name="Modell in Revit erstellen">
+      <bpmn:documentation>Schritt 3.1
+
+Das Gebäudemodell entsteht in Revit, mit den Materialien aus der Materialdatenbank und den Bauteilen aus der Bauteilliste.
+
+Anleitung:
+1. Materialien aus der Materialdatenbank verwenden. Die KBOB-Kennwerte gehören als Material-Eigenschaften (wg_KBOB_Oeko_…) zum Material.
+2. Bauteiltypen nach der Bauteilliste anlegen und ihnen die eBKP-H-Nummer aus der Liste zuweisen.
+3. Wo bekannt, Bewehrungsgehalt (wg_Bewehrungsgehalt, kg/m³) und Lebensdauer (wg_Lebensdauer) eintragen.
+
+Werkzeuge: Autodesk Revit
+
+Online: https://hedaatwg.github.io/lcawf/#modell</bpmn:documentation>
+      <bpmn:incoming>fluss-start-modell</bpmn:incoming>
+      <bpmn:outgoing>fluss-modell-zusammen-modell</bpmn:outgoing>
+      <bpmn:property id="eingang-modell" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="daten-materialdatenbank-modell">
+        <bpmn:sourceRef>materialdatenbank</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-modell</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="daten-bauteilliste-modell">
+        <bpmn:sourceRef>bauteilliste</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-modell</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataStoreReference id="materialdatenbank" name="Materialdatenbank" dataStoreRef="speicher-materialdatenbank">
+      <bpmn:documentation>Die vereinheitlichten Umweltkennwerte aus KBOB und EPD. Sie wird im eigenen Prozess «Grundlagen pflegen» nachgeführt und hier nur gelesen.
+
+Siehe auch: 1.1 Materialdatenbank pflegen
+
+Online: https://hedaatwg.github.io/lcawf/#materialdatenbank</bpmn:documentation>
+    </bpmn:dataStoreReference>
+    <bpmn:dataStoreReference id="bauteilliste" name="Bauteilliste" dataStoreRef="speicher-bauteilliste">
+      <bpmn:documentation>Die Liste der Bauteile, feiner gegliedert als der eBKP-H. Sie wird im eigenen Prozess «Grundlagen pflegen» nachgeführt und hier nur gelesen.
+
+Siehe auch: 1.2 Bauteilliste pflegen
+
+Online: https://hedaatwg.github.io/lcawf/#bauteilliste</bpmn:documentation>
+    </bpmn:dataStoreReference>
+    <bpmn:exclusiveGateway id="zusammen-modell" gatewayDirection="Converging">
+      <bpmn:documentation>Hier treffen das neue Modell und das angepasste Modell zusammen. Beide gehen in den IFC-Export.
+
+Online: https://hedaatwg.github.io/lcawf/#zusammen-modell</bpmn:documentation>
+      <bpmn:incoming>fluss-modell-zusammen-modell</bpmn:incoming>
+      <bpmn:incoming>fluss-anpassen-zusammen-modell</bpmn:incoming>
+      <bpmn:outgoing>fluss-zusammen-modell-export</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="export" name="IFC exportieren">
+      <bpmn:documentation>Schritt 3.2
+
+Revit exportiert das Modell als IFC4 im Design Transfer View. Die Datei wird im Projektordner unter «02_Geteilt» abgelegt, damit das Informationsmanagement sie prüfen kann. Andere Exporte, zum Beispiel der Reference View, enthalten die nötigen Daten nicht.
+
+Anleitung:
+1. In Revit als IFC4 Design Transfer View exportieren.
+2. Die Datei nach Projekt, Variante und Stand benennen, zum Beispiel Projekt_Variante1_Stand1.ifc.
+3. Im Projektordner unter «02_Geteilt» ablegen.
+
+Hinweise:
+- Die IFC-Datei wird nach dem Export nie bearbeitet. Fehler werden im Modell in Revit behoben und neu exportiert.
+
+Werkzeuge: Autodesk Revit, IFC-Export
+
+Unterlagen:
+- IFC Materialkette DTV: so hängen Bauteil, Material und Code im IFC zusammen: https://hedaatwg.github.io/lcawf/dokumente/ifc-materialkette-dtv.html
+
+Siehe auch: SharePoint-Ordner [Geteilt]
+
+Online: https://hedaatwg.github.io/lcawf/#export</bpmn:documentation>
+      <bpmn:incoming>fluss-zusammen-modell-export</bpmn:incoming>
+      <bpmn:outgoing>fluss-export-vorlage</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-export-sharepoint-ifc">
+        <bpmn:targetRef>sharepoint-ifc</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="daten-export-modell-ifc">
+        <bpmn:targetRef>modell-ifc</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataStoreReference id="sharepoint-ifc" name="SharePoint-Ordner [Geteilt]" dataStoreRef="speicher-sharepoint-ifc">
+      <bpmn:documentation>Derselbe Projektordner wie bei der Ablage der Excel-Datei. Die IFC-Datei liegt im Zustand «Geteilt» und wird nach der Freigabe zusammen mit der Mappe veröffentlicht.
+
+Siehe auch: SharePoint-Ordner [Geteilt]
+
+Online: https://hedaatwg.github.io/lcawf/#sharepoint-ifc</bpmn:documentation>
+    </bpmn:dataStoreReference>
+    <bpmn:dataObject id="objekt-modell-ifc"/>
+    <bpmn:dataObjectReference id="modell-ifc" name="Modell.ifc" dataObjectRef="objekt-modell-ifc">
+      <bpmn:documentation>Die exportierte IFC-Datei, eine pro Variante und Stand. Wie Bauteil, Typ, Schichten, Profile, Material, Material-Eigenschaften und Assembly Code darin zusammenhängen, zeigt das Schema «IFC Materialkette DTV».
+
+Unterlagen:
+- IFC Materialkette DTV: https://hedaatwg.github.io/lcawf/dokumente/ifc-materialkette-dtv.html
+
+Online: https://hedaatwg.github.io/lcawf/#modell-ifc</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:userTask id="vorlage" name="Excel-Vorlage öffnen">
+      <bpmn:documentation>Schritt 4.1
+
+Die Excel-Vorlage des Workflows wird als neue Mappe geöffnet. Diese Mappe wird im ganzen Ablauf befüllt und angereichert und bleibt dieselbe Datei.
+
+Anleitung:
+1. Die Excel-Vorlage öffnen.
+2. Als neue Mappe speichern, benannt wie die IFC-Datei, zum Beispiel Projekt_Variante1_Stand1.xlsx, im Projektordner unter «01_In_Arbeit».
+
+Werkzeuge: Microsoft Excel
+
+Online: https://hedaatwg.github.io/lcawf/#vorlage</bpmn:documentation>
+      <bpmn:incoming>fluss-export-vorlage</bpmn:incoming>
+      <bpmn:outgoing>fluss-vorlage-viewer</bpmn:outgoing>
+      <bpmn:property id="eingang-vorlage" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="daten-excel-vorlage-vorlage">
+        <bpmn:sourceRef>excel-vorlage</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-vorlage</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataObject id="objekt-excel-vorlage"/>
+    <bpmn:dataObjectReference id="excel-vorlage" name="Excel-Vorlage" dataObjectRef="objekt-excel-vorlage">
+      <bpmn:documentation>Die Vorlage für diesen Workflow, aus der für jede Variante und jeden Stand eine eigene Mappe entsteht.
+
+Online: https://hedaatwg.github.io/lcawf/#excel-vorlage</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:userTask id="viewer" name="IFC im Viewer öffnen">
+      <bpmn:documentation>Schritt 4.2
+
+Die IFC-Datei wird im IFC Viewer von Flinker direkt in Excel geöffnet. Eine Auswahl im 3D-Viewer hebt die passenden Zeilen in Excel hervor und umgekehrt.
+
+Anleitung:
+1. Im Menüband «IFC Viewer» (Flinker Add-in) starten.
+2. Die IFC-Datei aus «02_Geteilt» laden.
+
+Werkzeuge: Flinker IFC Viewer for Excel
+
+Unterlagen:
+- Flinker: IFC Viewer Add-in für Excel (Dokumentation): https://docs.flinker.app/docs/ifc-viewer-for-microsoft-excel.html
+
+Online: https://hedaatwg.github.io/lcawf/#viewer</bpmn:documentation>
+      <bpmn:incoming>fluss-vorlage-viewer</bpmn:incoming>
+      <bpmn:outgoing>fluss-viewer-ids</bpmn:outgoing>
+      <bpmn:property id="eingang-viewer" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="daten-modell-ifc-viewer">
+        <bpmn:sourceRef>modell-ifc</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-viewer</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:userTask id="ids" name="IFC prüfen und Daten ausgeben">
+      <bpmn:documentation>Schritt 4.3
+
+Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Danach gibt er alle Eigenschaften der Bauteile in die Mappe aus.
+
+Anleitung:
+1. Die IDS-Datei mit «Import IDS» laden.
+2. Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.
+3. Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».
+
+Werkzeuge: Flinker IFC Viewer for Excel
+
+Unterlagen:
+- IDS-Datei für die Modellprüfung (GitHub): https://github.com/HEDAatWG/lcawf/blob/main/ids/lca-modellpruefung.ids
+- ISO 19650: IDS als Informationsanforderung: https://hedaatwg.github.io/lcawf/dokumente/iso-19650-cde.html
+
+Online: https://hedaatwg.github.io/lcawf/#ids</bpmn:documentation>
+      <bpmn:incoming>fluss-viewer-ids</bpmn:incoming>
+      <bpmn:outgoing>fluss-ids-abfuellen</bpmn:outgoing>
+      <bpmn:property id="eingang-ids" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="daten-ids-datei-ids">
+        <bpmn:sourceRef>ids-datei</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-ids</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="daten-ids-ids-bericht">
+        <bpmn:targetRef>ids-bericht</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataObject id="objekt-ids-datei"/>
+    <bpmn:dataObjectReference id="ids-datei" name="IDS-Datei" dataObjectRef="objekt-ids-datei">
+      <bpmn:documentation>Die vorbereitete IDS-Datei (Information Delivery Specification). Sie hält die Informationsanforderungen maschinenlesbar fest: eBKP-H-Nummer, Ökowerte und Rohdichte der Materialien, Material je Bauteil und Schicht.
+
+Online: https://hedaatwg.github.io/lcawf/#ids-datei</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-ids-bericht"/>
+    <bpmn:dataObjectReference id="ids-bericht" name="IDS-Prüfbericht" dataObjectRef="objekt-ids-bericht">
+      <bpmn:documentation>Das Ergebnis der IDS-Prüfung als flache Tabelle in der Mappe. Sie belegt, welche Anforderungen das IFC erfüllt, und bleibt mit der Mappe abgelegt.
+
+Online: https://hedaatwg.github.io/lcawf/#ids-bericht</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:callActivity id="abfuellen" name="Export einlesen (Office-Skript)" calledElement="prozess-office-skript">
+      <bpmn:documentation>Schritt 5.1
+
+Der erste Lauf des Office-Skripts «Aktualisieren». Es liest den Export des Viewers direkt und füllt Materialliste, Bauteilkatalog, Bauteile und Masterliste. Alle Angaben kommen aus dem Modell.
+
+Anleitung:
+1. Das neue Blatt «IFC Properties» offen lassen.
+2. In Excel «Automatisieren › Aktualisieren» ausführen.
+3. Die Kurzfassung im Ausgabefenster lesen.
+
+Werkzeuge: Microsoft Excel, Automatisieren
+
+Unterlagen:
+- Office-Skripte: Einführung (PDF): https://hedaatwg.github.io/lcawf/dokumente/office-skripte.pdf
+
+Siehe auch: 7.1 Ökobilanz rechnen (Office-Skript)
+
+Online: https://hedaatwg.github.io/lcawf/#abfuellen</bpmn:documentation>
+      <bpmn:incoming>fluss-ids-abfuellen</bpmn:incoming>
+      <bpmn:outgoing>fluss-abfuellen-kontrolle</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-abfuellen-workbook">
+        <bpmn:targetRef>workbook</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:callActivity>
+    <bpmn:dataObject id="objekt-workbook"/>
+    <bpmn:dataObjectReference id="workbook" name="Excel-Mappe" dataObjectRef="objekt-workbook">
+      <bpmn:documentation>Die Mappe dieser Variante bzw. dieses Standes. Sie wird aus der Vorlage geöffnet und bleibt durch den ganzen Ablauf dieselbe Datei: erst abgefüllt, dann angereichert. Sie ist der qualitätsgesicherte Datenpool für Power BI.
+
+Online: https://hedaatwg.github.io/lcawf/#workbook</bpmn:documentation>
+      <bpmn:dataState id="zustand-workbook" name="abgefüllt"/>
+    </bpmn:dataObjectReference>
+    <bpmn:userTask id="kontrolle" name="Modell in Excel kontrollieren">
+      <bpmn:documentation>Schritt 5.2
+
+Zusätzlich zur IDS-Prüfung lässt sich das Modell direkt in Excel mit den Tabellen kontrollieren. Der Viewer zeigt die Elemente zu den gewählten Zeilen.
+
+Anleitung:
+1. Die QS-Prüfungen und die Prüfhinweise durchgehen.
+2. Im Blatt «Ansicht» auf eine Zeile klicken: Der Viewer zeigt die Bauteile dazu.
+3. Fehlende oder falsche Daten als Topic erfassen.
+
+Online: https://hedaatwg.github.io/lcawf/#kontrolle</bpmn:documentation>
+      <bpmn:incoming>fluss-abfuellen-kontrolle</bpmn:incoming>
+      <bpmn:outgoing>fluss-kontrolle-qualitaet</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="qualitaet" name="Qualität ok?" gatewayDirection="Diverging">
+      <bpmn:documentation>Schritt 5.3
+
+Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.
+
+Online: https://hedaatwg.github.io/lcawf/#qualitaet</bpmn:documentation>
+      <bpmn:incoming>fluss-kontrolle-qualitaet</bpmn:incoming>
+      <bpmn:outgoing>fluss-qualitaet-zusammen-bcf</bpmn:outgoing>
+      <bpmn:outgoing>fluss-qualitaet-frueher</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="bcf" name="Topics erfassen, BCF speichern">
+      <bpmn:documentation>Schritt 5.4
+
+Mängel werden im IFC Viewer als Topics erfasst und als BCF-Datei gespeichert. Die Autor:in passt das Modell danach in Revit an.
+
+Anleitung:
+1. Im IFC Viewer «Add topic» wählen.
+2. Titel, Typ «Issue», Status, Zuständigkeit und Beschreibung ausfüllen, wenn nötig einen Viewpoint ergänzen.
+3. Mit «Save topics» die BCF-Datei speichern und der Autor:in geben.
+
+Hinweise:
+- Revit öffnet BCF-Dateien nur mit einem Plugin, zum Beispiel dem BCF Manager von BIMcollab. Vorher die BCF-Version prüfen (2.1 oder 3.0).
+
+Werkzeuge: Flinker IFC Viewer for Excel
+
+Online: https://hedaatwg.github.io/lcawf/#bcf</bpmn:documentation>
+      <bpmn:incoming>fluss-zusammen-bcf-bcf</bpmn:incoming>
+      <bpmn:outgoing>fluss-bcf-anpassen</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-bcf-bcf-datei">
+        <bpmn:targetRef>bcf-datei</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataObject id="objekt-bcf-datei"/>
+    <bpmn:dataObjectReference id="bcf-datei" name="BCF-Datei" dataObjectRef="objekt-bcf-datei">
+      <bpmn:documentation>Die Topics mit den Mängeln, die in Revit behoben werden müssen.
+
+Online: https://hedaatwg.github.io/lcawf/#bcf-datei</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:userTask id="anpassen" name="Modell anpassen">
+      <bpmn:documentation>Schritt 5.5
+
+Die Autor:in öffnet die BCF-Datei in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.
+
+Anleitung:
+1. BCF-Datei in Revit öffnen.
+2. Die Topics abarbeiten und den Status nachführen.
+3. Das Modell neu exportieren.
+
+Werkzeuge: Autodesk Revit; BCF-Plugin für Revit
+
+Online: https://hedaatwg.github.io/lcawf/#anpassen</bpmn:documentation>
+      <bpmn:incoming>fluss-bcf-anpassen</bpmn:incoming>
+      <bpmn:outgoing>fluss-anpassen-zusammen-modell</bpmn:outgoing>
+      <bpmn:property id="eingang-anpassen" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="daten-bcf-datei-anpassen">
+        <bpmn:sourceRef>bcf-datei</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-anpassen</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="zusammen-bcf" gatewayDirection="Converging">
+      <bpmn:documentation>Hier treffen die Mängel aus der Kontrolle und die Modellfehler aus der Ergebnisprüfung zusammen. Beide gehen als Topics an die Autor:in.
+
+Online: https://hedaatwg.github.io/lcawf/#zusammen-bcf</bpmn:documentation>
+      <bpmn:incoming>fluss-qualitaet-zusammen-bcf</bpmn:incoming>
+      <bpmn:incoming>fluss-anpassung-zusammen-bcf</bpmn:incoming>
+      <bpmn:outgoing>fluss-zusammen-bcf-bcf</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="frueher" name="Früherer Stand vorhanden?" gatewayDirection="Diverging">
+      <bpmn:documentation>Schritt 6.1
+
+Gibt es von dieser Variante schon einen früheren Stand, werden dessen Eingaben übernommen. Sonst geht es direkt zum Anreichern.
+
+Online: https://hedaatwg.github.io/lcawf/#frueher</bpmn:documentation>
+      <bpmn:incoming>fluss-qualitaet-frueher</bpmn:incoming>
+      <bpmn:outgoing>fluss-frueher-zusammen-uebernahme</bpmn:outgoing>
+      <bpmn:outgoing>fluss-frueher-uebernehmen</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="uebernehmen" name="Eingaben übernehmen">
+      <bpmn:documentation>Schritt 6.2
+
+Die Eingaben des früheren Standes werden in die neue Mappe kopiert. Das Office-Skript «Aktualisieren» füllt damit die gelben Felder aus. So bleiben die Annahmen zwischen den Ständen gleich und der Vergleich in Power BI stimmt.
+
+Anleitung:
+1. In der Mappe des früheren Standes unten im Blatt «Annahmen» alle Zeilen der Liste «Eigene Eingaben» kopieren.
+2. In der neuen Mappe in dieselbe Liste als Werte einfügen, ab der ersten freien Zeile, und «Aktualisieren» ausführen.
+3. Die Spalte «Status» durchgehen. Bei «prüfen» gilt der Modellwert. Soll die Eingabe gelten, «ja» eintragen und erneut «Aktualisieren».
+
+Hinweise:
+- Der Modellwert hat Vorrang: Hat er sich seit der Eingabe geändert, muss die Eingabe bestätigt werden.
+
+Werkzeuge: Microsoft Excel, Automatisieren
+
+Unterlagen:
+- Office-Skripte: Einführung (PDF): https://hedaatwg.github.io/lcawf/dokumente/office-skripte.pdf
+
+Online: https://hedaatwg.github.io/lcawf/#uebernehmen</bpmn:documentation>
+      <bpmn:incoming>fluss-frueher-uebernehmen</bpmn:incoming>
+      <bpmn:outgoing>fluss-uebernehmen-zusammen-uebernahme</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="zusammen-uebernahme" gatewayDirection="Converging">
+      <bpmn:documentation>Hier treffen die Wege mit und ohne übernommene Eingaben zusammen.
+
+Online: https://hedaatwg.github.io/lcawf/#zusammen-uebernahme</bpmn:documentation>
+      <bpmn:incoming>fluss-frueher-zusammen-uebernahme</bpmn:incoming>
+      <bpmn:incoming>fluss-uebernehmen-zusammen-uebernahme</bpmn:incoming>
+      <bpmn:outgoing>fluss-zusammen-uebernahme-zusammen-werte</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="zusammen-werte" gatewayDirection="Converging">
+      <bpmn:documentation>Hier treffen der erste Durchgang, jede weitere Anpassung und eine abgelehnte Freigabe zusammen.
+
+Online: https://hedaatwg.github.io/lcawf/#zusammen-werte</bpmn:documentation>
+      <bpmn:incoming>fluss-zusammen-uebernahme-zusammen-werte</bpmn:incoming>
+      <bpmn:incoming>fluss-anpassung-zusammen-werte</bpmn:incoming>
+      <bpmn:incoming>fluss-freigegeben-zusammen-werte</bpmn:incoming>
+      <bpmn:outgoing>fluss-zusammen-werte-werte</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="werte" name="Modell in Excel anreichern">
+      <bpmn:documentation>Schritt 6.3
+
+Das Modell wird in Excel mit Daten angereichert oder verändert, zum Beispiel Holzständeranteil, Material der Armierung, Schalung, Folienmaterial und Energiebezugsfläche. Was im Tragwerksmodell fehlt, etwa Aushub, Fassade oder Gebäudetechnik, lässt sich mit Vorprojektwerten nach SIA 2032 ergänzen.
+
+Anleitung:
+1. Im Blatt «Eingaben_Allgemein» die Vorgaben setzen, zum Beispiel Armierungsstahl, Schalung, Energiebezugsfläche und Nutzungskategorie.
+2. Eingaben in den gelben Spalten von Materialliste und Bauteilkatalog machen, zum Beispiel Material, Schichtdicke, Lebensdauer, Bewehrungsgehalt oder Holzständeranteil. Leer heisst: Der Modellwert gilt, beim Holzständeranteil 0 %.
+3. Wenn nötig im Blatt «Eingaben_Ergänzungen» Vorarbeiten, Hülle, Ausbau und Gebäudetechnik mit «Ja» zuschalten. Dafür braucht es kein Skript.
+4. «Aktualisieren» hält jede Eingabe in der Liste «Eigene Eingaben» im Blatt «Annahmen» fest.
+
+Hinweise:
+- Farben der Mappe: Eingaben gelb (#FFFFCC), Zwischenergebnisse grau (#F2F2F2), Ergebnisse grün (#CCFFCC).
+
+Werkzeuge: Microsoft Excel
+
+Online: https://hedaatwg.github.io/lcawf/#werte</bpmn:documentation>
+      <bpmn:incoming>fluss-zusammen-werte-werte</bpmn:incoming>
+      <bpmn:outgoing>fluss-werte-skript</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-werte-aenderungen">
+        <bpmn:targetRef>aenderungen</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataObject id="objekt-aenderungen"/>
+    <bpmn:dataObjectReference id="aenderungen" name="Eigene Eingaben" dataObjectRef="objekt-aenderungen">
+      <bpmn:documentation>Die Liste «Eigene Eingaben» im Blatt «Annahmen» enthält jede Eingabe, die vom Modell oder vom Standard abweicht, mit Modellwert und Eingabe. «Aktualisieren» führt sie bei jedem Lauf nach. Sie dient auch zum Übernehmen in den nächsten Stand. Power BI zeigt die Änderungen später zur Einordnung der Ergebnisse.
+
+Online: https://hedaatwg.github.io/lcawf/#aenderungen</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:callActivity id="skript" name="Ökobilanz rechnen (Office-Skript)" calledElement="prozess-office-skript">
+      <bpmn:documentation>Schritt 7.1
+
+Der zweite Lauf desselben Office-Skripts «Aktualisieren», jetzt mit den Eingaben. Es rechnet aus den Tabellen, Annahmen und Eingaben vier Tabellen: Materialliste, Bauteilkatalog, Bauteile und Masterliste. Eingaben bleiben erhalten, solange der Modellwert dazu gleich bleibt, und stehen gesammelt im Blatt «Annahmen».
+
+Anleitung:
+1. In Excel «Automatisieren › Aktualisieren» ausführen.
+2. Die Kurzfassung im Ausgabefenster lesen.
+
+Hinweise:
+- Office-Skripte liegen nicht in der Mappe, sondern als .osts-Datei. Im SharePoint-Ordner «Office-Skripte» sind sie für alle zugänglich.
+
+Werkzeuge: Microsoft Excel, Automatisieren
+
+Unterlagen:
+- Office-Skript Aktualisieren.ts (GitHub): https://github.com/HEDAatWG/lcawf/blob/main/office-skripte/Aktualisieren.ts
+- Office-Skript zum Ausdrucken (PDF): https://hedaatwg.github.io/lcawf/dokumente/office-skript-aktualisieren.pdf
+- Office-Skripte: Einführung (PDF): https://hedaatwg.github.io/lcawf/dokumente/office-skripte.pdf
+- Rechenregeln der Ökobilanz-Mappe (GitHub): https://github.com/HEDAatWG/lcawf/blob/main/dokumente/rechenregeln.md
+
+Siehe auch: SharePoint-Ordner [Veröffentlicht]
+
+Online: https://hedaatwg.github.io/lcawf/#skript</bpmn:documentation>
+      <bpmn:incoming>fluss-werte-skript</bpmn:incoming>
+      <bpmn:outgoing>fluss-skript-ergebnisse</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:userTask id="ergebnisse" name="Ergebnisse prüfen">
+      <bpmn:documentation>Schritt 7.2
+
+Die Ergebnisse werden geprüft. Materialliste und Bauteilkatalog lassen sich übersteuern, zum Beispiel über die KBOB-Auswahl, die Schichtdicke oder die Lebensdauer.
+
+Anleitung:
+1. Status und Prüfhinweise in Materialliste und Bauteilen durchgehen.
+2. Im Blatt «Übersicht» die Totale und die Elementgruppen ansehen, im Blatt «QS» die Prüfungen.
+3. Im Blatt «Grenzwerte_Rechner» die Bilanz mit SIA 390/1, Minergie, ECO und SNBS vergleichen.
+4. Wenn nötig in Materialliste oder Bauteilkatalog übersteuern und das Skript erneut ausführen.
+
+Online: https://hedaatwg.github.io/lcawf/#ergebnisse</bpmn:documentation>
+      <bpmn:incoming>fluss-skript-ergebnisse</bpmn:incoming>
+      <bpmn:outgoing>fluss-ergebnisse-anpassung</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="anpassung" name="Ergebnisse in Ordnung?" gatewayDirection="Diverging">
+      <bpmn:documentation>Schritt 7.3
+
+Sind die Ergebnisse in Ordnung, wird die Mappe zur Freigabe geteilt. Ist eine Eingabe in Excel falsch, geht es zurück zum Anreichern. Ist das Modell falsch, geht der Fehler als BCF-Datei an die Autor:in.
+
+Online: https://hedaatwg.github.io/lcawf/#anpassung</bpmn:documentation>
+      <bpmn:incoming>fluss-ergebnisse-anpassung</bpmn:incoming>
+      <bpmn:outgoing>fluss-anpassung-zusammen-werte</bpmn:outgoing>
+      <bpmn:outgoing>fluss-anpassung-ablegen</bpmn:outgoing>
+      <bpmn:outgoing>fluss-anpassung-zusammen-bcf</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="ablegen" name="Mappe zur Freigabe teilen">
+      <bpmn:documentation>Schritt 9.1
+
+Die fertige Mappe, der qualitätsgesicherte Datenpool, wird in den Zustand «Geteilt» verschoben, neben die IFC-Datei mit demselben Namen. Die Projektleitung wird zur Freigabe aufgefordert.
+
+Anleitung:
+1. Die Mappe von «01_In_Arbeit» nach «02_Geteilt» verschieben.
+2. Die Projektleitung informieren.
+
+Siehe auch: SharePoint-Ordner [Geteilt]
+
+Online: https://hedaatwg.github.io/lcawf/#ablegen</bpmn:documentation>
+      <bpmn:incoming>fluss-anpassung-ablegen</bpmn:incoming>
+      <bpmn:outgoing>fluss-ablegen-freigabe</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-ablegen-sp-geteilt">
+        <bpmn:targetRef>sp-geteilt</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataStoreReference id="sp-geteilt" name="SharePoint-Ordner [Geteilt]" dataStoreRef="speicher-sharepoint-ifc">
+      <bpmn:documentation>Die Ablage aller Projekte auf SharePoint, die gemeinsame Datenumgebung (CDE) nach ISO 19650. Jedes Projekt hat einen Ordner mit vier Zuständen: In Arbeit, Geteilt, Veröffentlicht, Archiviert. Power BI liest nur «Veröffentlicht».
+
+Anleitung:
+1. Für ein neues Projekt den Projektordner mit den vier Zustandsordnern anlegen.
+2. Pro Variante und Stand eine .ifc und eine .xlsx mit demselben Namen führen: Projekt_VarianteN_StandM.
+3. Dateien wandern von «01_In_Arbeit» über «02_Geteilt» nach «03_Veroeffentlicht». Überholte Stände kommen nach «04_Archiviert».
+
+Dateien:
+- .ifc: IFC-Export aus Revit
+- .xlsx: Mappe, qualitätsgesicherter Datenpool
+- .pbix: Power BI, liest die .xlsx aus «03_Veroeffentlicht»
+- .osts: Office-Skript, im Ordner Office-Skripte
+
+SharePoint/
+├── Office-Skripte/
+├── Projektordner_1/
+│   ├── Projekt.pbix
+│   ├── 01_In_Arbeit/
+│   │   └── Projekt_Variante2_Stand2.xlsx
+│   ├── 02_Geteilt/
+│   │   └── Projekt_Variante2_Stand2.ifc
+│   ├── 03_Veroeffentlicht/
+│   │   ├── Projekt_Variante1_Stand1.ifc
+│   │   ├── Projekt_Variante1_Stand1.xlsx
+│   │   ├── Projekt_Variante2_Stand1.ifc
+│   │   └── Projekt_Variante2_Stand1.xlsx
+│   └── 04_Archiviert/
+├── Projektordner_2/
+└── …
+
+Unterlagen:
+- ISO 19650 im LCA Workflow: Rollen und CDE-Zustände: https://hedaatwg.github.io/lcawf/dokumente/iso-19650-cde.html
+
+Online: https://hedaatwg.github.io/lcawf/#sp-geteilt</bpmn:documentation>
+    </bpmn:dataStoreReference>
+    <bpmn:userTask id="freigabe" name="Stand prüfen und freigeben">
+      <bpmn:documentation>Schritt 9.2
+
+Die Projektleitung prüft den geteilten Stand nach dem Vier-Augen-Prinzip: IDS-Prüfbericht, QS-Prüfungen, Liste der eigenen Eingaben und die wichtigsten Kennzahlen.
+
+Anleitung:
+1. IDS-Prüfbericht und das Blatt «Übersicht» mit Totalen und QS-Meldungen ansehen.
+2. Die Liste «Eigene Eingaben» im Blatt «Annahmen» durchgehen.
+3. Freigeben oder mit Begründung zurückweisen.
+
+Online: https://hedaatwg.github.io/lcawf/#freigabe</bpmn:documentation>
+      <bpmn:incoming>fluss-ablegen-freigabe</bpmn:incoming>
+      <bpmn:outgoing>fluss-freigabe-freigegeben</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="freigegeben" name="Freigegeben?" gatewayDirection="Diverging">
+      <bpmn:documentation>Schritt 9.3
+
+Ist der Stand freigegeben, wird er veröffentlicht. Sonst geht er mit Begründung zurück zum Anreichern.
+
+Online: https://hedaatwg.github.io/lcawf/#freigegeben</bpmn:documentation>
+      <bpmn:incoming>fluss-freigabe-freigegeben</bpmn:incoming>
+      <bpmn:outgoing>fluss-freigegeben-zusammen-werte</bpmn:outgoing>
+      <bpmn:outgoing>fluss-freigegeben-veroeffentlichen</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="veroeffentlichen" name="Stand veröffentlichen">
+      <bpmn:documentation>Schritt 9.4
+
+Nach der Freigabe werden IFC und Mappe in den Zustand «Veröffentlicht» verschoben. Ein überholter Stand derselben Variante kommt ins Archiv.
+
+Anleitung:
+1. IFC und Mappe von «02_Geteilt» nach «03_Veroeffentlicht» verschieben.
+2. Ist der Stand überholt, den alten nach «04_Archiviert» verschieben.
+
+Siehe auch: SharePoint-Ordner [Geteilt]
+
+Online: https://hedaatwg.github.io/lcawf/#veroeffentlichen</bpmn:documentation>
+      <bpmn:incoming>fluss-freigegeben-veroeffentlichen</bpmn:incoming>
+      <bpmn:outgoing>fluss-veroeffentlichen-laden</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-veroeffentlichen-sp-veroeff">
+        <bpmn:targetRef>sp-veroeff</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataStoreReference id="sp-veroeff" name="SharePoint-Ordner [Veröffentlicht]" dataStoreRef="speicher-sharepoint-ifc">
+      <bpmn:documentation>Derselbe Projektordner im Zustand «Veröffentlicht». Nur von hier liest Power BI.
+
+Siehe auch: SharePoint-Ordner [Geteilt]
+
+Online: https://hedaatwg.github.io/lcawf/#sp-veroeff</bpmn:documentation>
+    </bpmn:dataStoreReference>
+    <bpmn:userTask id="laden" name="Daten laden">
+      <bpmn:documentation>Schritt 10.1
+
+Power BI liest mit dem Connector «SharePoint-Ordner» alle Mappen aus «03_Veroeffentlicht» und fasst Dateien mit gleichem Aufbau zusammen.
+
+Anleitung:
+1. Projekt.pbix öffnen und die Daten aktualisieren.
+2. Der Parameter «Ordner» zeigt auf «03_Veroeffentlicht» des Projekts. Jede Mappe darin wird ein Stand.
+3. Die Abfragen sind Module im Blatt «Power_BI» der Mappe: Bilanz, SIA 390/1, Labels, Betrieb und Mobilität, Kontrolle. Jede Power-BI-Vorlage enthält nur die Module, die sie braucht.
+4. Die Grenzwerte (T_GW_…) kommen aus einer einzigen Mappe.
+
+Hinweise:
+- Fehlt eine Tabelle in einer älteren Mappe, fehlt dort nur dieser Teil. Prüfen, ob alle Stände erscheinen.
+
+Werkzeuge: Microsoft Power BI
+
+Unterlagen:
+- Microsoft: Connector SharePoint-Ordner: https://learn.microsoft.com/power-query/connectors/sharepointfolder
+
+Online: https://hedaatwg.github.io/lcawf/#laden</bpmn:documentation>
+      <bpmn:incoming>fluss-veroeffentlichen-laden</bpmn:incoming>
+      <bpmn:outgoing>fluss-laden-vergleich</bpmn:outgoing>
+      <bpmn:property id="eingang-laden" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="daten-sp-veroeff-laden">
+        <bpmn:sourceRef>sp-veroeff</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-laden</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="daten-projekt-pbix-laden">
+        <bpmn:sourceRef>projekt-pbix</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-laden</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataObject id="objekt-projekt-pbix"/>
+    <bpmn:dataObjectReference id="projekt-pbix" name="Projekt.pbix" dataObjectRef="objekt-projekt-pbix">
+      <bpmn:documentation>Die Power-BI-Datei des Projekts, einmal pro Projekt aus einer Vorlage angelegt.
+
+Siehe auch: 2.2 Power-BI-Vorlage wählen und öffnen
+
+Online: https://hedaatwg.github.io/lcawf/#projekt-pbix</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:userTask id="vergleich" name="Varianten und Stände vergleichen">
+      <bpmn:documentation>Schritt 10.2
+
+Im Dashboard werden Varianten und Stände verglichen, aufbereitet für die jeweiligen Adressaten.
+
+Anleitung:
+1. Kennzahlen lesen: THGE / m²·a, THGE / m³·a, THGE / m³, THGE gesamt, biogener Kohlenstoff (informativ).
+2. Zur Einordnung Projektdaten, Änderungen in Excel (aus der Liste «Eigene Eingaben») und Modellgenauigkeit beachten.
+3. Ansichten nutzen: 3D, Karte, Betrachtungszeitraum, Diagramme.
+
+Werkzeuge: Microsoft Power BI
+
+Online: https://hedaatwg.github.io/lcawf/#vergleich</bpmn:documentation>
+      <bpmn:incoming>fluss-laden-vergleich</bpmn:incoming>
+      <bpmn:outgoing>fluss-vergleich-ende</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="ende" name="Varianten verglichen">
+      <bpmn:documentation>Die Variante bzw. der Stand ist freigegeben, steht im Dashboard und ist mit den anderen verglichen.
+
+Online: https://hedaatwg.github.io/lcawf/#ende</bpmn:documentation>
+      <bpmn:incoming>fluss-vergleich-ende</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="fluss-start-modell" sourceRef="start" targetRef="modell"/>
+    <bpmn:sequenceFlow id="fluss-modell-zusammen-modell" sourceRef="modell" targetRef="zusammen-modell"/>
+    <bpmn:sequenceFlow id="fluss-zusammen-modell-export" sourceRef="zusammen-modell" targetRef="export"/>
+    <bpmn:sequenceFlow id="fluss-export-vorlage" sourceRef="export" targetRef="vorlage"/>
+    <bpmn:sequenceFlow id="fluss-vorlage-viewer" sourceRef="vorlage" targetRef="viewer"/>
+    <bpmn:sequenceFlow id="fluss-viewer-ids" sourceRef="viewer" targetRef="ids"/>
+    <bpmn:sequenceFlow id="fluss-ids-abfuellen" sourceRef="ids" targetRef="abfuellen"/>
+    <bpmn:sequenceFlow id="fluss-abfuellen-kontrolle" sourceRef="abfuellen" targetRef="kontrolle"/>
+    <bpmn:sequenceFlow id="fluss-kontrolle-qualitaet" sourceRef="kontrolle" targetRef="qualitaet"/>
+    <bpmn:sequenceFlow id="fluss-qualitaet-zusammen-bcf" name="nein" sourceRef="qualitaet" targetRef="zusammen-bcf"/>
+    <bpmn:sequenceFlow id="fluss-zusammen-bcf-bcf" sourceRef="zusammen-bcf" targetRef="bcf"/>
+    <bpmn:sequenceFlow id="fluss-bcf-anpassen" sourceRef="bcf" targetRef="anpassen"/>
+    <bpmn:sequenceFlow id="fluss-anpassen-zusammen-modell" sourceRef="anpassen" targetRef="zusammen-modell"/>
+    <bpmn:sequenceFlow id="fluss-qualitaet-frueher" name="ja" sourceRef="qualitaet" targetRef="frueher"/>
+    <bpmn:sequenceFlow id="fluss-frueher-zusammen-uebernahme" name="nein" sourceRef="frueher" targetRef="zusammen-uebernahme"/>
+    <bpmn:sequenceFlow id="fluss-frueher-uebernehmen" name="ja" sourceRef="frueher" targetRef="uebernehmen"/>
+    <bpmn:sequenceFlow id="fluss-uebernehmen-zusammen-uebernahme" sourceRef="uebernehmen" targetRef="zusammen-uebernahme"/>
+    <bpmn:sequenceFlow id="fluss-zusammen-uebernahme-zusammen-werte" sourceRef="zusammen-uebernahme" targetRef="zusammen-werte"/>
+    <bpmn:sequenceFlow id="fluss-zusammen-werte-werte" sourceRef="zusammen-werte" targetRef="werte"/>
+    <bpmn:sequenceFlow id="fluss-werte-skript" sourceRef="werte" targetRef="skript"/>
+    <bpmn:sequenceFlow id="fluss-skript-ergebnisse" sourceRef="skript" targetRef="ergebnisse"/>
+    <bpmn:sequenceFlow id="fluss-ergebnisse-anpassung" sourceRef="ergebnisse" targetRef="anpassung"/>
+    <bpmn:sequenceFlow id="fluss-anpassung-zusammen-werte" name="Eingabe falsch" sourceRef="anpassung" targetRef="zusammen-werte"/>
+    <bpmn:sequenceFlow id="fluss-anpassung-ablegen" name="ja" sourceRef="anpassung" targetRef="ablegen"/>
+    <bpmn:sequenceFlow id="fluss-anpassung-zusammen-bcf" name="Modell falsch" sourceRef="anpassung" targetRef="zusammen-bcf"/>
+    <bpmn:sequenceFlow id="fluss-ablegen-freigabe" sourceRef="ablegen" targetRef="freigabe"/>
+    <bpmn:sequenceFlow id="fluss-freigabe-freigegeben" sourceRef="freigabe" targetRef="freigegeben"/>
+    <bpmn:sequenceFlow id="fluss-freigegeben-zusammen-werte" name="nein" sourceRef="freigegeben" targetRef="zusammen-werte"/>
+    <bpmn:sequenceFlow id="fluss-freigegeben-veroeffentlichen" name="ja" sourceRef="freigegeben" targetRef="veroeffentlichen"/>
+    <bpmn:sequenceFlow id="fluss-veroeffentlichen-laden" sourceRef="veroeffentlichen" targetRef="laden"/>
+    <bpmn:sequenceFlow id="fluss-laden-vergleich" sourceRef="laden" targetRef="vergleich"/>
+    <bpmn:sequenceFlow id="fluss-vergleich-ende" sourceRef="vergleich" targetRef="ende"/>
+  </bpmn:process>
+  <bpmn:dataStore id="speicher-materialdatenbank" name="Materialdatenbank"/>
+  <bpmn:dataStore id="speicher-bauteilliste" name="Bauteilliste"/>
+  <bpmn:dataStore id="speicher-sharepoint-ifc" name="SharePoint-Ordner"/>
+  <bpmndi:BPMNDiagram id="zeichnung-haupt" name="LCA Workflow">
+    <bpmndi:BPMNPlane id="ebene-haupt" bpmnElement="kollaboration-haupt">
+      <bpmndi:BPMNShape id="form-pool-haupt" bpmnElement="pool-haupt" isHorizontal="true">
+        <dc:Bounds x="40" y="100" width="2240" height="690"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bahn-autor" bpmnElement="bahn-autor" isHorizontal="true">
+        <dc:Bounds x="70" y="100" width="2210" height="200"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bahn-im" bpmnElement="bahn-im" isHorizontal="true">
+        <dc:Bounds x="70" y="300" width="2210" height="320"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bahn-pl" bpmnElement="bahn-pl" isHorizontal="true">
+        <dc:Bounds x="70" y="620" width="2210" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-start" bpmnElement="start">
+        <dc:Bounds x="124" y="224" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="78.2" y="261" width="90.8" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-modell" bpmnElement="modell">
+        <dc:Bounds x="172" y="200" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-materialdatenbank" bpmnElement="materialdatenbank">
+        <dc:Bounds x="230" y="332" width="40" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="276" y="336" width="109.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bauteilliste" bpmnElement="bauteilliste">
+        <dc:Bounds x="176" y="412" width="40" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="222" y="416" width="78.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-zusammen-modell" bpmnElement="zusammen-modell" isMarkerVisible="true">
+        <dc:Bounds x="363" y="220" width="40" height="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-export" bpmnElement="export">
+        <dc:Bounds x="420" y="200" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-sharepoint-ifc" bpmnElement="sharepoint-ifc">
+        <dc:Bounds x="380" y="332" width="40" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="345.3" y="374" width="109.4" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-modell-ifc" bpmnElement="modell-ifc">
+        <dc:Bounds x="547" y="333" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="579" y="344" width="66" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-vorlage" bpmnElement="vorlage">
+        <dc:Bounds x="420" y="420" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-excel-vorlage" bpmnElement="excel-vorlage">
+        <dc:Bounds x="461" y="543" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="431.7" y="582" width="84.6" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-viewer" bpmnElement="viewer">
+        <dc:Bounds x="546" y="420" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-ids" bpmnElement="ids">
+        <dc:Bounds x="672" y="420" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-ids-datei" bpmnElement="ids-datei">
+        <dc:Bounds x="713" y="333" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="745" y="344" width="59.8" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-ids-bericht" bpmnElement="ids-bericht">
+        <dc:Bounds x="713" y="543" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="677.5" y="582" width="97" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-abfuellen" bpmnElement="abfuellen">
+        <dc:Bounds x="794" y="420" width="116" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-workbook" bpmnElement="workbook">
+        <dc:Bounds x="839" y="543" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="815.9" y="582" width="72.2" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-kontrolle" bpmnElement="kontrolle">
+        <dc:Bounds x="924" y="420" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-qualitaet" bpmnElement="qualitaet" isMarkerVisible="true">
+        <dc:Bounds x="1054" y="440" width="40" height="40"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1034.8" y="487" width="78.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bcf" bpmnElement="bcf">
+        <dc:Bounds x="1020" y="314" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bcf-datei" bpmnElement="bcf-datei">
+        <dc:Bounds x="947" y="335" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="881.2" y="346" width="59.8" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-anpassen" bpmnElement="anpassen">
+        <dc:Bounds x="1020" y="200" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-zusammen-bcf" bpmnElement="zusammen-bcf" isMarkerVisible="true">
+        <dc:Bounds x="1160" y="334" width="40" height="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-frueher" bpmnElement="frueher" isMarkerVisible="true">
+        <dc:Bounds x="1130" y="440" width="40" height="40"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1172" y="482" width="90.8" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-uebernehmen" bpmnElement="uebernehmen">
+        <dc:Bounds x="1192" y="520" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-zusammen-uebernahme" bpmnElement="zusammen-uebernahme" isMarkerVisible="true">
+        <dc:Bounds x="1322" y="440" width="40" height="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-zusammen-werte" bpmnElement="zusammen-werte" isMarkerVisible="true">
+        <dc:Bounds x="1418" y="440" width="40" height="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-werte" bpmnElement="werte">
+        <dc:Bounds x="1480" y="420" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-aenderungen" bpmnElement="aenderungen">
+        <dc:Bounds x="1521" y="543" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1507.2" y="582" width="53.6" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-skript" bpmnElement="skript">
+        <dc:Bounds x="1602" y="420" width="116" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-ergebnisse" bpmnElement="ergebnisse">
+        <dc:Bounds x="1732" y="420" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-anpassung" bpmnElement="anpassung" isMarkerVisible="true">
+        <dc:Bounds x="1858" y="440" width="40" height="40"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1906" y="486" width="72.2" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-ablegen" bpmnElement="ablegen">
+        <dc:Bounds x="1694" y="515" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-sp-geteilt" bpmnElement="sp-geteilt">
+        <dc:Bounds x="1858" y="542" width="40" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1823.3" y="584" width="109.4" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-freigabe" bpmnElement="freigabe">
+        <dc:Bounds x="1694" y="660" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-freigegeben" bpmnElement="freigegeben" isMarkerVisible="true">
+        <dc:Bounds x="1830" y="680" width="40" height="40"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1810.8" y="652" width="78.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-veroeffentlichen" bpmnElement="veroeffentlichen">
+        <dc:Bounds x="1936" y="515" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-sp-veroeff" bpmnElement="sp-veroeff">
+        <dc:Bounds x="2033" y="452" width="40" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2079" y="456" width="109.4" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-laden" bpmnElement="laden">
+        <dc:Bounds x="2062" y="515" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-projekt-pbix" bpmnElement="projekt-pbix">
+        <dc:Bounds x="2217" y="538" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2190.8" y="577" width="78.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-vergleich" bpmnElement="vergleich">
+        <dc:Bounds x="2062" y="660" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-ende" bpmnElement="ende">
+        <dc:Bounds x="2198" y="684" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2181" y="721" width="66" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="kante-fluss-start-modell" bpmnElement="fluss-start-modell">
+        <di:waypoint x="156" y="240"/>
+        <di:waypoint x="172" y="240"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-modell-zusammen-modell" bpmnElement="fluss-modell-zusammen-modell">
+        <di:waypoint x="280" y="240"/>
+        <di:waypoint x="363" y="240"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-zusammen-modell-export" bpmnElement="fluss-zusammen-modell-export">
+        <di:waypoint x="403" y="240"/>
+        <di:waypoint x="420" y="240"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-export-vorlage" bpmnElement="fluss-export-vorlage">
+        <di:waypoint x="474" y="280"/>
+        <di:waypoint x="474" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-vorlage-viewer" bpmnElement="fluss-vorlage-viewer">
+        <di:waypoint x="528" y="460"/>
+        <di:waypoint x="546" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-viewer-ids" bpmnElement="fluss-viewer-ids">
+        <di:waypoint x="654" y="460"/>
+        <di:waypoint x="672" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-ids-abfuellen" bpmnElement="fluss-ids-abfuellen">
+        <di:waypoint x="780" y="460"/>
+        <di:waypoint x="794" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-abfuellen-kontrolle" bpmnElement="fluss-abfuellen-kontrolle">
+        <di:waypoint x="910" y="460"/>
+        <di:waypoint x="924" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-kontrolle-qualitaet" bpmnElement="fluss-kontrolle-qualitaet">
+        <di:waypoint x="1032" y="460"/>
+        <di:waypoint x="1054" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-qualitaet-zusammen-bcf" bpmnElement="fluss-qualitaet-zusammen-bcf">
+        <di:waypoint x="1074" y="440"/>
+        <di:waypoint x="1074" y="405"/>
+        <di:waypoint x="1180" y="405"/>
+        <di:waypoint x="1180" y="374"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1081" y="414" width="28.8" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-zusammen-bcf-bcf" bpmnElement="fluss-zusammen-bcf-bcf">
+        <di:waypoint x="1160" y="354"/>
+        <di:waypoint x="1128" y="354"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-bcf-anpassen" bpmnElement="fluss-bcf-anpassen">
+        <di:waypoint x="1074" y="314"/>
+        <di:waypoint x="1074" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-anpassen-zusammen-modell" bpmnElement="fluss-anpassen-zusammen-modell">
+        <di:waypoint x="1074" y="200"/>
+        <di:waypoint x="1074" y="160"/>
+        <di:waypoint x="383" y="160"/>
+        <di:waypoint x="383" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-qualitaet-frueher" bpmnElement="fluss-qualitaet-frueher">
+        <di:waypoint x="1094" y="460"/>
+        <di:waypoint x="1130" y="460"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1103.8" y="443" width="16.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-frueher-zusammen-uebernahme" bpmnElement="fluss-frueher-zusammen-uebernahme">
+        <di:waypoint x="1170" y="460"/>
+        <di:waypoint x="1322" y="460"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1181.6" y="443" width="28.8" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-frueher-uebernehmen" bpmnElement="fluss-frueher-uebernehmen">
+        <di:waypoint x="1150" y="480"/>
+        <di:waypoint x="1150" y="560"/>
+        <di:waypoint x="1192" y="560"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1157" y="505" width="16.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-uebernehmen-zusammen-uebernahme" bpmnElement="fluss-uebernehmen-zusammen-uebernahme">
+        <di:waypoint x="1300" y="560"/>
+        <di:waypoint x="1342" y="560"/>
+        <di:waypoint x="1342" y="480"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-zusammen-uebernahme-zusammen-werte" bpmnElement="fluss-zusammen-uebernahme-zusammen-werte">
+        <di:waypoint x="1362" y="460"/>
+        <di:waypoint x="1418" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-zusammen-werte-werte" bpmnElement="fluss-zusammen-werte-werte">
+        <di:waypoint x="1458" y="460"/>
+        <di:waypoint x="1480" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-werte-skript" bpmnElement="fluss-werte-skript">
+        <di:waypoint x="1588" y="460"/>
+        <di:waypoint x="1602" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-skript-ergebnisse" bpmnElement="fluss-skript-ergebnisse">
+        <di:waypoint x="1718" y="460"/>
+        <di:waypoint x="1732" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-ergebnisse-anpassung" bpmnElement="fluss-ergebnisse-anpassung">
+        <di:waypoint x="1840" y="460"/>
+        <di:waypoint x="1858" y="460"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-anpassung-zusammen-werte" bpmnElement="fluss-anpassung-zusammen-werte">
+        <di:waypoint x="1878" y="440"/>
+        <di:waypoint x="1878" y="395"/>
+        <di:waypoint x="1438" y="395"/>
+        <di:waypoint x="1438" y="440"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1780.2" y="378" width="90.8" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-anpassung-ablegen" bpmnElement="fluss-anpassung-ablegen">
+        <di:waypoint x="1878" y="480"/>
+        <di:waypoint x="1878" y="506"/>
+        <di:waypoint x="1748" y="506"/>
+        <di:waypoint x="1748" y="515"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1854.6" y="490" width="16.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-anpassung-zusammen-bcf" bpmnElement="fluss-anpassung-zusammen-bcf">
+        <di:waypoint x="1898" y="460"/>
+        <di:waypoint x="1948" y="460"/>
+        <di:waypoint x="1948" y="312"/>
+        <di:waypoint x="1180" y="312"/>
+        <di:waypoint x="1180" y="334"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1954" y="390" width="84.6" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-ablegen-freigabe" bpmnElement="fluss-ablegen-freigabe">
+        <di:waypoint x="1748" y="595"/>
+        <di:waypoint x="1748" y="660"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-freigabe-freigegeben" bpmnElement="fluss-freigabe-freigegeben">
+        <di:waypoint x="1802" y="700"/>
+        <di:waypoint x="1830" y="700"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-freigegeben-zusammen-werte" bpmnElement="fluss-freigegeben-zusammen-werte">
+        <di:waypoint x="1850" y="720"/>
+        <di:waypoint x="1850" y="765"/>
+        <di:waypoint x="1438" y="765"/>
+        <di:waypoint x="1438" y="480"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1857" y="742" width="28.8" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-freigegeben-veroeffentlichen" bpmnElement="fluss-freigegeben-veroeffentlichen">
+        <di:waypoint x="1870" y="700"/>
+        <di:waypoint x="1990" y="700"/>
+        <di:waypoint x="1990" y="595"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1881.8" y="683" width="16.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-veroeffentlichen-laden" bpmnElement="fluss-veroeffentlichen-laden">
+        <di:waypoint x="2044" y="555"/>
+        <di:waypoint x="2062" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-laden-vergleich" bpmnElement="fluss-laden-vergleich">
+        <di:waypoint x="2116" y="595"/>
+        <di:waypoint x="2116" y="660"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-vergleich-ende" bpmnElement="fluss-vergleich-ende">
+        <di:waypoint x="2170" y="700"/>
+        <di:waypoint x="2198" y="700"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-materialdatenbank-modell" bpmnElement="daten-materialdatenbank-modell">
+        <di:waypoint x="250" y="332"/>
+        <di:waypoint x="250" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-bauteilliste-modell" bpmnElement="daten-bauteilliste-modell">
+        <di:waypoint x="196" y="412"/>
+        <di:waypoint x="196" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-export-sharepoint-ifc" bpmnElement="daten-export-sharepoint-ifc">
+        <di:waypoint x="440" y="280"/>
+        <di:waypoint x="412" y="333"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-export-modell-ifc" bpmnElement="daten-export-modell-ifc">
+        <di:waypoint x="510" y="280"/>
+        <di:waypoint x="552" y="333"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-modell-ifc-viewer" bpmnElement="daten-modell-ifc-viewer">
+        <di:waypoint x="566" y="367"/>
+        <di:waypoint x="590" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-excel-vorlage-vorlage" bpmnElement="daten-excel-vorlage-vorlage">
+        <di:waypoint x="474" y="543"/>
+        <di:waypoint x="474" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-ids-datei-ids" bpmnElement="daten-ids-datei-ids">
+        <di:waypoint x="726" y="367"/>
+        <di:waypoint x="726" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-ids-ids-bericht" bpmnElement="daten-ids-ids-bericht">
+        <di:waypoint x="726" y="500"/>
+        <di:waypoint x="726" y="543"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-abfuellen-workbook" bpmnElement="daten-abfuellen-workbook">
+        <di:waypoint x="852" y="500"/>
+        <di:waypoint x="852" y="543"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-bcf-bcf-datei" bpmnElement="daten-bcf-bcf-datei">
+        <di:waypoint x="1020" y="352"/>
+        <di:waypoint x="973" y="352"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-bcf-datei-anpassen" bpmnElement="daten-bcf-datei-anpassen">
+        <di:waypoint x="960" y="335"/>
+        <di:waypoint x="960" y="240"/>
+        <di:waypoint x="1020" y="240"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-werte-aenderungen" bpmnElement="daten-werte-aenderungen">
+        <di:waypoint x="1534" y="500"/>
+        <di:waypoint x="1534" y="543"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-ablegen-sp-geteilt" bpmnElement="daten-ablegen-sp-geteilt">
+        <di:waypoint x="1802" y="560"/>
+        <di:waypoint x="1858" y="560"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-veroeffentlichen-sp-veroeff" bpmnElement="daten-veroeffentlichen-sp-veroeff">
+        <di:waypoint x="2010" y="515"/>
+        <di:waypoint x="2038" y="488"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-sp-veroeff-laden" bpmnElement="daten-sp-veroeff-laden">
+        <di:waypoint x="2068" y="488"/>
+        <di:waypoint x="2096" y="515"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-projekt-pbix-laden" bpmnElement="daten-projekt-pbix-laden">
+        <di:waypoint x="2217" y="555"/>
+        <di:waypoint x="2170" y="555"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

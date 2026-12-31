@@ -140,7 +140,9 @@ class Diagramm(Flowable):
             c.setFillColor(HexColor(LANE[fb])); c.setStrokeColor(MUT); c.setLineWidth(.8)
             c.rect(X(68), Y(l['y1']), (x1 - 68) * s, (l['y1'] - l['y0']) * s, fill=1)
             kopf(68, l['y0'], l['y1'], 36, l['name'], l.get('werkzeug'), linie=False)
-        if not d.get('teilprozess') and not d.get('ohne_pool'): kopf(40, d['lanes'][0]['y0'], d['lanes'][-1]['y1'], 28, d['titel'])
+        if not d.get('teilprozess') and not d.get('ohne_pool'):   # ein Pool pro Prozess
+            for q in d['lanes'] if any(l.get('pool') for l in d['lanes']) else [dict(pool=d['titel'], y0=d['lanes'][0]['y0'], y1=d['lanes'][-1]['y1'])]:
+                kopf(40, q['y0'], q['y1'], 28, q['pool'])
 
         # Flüsse
         for f in d['fluesse']:
@@ -369,7 +371,7 @@ def main():
     for did, d in P['diagramme'].items():
         if did == 'haupt': continue
         eltern = next((e for e in ALLE.values() if e.get('diagramm') == did), None)
-        art = 'Aufgerufener Prozess: ' if d['aufruf'] else 'Teilprozess: ' if eltern else 'Eigener Prozess: '
+        art = 'Aufgerufener Prozess: ' if d['aufruf'] else 'Teilprozess: ' if eltern else 'Eigene Prozesse: ' if any(l.get('pool') for l in d['lanes']) else 'Eigener Prozess: '
         teile += [PageBreak(), Paragraph(art + escape(d['titel']), ST['titel']), Spacer(1, 4),
                   Paragraph(escape(d.get('beschreibung') or (eltern['text'] if eltern else '')), ST['unter']), Spacer(1, 10),
                   Diagramm(d, bw, bh * .55), Spacer(1, 14)]

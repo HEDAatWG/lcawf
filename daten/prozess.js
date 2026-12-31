@@ -7,6 +7,7 @@
  *   node werkzeuge/pruefen.js
  *   python werkzeuge/pdf_erstellen.py
  *   python werkzeuge/bilder_erstellen.py
+ *   node werkzeuge/bpmn_erstellen.js
  *
  * Koordinaten: x und y sind die Mitte des Elements in Zeichnungseinheiten (wie Punkte im PDF).
  * Typen (BPMN 2.0, ISO/IEC 19510; Regeln dazu in README.md):
@@ -20,6 +21,7 @@
  * Flüsse: art 'ablauf' (Sequenzfluss) oder 'daten' (Datenassoziation).
  * Diagramme: 'haupt' ist der Ablauf pro Modellstand. Diagramme mit «uebergeordnet» sind eigene
  * Prozesse mit anderem Takt, Diagramme eines Teilprozesses werden ohne Pool gezeichnet.
+ * Hat eine Bahn die Angabe «pool», bildet sie einen eigenen Pool mit diesem Namen (ein Pool = ein Prozess).
  * Bahnen: Rollen nach ISO 19650 (Autor:in, Informationsmanagement, Projektleitung).
  */
 window.PROZESS = {
@@ -36,6 +38,7 @@ window.PROZESS = {
   unterlagen: [
     { titel: 'ISO 19650 im LCA Workflow: Rollen und CDE-Zustände', datei: 'dokumente/iso-19650-cde.html', art: 'seite' },
     { titel: 'Office-Skripte: Einführung für die Bachelorarbeit (PDF)', datei: 'dokumente/office-skripte.pdf', art: 'pdf' },
+    { titel: 'BPMN-Dateien zum Öffnen in bpmn.io oder Camunda Modeler (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/tree/main/dokumente/bpmn', art: 'link' },
     { titel: 'Quellcode und Dokumentation im Repository lcawf', datei: 'https://github.com/HEDAatWG/lcawf', art: 'link' }
   ],
   // Einzige Quelle der Schrittnummern für Seite, PDF und Bilder: Der dritte Schritt im fünften Abschnitt
@@ -186,8 +189,11 @@ window.PROZESS = {
           anleitung: ['BCF-Datei in Revit öffnen.', 'Die Topics abarbeiten und den Status nachführen.', 'Das Modell neu exportieren.'],
           werkzeuge: ['Autodesk Revit', 'BCF-Plugin für Revit'] },
 
+        { id: 'zusammen-bcf', typ: 'gateway', lane: 'im', x: 1180, y: 354, titel: 'Zusammenführung', ohneBeschriftung: true,
+          text: 'Hier treffen die Mängel aus der Kontrolle und die Modellfehler aus der Ergebnisprüfung zusammen. Beide gehen als Topics an die Autor:in.' },
+
         { id: 'frueher', typ: 'gateway', lane: 'im', x: 1150, y: 460, titel: 'Früherer Stand vorhanden?', zeilen: ['Früherer Stand', 'vorhanden?'],
-          beschriftung: { x: 1158, y: 412, anker: 'middle' },
+          beschriftung: { x: 1172, y: 492, anker: 'start' },
           text: 'Gibt es von dieser Variante schon einen früheren Stand, werden dessen Eingaben übernommen. Sonst geht es direkt zum Anreichern.' },
 
         { id: 'uebernehmen', typ: 'benutzer', lane: 'im', x: 1246, y: 560, titel: 'Eingaben übernehmen', zeilen: ['Eingaben', 'übernehmen'],
@@ -319,7 +325,8 @@ window.PROZESS = {
         { von: 'ids', nach: 'abfuellen' },
         { von: 'abfuellen', nach: 'kontrolle' },
         { von: 'kontrolle', nach: 'qualitaet' },
-        { von: 'qualitaet', nach: 'bcf', label: 'nein', labelBei: [1081, 428, 'start'] },
+        { von: 'qualitaet', nach: 'zusammen-bcf', label: 'nein', labelBei: [1081, 424, 'start'], punkte: [[1074, 440], [1074, 405], [1180, 405], [1180, 374]] },
+        { von: 'zusammen-bcf', nach: 'bcf' },
         { von: 'bcf', nach: 'anpassen' },
         { von: 'anpassen', nach: 'zusammen-modell', punkte: [[1074, 209], [1074, 160], [383, 160], [383, 220]] },
         { von: 'qualitaet', nach: 'frueher', label: 'ja', labelBei: [1112, 453, 'middle'] },
@@ -333,7 +340,7 @@ window.PROZESS = {
         { von: 'ergebnisse', nach: 'anpassung' },
         { von: 'anpassung', nach: 'zusammen-werte', label: 'Eingabe falsch', labelBei: [1871, 388, 'end'], punkte: [[1878, 440], [1878, 395], [1438, 395], [1438, 440]] },
         { von: 'anpassung', nach: 'ablegen', label: 'ja', labelBei: [1871, 500, 'end'], punkte: [[1878, 480], [1878, 506], [1748, 506], [1748, 524]] },
-        { von: 'anpassung', nach: 'bcf', label: 'Modell falsch', labelBei: [1954, 400, 'start'], punkte: [[1898, 460], [1948, 460], [1948, 312], [1150, 312], [1150, 354], [1126, 354]] },
+        { von: 'anpassung', nach: 'zusammen-bcf', label: 'Modell falsch', labelBei: [1954, 400, 'start'], punkte: [[1898, 460], [1948, 460], [1948, 312], [1180, 312], [1180, 334]] },
         { von: 'ablegen', nach: 'freigabe' },
         { von: 'freigabe', nach: 'freigegeben' },
         { von: 'freigegeben', nach: 'zusammen-werte', label: 'nein', labelBei: [1857, 752, 'start'], punkte: [[1850, 720], [1850, 765], [1438, 765], [1438, 480]] },
@@ -364,9 +371,10 @@ window.PROZESS = {
     grundlagen: {
       titel: 'Grundlagen pflegen',
       uebergeordnet: 'haupt',
-      beschreibung: 'Eigener Prozess mit eigenem Takt, nicht bei jedem Modellstand: Die Materialdatenbank wird nachgeführt, wenn eine neue KBOB-Version oder neue EPD vorliegen, die Bauteilliste, wenn ein Bauteil fehlt oder sich ändert.',
+      beschreibung: 'Zwei eigene Prozesse mit eigenem Takt, nicht bei jedem Modellstand: Die Materialdatenbank wird nachgeführt, wenn eine neue KBOB-Version oder neue EPD vorliegen, die Bauteilliste, wenn ein Bauteil fehlt oder sich ändert.',
       breite: 620, hoehe: 450,
-      lanes: [{ id: 'gp-im', name: 'Informationsmanagement', werkzeug: 'Ökobilanz-Grundlagen', y0: 100, y1: 500, farbe: 2 }],
+      lanes: [{ id: 'gp-im', pool: 'Materialdatenbank pflegen', name: 'Informationsmanagement', werkzeug: 'Ökobilanz-Grundlagen', y0: 100, y1: 305, farbe: 2 },
+        { id: 'gp-im-bauteile', pool: 'Bauteilliste pflegen', name: 'Informationsmanagement', werkzeug: 'Ökobilanz-Grundlagen', y0: 325, y1: 500, farbe: 2 }],
       elemente: [
         { id: 'gp-start', typ: 'start', lane: 'gp-im', x: 150, y: 190, titel: 'Neue KBOB-Version oder EPD',
           zeilen: ['Neue KBOB-Version', 'oder EPD'],
@@ -387,21 +395,21 @@ window.PROZESS = {
           zeilen: ['Materialdatenbank', 'aktuell'],
           text: 'Die Materialdatenbank ist auf dem neuen Stand und steht für die Modellierung bereit.' },
 
-        { id: 'gp-start-bauteile', typ: 'start', lane: 'gp-im', x: 150, y: 380, titel: 'Bauteil fehlt oder ändert sich',
+        { id: 'gp-start-bauteile', typ: 'start', lane: 'gp-im-bauteile', x: 150, y: 380, titel: 'Bauteil fehlt oder ändert sich',
           zeilen: ['Bauteil fehlt', 'oder ändert sich'],
           text: 'Für die Modellierung fehlt ein Bauteil in der Liste oder ein bestehendes ändert sich.' },
-        { id: 'gp-bauteile', typ: 'benutzer', lane: 'gp-im', x: 290, y: 380, titel: 'Bauteilliste pflegen',
+        { id: 'gp-bauteile', typ: 'benutzer', lane: 'gp-im-bauteile', x: 290, y: 380, titel: 'Bauteilliste pflegen',
           text: 'Die Bauteilliste gliedert die Bauteile feiner als der eBKP-H. Jedes Bauteil der Liste gehört zu einer eBKP-H-Nummer. Die Angaben fliessen in die Modellierung in Revit ein.',
           anleitung: [
             'Fehlende Bauteile ergänzen und geänderte anpassen.',
             'Jedem Bauteil die eBKP-H-Nummer zuordnen.',
             'Die Liste für die Modellierung in Revit bereitstellen.'
           ] },
-        { id: 'gp-liste', typ: 'datenspeicher', lane: 'gp-im', x: 290, y: 462, titel: 'Bauteilliste',
+        { id: 'gp-liste', typ: 'datenspeicher', lane: 'gp-im-bauteile', x: 290, y: 462, titel: 'Bauteilliste',
           beschriftung: { x: 316, y: 466, anker: 'start' },
           text: 'Die Liste der Bauteile, feiner gegliedert als der eBKP-H. Sie dient als Grundlage für die Modellierung in Revit.',
           siehe: ['bauteilliste'] },
-        { id: 'gp-ende-bauteile', typ: 'ende', lane: 'gp-im', x: 440, y: 380, titel: 'Bauteilliste aktuell',
+        { id: 'gp-ende-bauteile', typ: 'ende', lane: 'gp-im-bauteile', x: 440, y: 380, titel: 'Bauteilliste aktuell',
           text: 'Die Bauteilliste ist nachgeführt und steht für die Modellierung bereit.' }
       ],
       fluesse: [

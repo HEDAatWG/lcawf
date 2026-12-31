@@ -99,6 +99,16 @@ for (const [did, d] of Object.entries(P.diagramme)) {
     if (e.typ === 'gateway' && o.length > 1 && o.some(f => !f.label)) H(did + '/' + e.id + ': Gateway mit mehreren Ausgängen, nicht alle beschriftet');
     if (AUFGABE.includes(e.typ) && !o.length) H(did + '/' + e.id + ': Aufgabe ohne Ausgang');
   }
+  // Jedes Element muss vom Start aus erreichbar sein und zu einem Ende führen, kein Ablauf verlässt seinen Pool
+  const ablauf = d.fluesse.filter(f => (f.art || 'ablauf') === 'ablauf' && idx[f.von] && idx[f.nach]);
+  const folge = (typ, a, b) => { const s = new Set(d.elemente.filter(e => e.typ === typ).map(e => e.id)); for (const id of s) ablauf.forEach(f => { if (f[a] === id) s.add(f[b]); }); return s; };
+  const vor = folge('start', 'von', 'nach'), zurueck = folge('ende', 'nach', 'von');
+  for (const e of d.elemente) if (e.typ !== 'datenobjekt' && e.typ !== 'datenspeicher') {
+    if (!vor.has(e.id)) F(did + '/' + e.id + ': vom Startereignis aus nicht erreichbar');
+    if (!zurueck.has(e.id)) F(did + '/' + e.id + ': führt zu keinem Endereignis');
+    if (AUFGABE.includes(e.typ) && (ein[e.id] || []).length > 1) H(did + '/' + e.id + ': mehrere Eingänge, besser vorher mit einem Gateway zusammenführen');
+  }
+  for (const f of ablauf) if ((lanes[idx[f.von].lane] || {}).pool !== (lanes[idx[f.nach].lane] || {}).pool) F(did + ': Fluss ' + f.von + ' → ' + f.nach + ' verlässt den Pool');
   if (!d.elemente.some(e => e.typ === 'start')) H(did + ': kein Startereignis');
   if (!d.elemente.some(e => e.typ === 'ende')) H(did + ': kein Endereignis');
 }
@@ -140,5 +150,6 @@ if (P.pdf) {
   const w = path.join(wurzel, 'dokumente', 'prozessbilder', 'prozess-schritt-fuer-schritt.docx'), daten = path.join(wurzel, 'daten', 'prozess.js');
   if (!fs.existsSync(w) || fs.statSync(w).mtimeMs < fs.statSync(daten).mtimeMs) H('Die Prozessbilder sind älter als daten/prozess.js. Neu erzeugen: python werkzeuge/bilder_erstellen.py');
 }
+if (require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'bpmn_erstellen.js'), '--pruefen']).status) H('Die BPMN-Dateien passen nicht zu daten/prozess.js. Neu erzeugen: node werkzeuge/bpmn_erstellen.js');
 console.log(`${anzahl} Elemente in ${Object.keys(P.diagramme).length} Diagrammen: ${fehler} Fehler, ${hinweise} Hinweise`);
 process.exit(fehler ? 1 : 0);

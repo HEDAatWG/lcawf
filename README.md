@@ -17,6 +17,8 @@ Online: <https://hedaatwg.github.io/lcawf/>
 | `dokumente/` | Unterlagen, die zu einem Element gehören (HTML-Seiten, PDF) | ja |
 | `bilder/` | Bilder für das Detailfeld (PNG, JPG, WebP, SVG) | ja |
 | `werkzeuge/pruefen.js` | prüft `daten/prozess.js` vor dem Hochladen | nein |
+| `dokumente/bpmn/` | das Modell als BPMN-Dateien (XML nach ISO/IEC 19510), nie von Hand ändern | nein |
+| `werkzeuge/bpmn_erstellen.js` | erzeugt `dokumente/bpmn/` aus `daten/prozess.js` | nein |
 | `werkzeuge/pdf_erstellen.py` | erzeugt das BPMN-PDF aus `daten/prozess.js` | nein |
 | `werkzeuge/bilder_erstellen.py` | erzeugt aus `daten/prozess.js` die nummerierten Teilbilder und das Word-Dokument in `dokumente/prozessbilder/` | nein |
 | `werkzeuge/skript_zu_pdf.py` | druckt das Office-Skript als PDF, nach jeder Änderung an `Aktualisieren.ts` | nein |
@@ -137,12 +139,19 @@ Massgebend ist ISO/IEC 19510:2013 (BPMN 2.0.1). Die Namensregeln stammen aus Fre
 |---|---|
 | Zwischen dem Namen einer Bahn und ihrem Inhalt steht keine Linie, beim Pool schon | Norm 10.8 und 9.3 |
 | Ein mehrmals gebrauchter Ablauf ist eine Aufruf-Aktivität mit dickem Rand | Norm 10.3.6, Buch 2.8.2 |
+| Ein Pool enthält genau einen Prozess, unabhängige Abläufe haben eigene Pools | Norm 9.3 |
+| Mehrere Wege in dieselbe Aufgabe werden vorher mit einem Gateway zusammengeführt | Norm 10.3 (empfohlen) |
 | Startereignis ohne Eingang, Endereignis ohne Ausgang, beide immer zusammen | Norm 10.5.2 und 10.5.3 |
 | Ein Gateway verzweigt oder führt zusammen, für beides zwei Gateways | Norm 10.6.1, Buch 2.3.1 |
 | Fortsetzung in einem anderen Bild der Arbeit: Link-Ereignis, Doppelkreis mit Pfeil, beide Enden gleich benannt | Norm 10.5.4, Buch 2.6.8 |
 | Zustand eines Datenobjekts in eckigen Klammern, z. B. «Excel-Mappe [abgefüllt]» | Norm 10.4.1 |
 | Aufgaben heissen Objekt + Verb («IFC exportieren»), Ereignisse Objekt + Zustand («Projekt bereit») | Buch 2.2 und 6.1.3 |
 | Gateway als Frage, jede Antwort steht an ihrem Ausgang | Buch 2.3.1 |
+
+DMN wird bewusst nicht verwendet. Die vier Entscheide im Ablauf sind einfache Ja/Nein- oder
+Dreifach-Fragen, die eine Person beantwortet. Dafür genügt das Gateway (Buch 4.6.8). Die einzigen
+mehrstufigen Regeln, zum Beispiel woher ein Kennwert kommt, stehen in `dokumente/rechenregeln.md`
+und laufen im Office-Skript.
 
 Die Schrittnummern, die Farben und die Zeile mit den Werkzeugen sind Ergänzungen, die die Norm
 erlaubt (2.2.3 und 7.5). `pruefen.js` prüft die Verbindungsregeln und den mehrmals gebrauchten Ablauf.

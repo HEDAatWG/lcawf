@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erzeugt aus daten/prozess.js mit werkzeuge/bpmn_erstellen.js, Stand 30.12.2026. Nicht von Hand ändern. -->
+<bpmn:definitions xmlns="https://hedaatwg.github.io/lcawf/bpmn" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitionen-grundlagen" name="Grundlagen pflegen" targetNamespace="https://hedaatwg.github.io/lcawf/bpmn" exporter="lcawf bpmn_erstellen.js" exporterVersion="30.12.2026">
+  <bpmn:collaboration id="kollaboration-grundlagen">
+    <bpmn:participant id="pool-gp-im" name="Materialdatenbank pflegen" processRef="prozess-gp-im"/>
+    <bpmn:participant id="pool-gp-im-bauteile" name="Bauteilliste pflegen" processRef="prozess-gp-im-bauteile"/>
+  </bpmn:collaboration>
+  <bpmn:process id="prozess-gp-im" name="Materialdatenbank pflegen" isExecutable="false">
+    <bpmn:documentation>Zwei eigene Prozesse mit eigenem Takt, nicht bei jedem Modellstand: Die Materialdatenbank wird nachgeführt, wenn eine neue KBOB-Version oder neue EPD vorliegen, die Bauteilliste, wenn ein Bauteil fehlt oder sich ändert.</bpmn:documentation>
+    <bpmn:laneSet id="bahnen-gp-im">
+      <bpmn:lane id="bahn-gp-im" name="Informationsmanagement">
+        <bpmn:documentation>Ökobilanz-Grundlagen</bpmn:documentation>
+        <bpmn:flowNodeRef>gp-start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gp-pflegen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gp-ende</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="gp-start" name="Neue KBOB-Version oder EPD">
+      <bpmn:documentation>Eine neue Version der KBOB-Ökobilanzdaten erscheint oder für ein Produkt liegt eine neue EPD vor.
+
+Online: https://hedaatwg.github.io/lcawf/#gp-start</bpmn:documentation>
+      <bpmn:outgoing>fluss-gp-start-gp-pflegen</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="gp-pflegen" name="Materialdatenbank pflegen">
+      <bpmn:documentation>Schritt 1.1
+
+Die KBOB-Werte und die EPD-Werte werden vereinheitlicht und in der Materialdatenbank geführt.
+
+Anleitung:
+1. KBOB-Ökobilanzdaten in der gewünschten Version bereitstellen.
+2. Fehlende Produkte mit EPD-Werten ergänzen.
+3. KBOB- und EPD-Werte in der Materialdatenbank vereinheitlichen.
+
+Online: https://hedaatwg.github.io/lcawf/#gp-pflegen</bpmn:documentation>
+      <bpmn:incoming>fluss-gp-start-gp-pflegen</bpmn:incoming>
+      <bpmn:outgoing>fluss-gp-pflegen-gp-ende</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-gp-pflegen-gp-db">
+        <bpmn:targetRef>gp-db</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataStoreReference id="gp-db" name="Materialdatenbank" dataStoreRef="speicher-gp-db">
+      <bpmn:documentation>Die vereinheitlichten Umweltkennwerte aus KBOB und EPD. Revit liest sie bei der Modellierung.
+
+Siehe auch: Materialdatenbank
+
+Online: https://hedaatwg.github.io/lcawf/#gp-db</bpmn:documentation>
+    </bpmn:dataStoreReference>
+    <bpmn:endEvent id="gp-ende" name="Materialdatenbank aktuell">
+      <bpmn:documentation>Die Materialdatenbank ist auf dem neuen Stand und steht für die Modellierung bereit.
+
+Online: https://hedaatwg.github.io/lcawf/#gp-ende</bpmn:documentation>
+      <bpmn:incoming>fluss-gp-pflegen-gp-ende</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="fluss-gp-start-gp-pflegen" sourceRef="gp-start" targetRef="gp-pflegen"/>
+    <bpmn:sequenceFlow id="fluss-gp-pflegen-gp-ende" sourceRef="gp-pflegen" targetRef="gp-ende"/>
+  </bpmn:process>
+  <bpmn:process id="prozess-gp-im-bauteile" name="Bauteilliste pflegen" isExecutable="false">
+    <bpmn:documentation>Zwei eigene Prozesse mit eigenem Takt, nicht bei jedem Modellstand: Die Materialdatenbank wird nachgeführt, wenn eine neue KBOB-Version oder neue EPD vorliegen, die Bauteilliste, wenn ein Bauteil fehlt oder sich ändert.</bpmn:documentation>
+    <bpmn:laneSet id="bahnen-gp-im-bauteile">
+      <bpmn:lane id="bahn-gp-im-bauteile" name="Informationsmanagement">
+        <bpmn:documentation>Ökobilanz-Grundlagen</bpmn:documentation>
+        <bpmn:flowNodeRef>gp-start-bauteile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gp-bauteile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gp-ende-bauteile</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="gp-start-bauteile" name="Bauteil fehlt oder ändert sich">
+      <bpmn:documentation>Für die Modellierung fehlt ein Bauteil in der Liste oder ein bestehendes ändert sich.
+
+Online: https://hedaatwg.github.io/lcawf/#gp-start-bauteile</bpmn:documentation>
+      <bpmn:outgoing>fluss-gp-start-bauteile-gp-bauteile</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="gp-bauteile" name="Bauteilliste pflegen">
+      <bpmn:documentation>Schritt 1.2
+
+Die Bauteilliste gliedert die Bauteile feiner als der eBKP-H. Jedes Bauteil der Liste gehört zu einer eBKP-H-Nummer. Die Angaben fliessen in die Modellierung in Revit ein.
+
+Anleitung:
+1. Fehlende Bauteile ergänzen und geänderte anpassen.
+2. Jedem Bauteil die eBKP-H-Nummer zuordnen.
+3. Die Liste für die Modellierung in Revit bereitstellen.
+
+Online: https://hedaatwg.github.io/lcawf/#gp-bauteile</bpmn:documentation>
+      <bpmn:incoming>fluss-gp-start-bauteile-gp-bauteile</bpmn:incoming>
+      <bpmn:outgoing>fluss-gp-bauteile-gp-ende-bauteile</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-gp-bauteile-gp-liste">
+        <bpmn:targetRef>gp-liste</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataStoreReference id="gp-liste" name="Bauteilliste" dataStoreRef="speicher-gp-liste">
+      <bpmn:documentation>Die Liste der Bauteile, feiner gegliedert als der eBKP-H. Sie dient als Grundlage für die Modellierung in Revit.
+
+Siehe auch: Bauteilliste
+
+Online: https://hedaatwg.github.io/lcawf/#gp-liste</bpmn:documentation>
+    </bpmn:dataStoreReference>
+    <bpmn:endEvent id="gp-ende-bauteile" name="Bauteilliste aktuell">
+      <bpmn:documentation>Die Bauteilliste ist nachgeführt und steht für die Modellierung bereit.
+
+Online: https://hedaatwg.github.io/lcawf/#gp-ende-bauteile</bpmn:documentation>
+      <bpmn:incoming>fluss-gp-bauteile-gp-ende-bauteile</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="fluss-gp-start-bauteile-gp-bauteile" sourceRef="gp-start-bauteile" targetRef="gp-bauteile"/>
+    <bpmn:sequenceFlow id="fluss-gp-bauteile-gp-ende-bauteile" sourceRef="gp-bauteile" targetRef="gp-ende-bauteile"/>
+  </bpmn:process>
+  <bpmn:dataStore id="speicher-gp-db" name="Materialdatenbank"/>
+  <bpmn:dataStore id="speicher-gp-liste" name="Bauteilliste"/>
+  <bpmndi:BPMNDiagram id="zeichnung-grundlagen" name="Grundlagen pflegen">
+    <bpmndi:BPMNPlane id="ebene-grundlagen" bpmnElement="kollaboration-grundlagen">
+      <bpmndi:BPMNShape id="form-pool-gp-im" bpmnElement="pool-gp-im" isHorizontal="true">
+        <dc:Bounds x="40" y="100" width="540" height="205"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-pool-gp-im-bauteile" bpmnElement="pool-gp-im-bauteile" isHorizontal="true">
+        <dc:Bounds x="40" y="325" width="540" height="175"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bahn-gp-im" bpmnElement="bahn-gp-im" isHorizontal="true">
+        <dc:Bounds x="70" y="100" width="510" height="205"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-bahn-gp-im-bauteile" bpmnElement="bahn-gp-im-bauteile" isHorizontal="true">
+        <dc:Bounds x="70" y="325" width="510" height="175"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-start" bpmnElement="gp-start">
+        <dc:Bounds x="134" y="174" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="95.3" y="211" width="109.4" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-pflegen" bpmnElement="gp-pflegen">
+        <dc:Bounds x="232" y="150" width="116" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-db" bpmnElement="gp-db">
+        <dc:Bounds x="270" y="254" width="40" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316" y="266" width="109.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-ende" bpmnElement="gp-ende">
+        <dc:Bounds x="424" y="174" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="385.3" y="211" width="109.4" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-start-bauteile" bpmnElement="gp-start-bauteile">
+        <dc:Bounds x="134" y="364" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="98.4" y="401" width="103.2" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-bauteile" bpmnElement="gp-bauteile">
+        <dc:Bounds x="236" y="340" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-liste" bpmnElement="gp-liste">
+        <dc:Bounds x="270" y="444" width="40" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316" y="456" width="78.4" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-gp-ende-bauteile" bpmnElement="gp-ende-bauteile">
+        <dc:Bounds x="424" y="364" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="400.8" y="401" width="78.4" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="kante-fluss-gp-start-gp-pflegen" bpmnElement="fluss-gp-start-gp-pflegen">
+        <di:waypoint x="166" y="190"/>
+        <di:waypoint x="232" y="190"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-gp-pflegen-gp-ende" bpmnElement="fluss-gp-pflegen-gp-ende">
+        <di:waypoint x="348" y="190"/>
+        <di:waypoint x="424" y="190"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-gp-pflegen-gp-db" bpmnElement="daten-gp-pflegen-gp-db">
+        <di:waypoint x="290" y="230"/>
+        <di:waypoint x="290" y="254"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-gp-start-bauteile-gp-bauteile" bpmnElement="fluss-gp-start-bauteile-gp-bauteile">
+        <di:waypoint x="166" y="380"/>
+        <di:waypoint x="236" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-gp-bauteile-gp-ende-bauteile" bpmnElement="fluss-gp-bauteile-gp-ende-bauteile">
+        <di:waypoint x="344" y="380"/>
+        <di:waypoint x="424" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-gp-bauteile-gp-liste" bpmnElement="daten-gp-bauteile-gp-liste">
+        <di:waypoint x="290" y="420"/>
+        <di:waypoint x="290" y="444"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

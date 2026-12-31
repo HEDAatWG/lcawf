@@ -178,8 +178,11 @@
         `<text class="lanename" transform="translate(${lx + 17} ${(l.y0 + l.y1) / 2}) rotate(-90)" text-anchor="middle">${esc(l.name)}</text>` +
         `<text class="lanetool" transform="translate(${lx + 30} ${(l.y0 + l.y1) / 2}) rotate(-90)" text-anchor="middle">${esc(l.werkzeug || '')}</text>`;
     }
-    s += `<rect class="poolkopf" x="${POOL_X}" y="${y0}" width="${POOL_KOPF}" height="${y1 - y0}"/>` +
-      `<text class="poolname" transform="translate(${POOL_X + 18} ${(y0 + y1) / 2}) rotate(-90)" text-anchor="middle">${esc(d.titel)}</text></g>`;
+    // Ein Pool pro Prozess: Bahnen mit «pool» haben einen eigenen, sonst umfasst einer alle Bahnen
+    for (const q of d.lanes.some(l => l.pool) ? d.lanes : [{ pool: d.titel, y0, y1 }])
+      s += `<rect class="poolkopf" x="${POOL_X}" y="${q.y0}" width="${POOL_KOPF}" height="${q.y1 - q.y0}"/>` +
+        `<text class="poolname" transform="translate(${POOL_X + 18} ${(q.y0 + q.y1) / 2}) rotate(-90)" text-anchor="middle">${esc(q.pool)}</text>`;
+    s += '</g>';
     }
     s += '<g class="fluesse">' + d.fluesse.map(f => fluss(f, d)).join('') + '</g>';
     const lanes = Object.fromEntries(d.lanes.map(l => [l.id, l]));
@@ -376,7 +379,7 @@
 
   function uebersicht(p) {
     const kopf = mk('div', 'kopf');
-    kopf.append(mk('p', 'typ', D.id === 'haupt' ? 'Übersicht' : (ELTERN[D.id] ? (ELTERN[D.id].typ === 'aufruf' ? 'Aufgerufener Prozess' : 'Teilprozess') : 'Eigener Prozess')), mk('h2', null, D.titel));
+    kopf.append(mk('p', 'typ', D.id === 'haupt' ? 'Übersicht' : (ELTERN[D.id] ? (ELTERN[D.id].typ === 'aufruf' ? 'Aufgerufener Prozess' : 'Teilprozess') : D.lanes.some(l => l.pool) ? 'Eigene Prozesse' : 'Eigener Prozess')), mk('h2', null, D.titel));
     p.append(kopf);
     if (D.id === 'haupt') {
       P.einstieg.forEach(t => p.append(mk('p', null, t)));

@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Erzeugt aus daten/prozess.js mit werkzeuge/bpmn_erstellen.js, Stand 30.12.2026. Nicht von Hand ändern. -->
+<bpmn:definitions xmlns="https://hedaatwg.github.io/lcawf/bpmn" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitionen-office-skript" name="Office-Skript «Aktualisieren»" targetNamespace="https://hedaatwg.github.io/lcawf/bpmn" exporter="lcawf bpmn_erstellen.js" exporterVersion="30.12.2026">
+  <bpmn:process id="prozess-office-skript" name="Office-Skript «Aktualisieren»" isExecutable="false">
+    <bpmn:documentation>Das Skript läuft zweimal pro Stand: in Schritt 5.1 zum Einlesen des Exports und in Schritt 7.1 zum Rechnen mit den Eingaben. Darum ist es ein eigener Prozess, den beide Schritte aufrufen.</bpmn:documentation>
+    <bpmn:startEvent id="skript-start" name="Skript gestartet">
+      <bpmn:documentation>Das Skript wird in Excel über «Automatisieren › Aktualisieren» gestartet.
+
+Online: https://hedaatwg.github.io/lcawf/#skript-start</bpmn:documentation>
+      <bpmn:outgoing>fluss-skript-start-lesen</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="lesen" name="Daten lesen">
+      <bpmn:documentation>Schritt 8.1
+
+Das Skript liest den Export des Viewers, Annahmen, Spaltenzuordnung, KBOB-Liste, SIA 2032 Anhang C, die Eingaben in Materialliste und Bauteilkatalog und die Liste der eigenen Eingaben. Jede Tabelle mit wenigen Abfragen.
+
+Online: https://hedaatwg.github.io/lcawf/#lesen</bpmn:documentation>
+      <bpmn:incoming>fluss-skript-start-lesen</bpmn:incoming>
+      <bpmn:outgoing>fluss-lesen-rechnen</bpmn:outgoing>
+      <bpmn:property id="eingang-lesen" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="daten-in-roh-lesen">
+        <bpmn:sourceRef>in-roh</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-lesen</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="daten-in-annahmen-lesen">
+        <bpmn:sourceRef>in-annahmen</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-lesen</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="daten-in-kbob-lesen">
+        <bpmn:sourceRef>in-kbob</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-lesen</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataInputAssociation id="daten-in-eingaben-lesen">
+        <bpmn:sourceRef>in-eingaben</bpmn:sourceRef>
+        <bpmn:targetRef>eingang-lesen</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="rechnen" name="Tabellen berechnen">
+      <bpmn:documentation>Schritt 8.2
+
+Gerechnet wird ohne Excel, nur mit den gelesenen Daten. Wo das Modell einen Wert hat, gilt er. Eine Eingabe übersteuert ihn. Fehlt er, wird er wo möglich aus der KBOB-Liste ergänzt.
+
+Online: https://hedaatwg.github.io/lcawf/#rechnen</bpmn:documentation>
+      <bpmn:incoming>fluss-lesen-rechnen</bpmn:incoming>
+      <bpmn:outgoing>fluss-rechnen-schreiben</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="schreiben" name="Tabellen schreiben">
+      <bpmn:documentation>Schritt 8.3
+
+Die vier Tabellen und die Liste der eigenen Eingaben werden als Werte geschrieben, ohne Formeln. Die Tabellen bleiben bestehen, nur die Zahl ihrer Zeilen ändert sich.
+
+Online: https://hedaatwg.github.io/lcawf/#schreiben</bpmn:documentation>
+      <bpmn:incoming>fluss-rechnen-schreiben</bpmn:incoming>
+      <bpmn:outgoing>fluss-schreiben-dropdowns</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="daten-schreiben-t-materialliste">
+        <bpmn:targetRef>t-materialliste</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="daten-schreiben-t-bauteilkatalog">
+        <bpmn:targetRef>t-bauteilkatalog</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="daten-schreiben-t-bauteile">
+        <bpmn:targetRef>t-bauteile</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="daten-schreiben-t-masterliste">
+        <bpmn:targetRef>t-masterliste</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="dropdowns" name="Dropdowns setzen">
+      <bpmn:documentation>Schritt 8.4
+
+Die Auswahllisten der Eingabespalten werden neu gesetzt, zum Beispiel KBOB-Kategorie und KBOB-Material. Beim Holzständeranteil sind nur Werte von 0 bis 100 % erlaubt.
+
+Online: https://hedaatwg.github.io/lcawf/#dropdowns</bpmn:documentation>
+      <bpmn:incoming>fluss-schreiben-dropdowns</bpmn:incoming>
+      <bpmn:outgoing>fluss-dropdowns-skript-ende</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="skript-ende" name="Tabellen aktuell">
+      <bpmn:documentation>Alle Ergebnistabellen sind aktuell. Eine Kurzfassung steht im Ausgabefenster des Skripts.
+
+Online: https://hedaatwg.github.io/lcawf/#skript-ende</bpmn:documentation>
+      <bpmn:incoming>fluss-dropdowns-skript-ende</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataObject id="objekt-in-roh"/>
+    <bpmn:dataObjectReference id="in-roh" name="Viewer-Export" dataObjectRef="objekt-in-roh">
+      <bpmn:documentation>Das Blatt «IFC Properties» aus dem IFC Viewer: eine Zeile je Bauteil, die Schichten nebeneinander in Spalten.
+
+Online: https://hedaatwg.github.io/lcawf/#in-roh</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-in-annahmen"/>
+    <bpmn:dataObjectReference id="in-annahmen" name="Annahmen" dataObjectRef="objekt-in-annahmen">
+      <bpmn:documentation>Das Blatt mit den Vorgaben, zum Beispiel KBOB-Version, Mengenquelle, Armierungsstahl und Schalung.
+
+Online: https://hedaatwg.github.io/lcawf/#in-annahmen</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-in-kbob"/>
+    <bpmn:dataObjectReference id="in-kbob" name="KBOB-Liste" dataObjectRef="objekt-in-kbob">
+      <bpmn:documentation>KBOB-Ökobilanzdaten in mehreren Versionen und SIA 2032 Anhang C für die Lebensdauer.
+
+Online: https://hedaatwg.github.io/lcawf/#in-kbob</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-in-eingaben"/>
+    <bpmn:dataObjectReference id="in-eingaben" name="Eingaben" dataObjectRef="objekt-in-eingaben">
+      <bpmn:documentation>Die gelben Eingabespalten in Materialliste und Bauteilkatalog, dazu die Eingaben eines früheren Standes. Sie bleiben erhalten, solange der Modellwert gleich bleibt.
+
+Online: https://hedaatwg.github.io/lcawf/#in-eingaben</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-t-materialliste"/>
+    <bpmn:dataObjectReference id="t-materialliste" name="Materialliste" dataObjectRef="objekt-t-materialliste">
+      <bpmn:documentation>Ein Material pro Zeile: Modellwerte, KBOB-Ergänzung, Eingaben und die verwendeten Kennwerte mit Quelle.
+
+Online: https://hedaatwg.github.io/lcawf/#t-materialliste</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-t-bauteilkatalog"/>
+    <bpmn:dataObjectReference id="t-bauteilkatalog" name="Bauteilkatalog" dataObjectRef="objekt-t-bauteilkatalog">
+      <bpmn:documentation>Ein Bauteiltyp mit einer Schicht oder einem Profil pro Zeile. Material, Schichtdicke, Lebensdauer, Bewehrungsgehalt und Holzständeranteil lassen sich eingeben.
+
+Online: https://hedaatwg.github.io/lcawf/#t-bauteilkatalog</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-t-bauteile"/>
+    <bpmn:dataObjectReference id="t-bauteile" name="Bauteile" dataObjectRef="objekt-t-bauteile">
+      <bpmn:documentation>Ein Bauteil pro Zeile: Volumen, Fläche, Quellen, Abweichungen, Summen und Prüfhinweis.
+
+Online: https://hedaatwg.github.io/lcawf/#t-bauteile</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="objekt-t-masterliste"/>
+    <bpmn:dataObjectReference id="t-masterliste" name="Masterliste" dataObjectRef="objekt-t-masterliste">
+      <bpmn:documentation>Ein Bauteil mit einer Schicht oder einem Profil pro Zeile, dazu Bewehrung, Holzständer und Schalung als eigene Zeilen. Grundlage aller Summen.
+
+Online: https://hedaatwg.github.io/lcawf/#t-masterliste</bpmn:documentation>
+    </bpmn:dataObjectReference>
+    <bpmn:sequenceFlow id="fluss-skript-start-lesen" sourceRef="skript-start" targetRef="lesen"/>
+    <bpmn:sequenceFlow id="fluss-lesen-rechnen" sourceRef="lesen" targetRef="rechnen"/>
+    <bpmn:sequenceFlow id="fluss-rechnen-schreiben" sourceRef="rechnen" targetRef="schreiben"/>
+    <bpmn:sequenceFlow id="fluss-schreiben-dropdowns" sourceRef="schreiben" targetRef="dropdowns"/>
+    <bpmn:sequenceFlow id="fluss-dropdowns-skript-ende" sourceRef="dropdowns" targetRef="skript-ende"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="zeichnung-office-skript" name="Office-Skript «Aktualisieren»">
+    <bpmndi:BPMNPlane id="ebene-office-skript" bpmnElement="prozess-office-skript">
+      <bpmndi:BPMNShape id="form-skript-start" bpmnElement="skript-start">
+        <dc:Bounds x="134" y="189" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="120.1" y="226" width="59.8" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-lesen" bpmnElement="lesen">
+        <dc:Bounds x="216" y="165" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-rechnen" bpmnElement="rechnen">
+        <dc:Bounds x="356" y="165" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-schreiben" bpmnElement="schreiben">
+        <dc:Bounds x="496" y="165" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-dropdowns" bpmnElement="dropdowns">
+        <dc:Bounds x="636" y="165" width="108" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-skript-ende" bpmnElement="skript-ende">
+        <dc:Bounds x="784" y="189" width="32" height="32"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="773.2" y="226" width="53.6" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-in-roh" bpmnElement="in-roh">
+        <dc:Bounds x="167" y="95" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="137.7" y="74" width="84.6" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-in-annahmen" bpmnElement="in-annahmen">
+        <dc:Bounds x="237" y="95" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="223.2" y="74" width="53.6" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-in-kbob" bpmnElement="in-kbob">
+        <dc:Bounds x="307" y="95" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="287" y="74" width="66" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-in-eingaben" bpmnElement="in-eingaben">
+        <dc:Bounds x="377" y="95" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="363.2" y="74" width="53.6" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-t-materialliste" bpmnElement="t-materialliste">
+        <dc:Bounds x="432" y="288" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="402.7" y="327" width="84.6" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-t-bauteilkatalog" bpmnElement="t-bauteilkatalog">
+        <dc:Bounds x="502" y="288" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="469.6" y="335" width="90.8" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-t-bauteile" bpmnElement="t-bauteile">
+        <dc:Bounds x="572" y="288" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="558.2" y="327" width="53.6" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-t-masterliste" bpmnElement="t-masterliste">
+        <dc:Bounds x="642" y="288" width="26" height="34"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="618.9" y="327" width="72.2" height="14"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="kante-fluss-skript-start-lesen" bpmnElement="fluss-skript-start-lesen">
+        <di:waypoint x="166" y="205"/>
+        <di:waypoint x="216" y="205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-lesen-rechnen" bpmnElement="fluss-lesen-rechnen">
+        <di:waypoint x="324" y="205"/>
+        <di:waypoint x="356" y="205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-rechnen-schreiben" bpmnElement="fluss-rechnen-schreiben">
+        <di:waypoint x="464" y="205"/>
+        <di:waypoint x="496" y="205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-schreiben-dropdowns" bpmnElement="fluss-schreiben-dropdowns">
+        <di:waypoint x="604" y="205"/>
+        <di:waypoint x="636" y="205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-fluss-dropdowns-skript-ende" bpmnElement="fluss-dropdowns-skript-ende">
+        <di:waypoint x="744" y="205"/>
+        <di:waypoint x="784" y="205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-in-roh-lesen" bpmnElement="daten-in-roh-lesen">
+        <di:waypoint x="193" y="125.4"/>
+        <di:waypoint x="231.3" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-in-annahmen-lesen" bpmnElement="daten-in-annahmen-lesen">
+        <di:waypoint x="253.7" y="129"/>
+        <di:waypoint x="261.4" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-in-kbob-lesen" bpmnElement="daten-in-kbob-lesen">
+        <di:waypoint x="310.9" y="129"/>
+        <di:waypoint x="291.5" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-in-eingaben-lesen" bpmnElement="daten-in-eingaben-lesen">
+        <di:waypoint x="377" y="122.1"/>
+        <di:waypoint x="321.6" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-schreiben-t-materialliste" bpmnElement="daten-schreiben-t-materialliste">
+        <di:waypoint x="508" y="245"/>
+        <di:waypoint x="458" y="292.6"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-schreiben-t-bauteilkatalog" bpmnElement="daten-schreiben-t-bauteilkatalog">
+        <di:waypoint x="536" y="245"/>
+        <di:waypoint x="521" y="288"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-schreiben-t-bauteile" bpmnElement="daten-schreiben-t-bauteile">
+        <di:waypoint x="564" y="245"/>
+        <di:waypoint x="579.1" y="288"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="kante-daten-schreiben-t-masterliste" bpmnElement="daten-schreiben-t-masterliste">
+        <di:waypoint x="592" y="245"/>
+        <di:waypoint x="642" y="292.6"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
