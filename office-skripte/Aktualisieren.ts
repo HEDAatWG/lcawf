@@ -572,7 +572,7 @@ function setzeProjektEingaben(workbook: ExcelScript.Workbook, liste: Zeile[]): Z
     workbook.getApplication().calculate(ExcelScript.CalculationType.full);
     felder = leseTabelle(workbook, "T_Eingabefelder");
   }
-  return felder.filter(geaendert).map((f) => ({
+  return felder.filter((f) => geaendert(f)).map((f) => ({
     "Bereich": "Projekt", "Blatt": f["Blatt"], "Bezeichnung": f["Bezeichnung"], "Feld": "Wert",
     "Schlüssel": f["Name"], "Modellwert": f["Standard"], "Eingabe": f["Wert"],
     "Status": neu.indexOf(text(f["Name"])) >= 0 ? "aktiv (neu übernommen)" : "aktiv",
