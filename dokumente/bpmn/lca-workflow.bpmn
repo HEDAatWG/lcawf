@@ -199,12 +199,12 @@ Online: https://hedaatwg.github.io/lcawf/#viewer</bpmn:documentation>
     <bpmn:userTask id="ids" name="IFC prüfen und Daten ausgeben">
       <bpmn:documentation>Schritt 4.3
 
-Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Mängel werden gleich als Topics erfasst und in der BCF-Datei gespeichert. Danach gibt der Viewer alle Eigenschaften der Bauteile in die Mappe aus.
+Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Mängel werden gleich als Topics erfasst und als BCF-Datei gespeichert. Danach gibt der Viewer alle Eigenschaften der Bauteile in die Mappe aus.
 
 Anleitung:
 1. Die IDS-Datei mit «Import IDS» laden.
 2. Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.
-3. Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» in der BCF-Datei speichern.
+3. Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» als BCF-Datei speichern.
 4. Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».
 
 Werkzeuge: Flinker IFC Viewer for Excel
@@ -288,7 +288,7 @@ Online: https://hedaatwg.github.io/lcawf/#kontrolle</bpmn:documentation>
     <bpmn:exclusiveGateway id="qualitaet" name="Qualität ok?" gatewayDirection="Diverging">
       <bpmn:documentation>Schritt 5.3
 
-Der Entscheid gilt für die IDS-Prüfung und die Kontrolle in Excel zusammen. Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.
+Der Entscheid gilt für die IDS-Prüfung und die Kontrolle in Excel zusammen. Fehlen Daten oder stimmt die Qualität nicht, gehen alle BCF-Dateien an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.
 
 Online: https://hedaatwg.github.io/lcawf/#qualitaet</bpmn:documentation>
       <bpmn:incoming>fluss-kontrolle-qualitaet</bpmn:incoming>
@@ -298,12 +298,13 @@ Online: https://hedaatwg.github.io/lcawf/#qualitaet</bpmn:documentation>
     <bpmn:userTask id="bcf" name="Topics erfassen, BCF speichern">
       <bpmn:documentation>Schritt 5.4
 
-Die Mängel aus der Kontrolle in Excel oder aus der Ergebnisprüfung werden im IFC Viewer als Topics erfasst. Sie kommen in dieselbe BCF-Datei wie die Topics aus der IDS-Prüfung (Schritt 4.3). Die Autor:in passt das Modell danach in Revit an.
+Die Mängel aus der Kontrolle in Excel oder aus der Ergebnisprüfung werden im IFC Viewer als Topics erfasst. Beim Speichern entsteht eine neue BCF-Datei, zusätzlich zu jener aus der IDS-Prüfung (Schritt 4.3). Die Autor:in erhält alle Dateien und passt das Modell danach in Revit an.
 
 Anleitung:
 1. Im IFC Viewer «Add topic» wählen.
 2. Titel, Typ «Issue», Status, Zuständigkeit und Beschreibung ausfüllen, wenn nötig einen Viewpoint ergänzen.
-3. Mit «Save topics» alle Topics in derselben BCF-Datei speichern und diese der Autor:in geben.
+3. Mit «Save topics» eine neue BCF-Datei speichern. Der Dateiname soll zeigen, woher die Topics stammen, zum Beispiel «IDS» oder «Kontrolle».
+4. Alle BCF-Dateien dieses Standes der Autor:in geben, auch jene aus der IDS-Prüfung.
 
 Hinweise:
 - Revit öffnet BCF-Dateien nur mit einem Plugin, zum Beispiel dem BCF Manager von BIMcollab. Vorher die BCF-Version prüfen (2.1 oder 3.0).
@@ -317,19 +318,19 @@ Online: https://hedaatwg.github.io/lcawf/#bcf</bpmn:documentation>
         <bpmn:targetRef>bcf-datei</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:userTask>
-    <bpmn:dataObject id="objekt-bcf-datei"/>
-    <bpmn:dataObjectReference id="bcf-datei" name="BCF-Datei" dataObjectRef="objekt-bcf-datei">
-      <bpmn:documentation>Eine Datei mit allen Topics, die in Revit behoben werden müssen: aus der IDS-Prüfung (4.3) und aus der Kontrolle in Excel oder der Ergebnisprüfung (5.4).
+    <bpmn:dataObject id="objekt-bcf-datei" isCollection="true"/>
+    <bpmn:dataObjectReference id="bcf-datei" name="BCF-Dateien" dataObjectRef="objekt-bcf-datei">
+      <bpmn:documentation>Alle Topics, die in Revit behoben werden müssen. Jedes Speichern ergibt eine eigene Datei: eine aus der IDS-Prüfung (4.3) und eine aus der Kontrolle in Excel oder der Ergebnisprüfung (5.4).
 
 Online: https://hedaatwg.github.io/lcawf/#bcf-datei</bpmn:documentation>
     </bpmn:dataObjectReference>
     <bpmn:userTask id="anpassen" name="Modell anpassen">
       <bpmn:documentation>Schritt 5.5
 
-Die Autor:in öffnet die BCF-Datei in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.
+Die Autor:in öffnet die BCF-Dateien in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.
 
 Anleitung:
-1. BCF-Datei in Revit öffnen.
+1. BCF-Dateien in Revit öffnen.
 2. Die Topics abarbeiten und den Status nachführen.
 3. Das Modell neu exportieren.
 
@@ -787,7 +788,7 @@ Online: https://hedaatwg.github.io/lcawf/#ende</bpmn:documentation>
       <bpmndi:BPMNShape id="form-bcf-datei" bpmnElement="bcf-datei">
         <dc:Bounds x="947" y="335" width="26" height="34"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="881.2" y="346" width="59.8" height="14"/>
+          <dc:Bounds x="868.8" y="346" width="72.2" height="14"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="form-anpassen" bpmnElement="anpassen">

@@ -138,8 +138,8 @@ window.PROZESS = {
 
         { id: 'ids', typ: 'benutzer', lane: 'im', x: 726, y: 460, titel: 'IFC prüfen und Daten ausgeben',
           zeilen: ['IFC prüfen und', 'Daten ausgeben'],
-          text: 'Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Mängel werden gleich als Topics erfasst und in der BCF-Datei gespeichert. Danach gibt der Viewer alle Eigenschaften der Bauteile in die Mappe aus.',
-          anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» in der BCF-Datei speichern.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
+          text: 'Der Viewer prüft das IFC mit der IDS-Datei gegen die Informationsanforderungen und färbt das Ergebnis ein. Mängel werden gleich als Topics erfasst und als BCF-Datei gespeichert. Danach gibt der Viewer alle Eigenschaften der Bauteile in die Mappe aus.',
+          anleitung: ['Die IDS-Datei mit «Import IDS» laden.', 'Die vier Prüfungen nacheinander anhaken: eBKP-H-Nummer, Ökowerte je Material, Material je Bauteil, Material je Schicht. Grün ist erfüllt, rot nicht.', 'Nicht erfüllte Anforderungen mit «Add topic» als Topics erfassen und mit «Save topics» als BCF-Datei speichern.', 'Die Prüfung ausschalten, alle Eigenschaften anwählen und die Bauteile mit «Save to Excel» ausgeben. In der Mappe entsteht ein neues Blatt «IFC Properties».'],
           werkzeuge: ['Flinker IFC Viewer for Excel'],
           unterlagen: [{ titel: 'IDS-Datei für die Modellprüfung (GitHub)', datei: 'https://github.com/HEDAatWG/lcawf/blob/main/ids/lca-modellpruefung.ids', art: 'link' }, { titel: 'ISO 19650: IDS als Informationsanforderung', datei: 'dokumente/iso-19650-cde.html', art: 'seite' }] },
 
@@ -168,25 +168,26 @@ window.PROZESS = {
 
         { id: 'qualitaet', typ: 'gateway', lane: 'im', x: 1074, y: 460, titel: 'Qualität ok?',
           beschriftung: { x: 1074, y: 497, anker: 'middle' },
-          text: 'Der Entscheid gilt für die IDS-Prüfung und die Kontrolle in Excel zusammen. Fehlen Daten oder stimmt die Qualität nicht, gehen die Mängel als BCF-Datei an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.' },
+          text: 'Der Entscheid gilt für die IDS-Prüfung und die Kontrolle in Excel zusammen. Fehlen Daten oder stimmt die Qualität nicht, gehen alle BCF-Dateien an die Autor:in zurück. Ist man zufrieden, geht es weiter zur Aufbereitung.' },
 
         { id: 'bcf', typ: 'benutzer', lane: 'im', x: 1074, y: 354, titel: 'Topics erfassen, BCF speichern',
-          text: 'Die Mängel aus der Kontrolle in Excel oder aus der Ergebnisprüfung werden im IFC Viewer als Topics erfasst. Sie kommen in dieselbe BCF-Datei wie die Topics aus der IDS-Prüfung (Schritt 4.3). Die Autor:in passt das Modell danach in Revit an.',
+          text: 'Die Mängel aus der Kontrolle in Excel oder aus der Ergebnisprüfung werden im IFC Viewer als Topics erfasst. Beim Speichern entsteht eine neue BCF-Datei, zusätzlich zu jener aus der IDS-Prüfung (Schritt 4.3). Die Autor:in erhält alle Dateien und passt das Modell danach in Revit an.',
           anleitung: [
             'Im IFC Viewer «Add topic» wählen.',
             'Titel, Typ «Issue», Status, Zuständigkeit und Beschreibung ausfüllen, wenn nötig einen Viewpoint ergänzen.',
-            'Mit «Save topics» alle Topics in derselben BCF-Datei speichern und diese der Autor:in geben.'
+            'Mit «Save topics» eine neue BCF-Datei speichern. Der Dateiname soll zeigen, woher die Topics stammen, zum Beispiel «IDS» oder «Kontrolle».',
+            'Alle BCF-Dateien dieses Standes der Autor:in geben, auch jene aus der IDS-Prüfung.'
           ],
           hinweise: ['Revit öffnet BCF-Dateien nur mit einem Plugin, zum Beispiel dem BCF Manager von BIMcollab. Vorher die BCF-Version prüfen (2.1 oder 3.0).'],
           werkzeuge: ['Flinker IFC Viewer for Excel'] },
 
-        { id: 'bcf-datei', typ: 'datenobjekt', lane: 'im', x: 960, y: 352, titel: 'BCF-Datei',
+        { id: 'bcf-datei', typ: 'datenobjekt', sammlung: true, lane: 'im', x: 960, y: 352, titel: 'BCF-Dateien',
           beschriftung: { x: 941, y: 356, anker: 'end' },
-          text: 'Eine Datei mit allen Topics, die in Revit behoben werden müssen: aus der IDS-Prüfung (4.3) und aus der Kontrolle in Excel oder der Ergebnisprüfung (5.4).' },
+          text: 'Alle Topics, die in Revit behoben werden müssen. Jedes Speichern ergibt eine eigene Datei: eine aus der IDS-Prüfung (4.3) und eine aus der Kontrolle in Excel oder der Ergebnisprüfung (5.4).' },
 
         { id: 'anpassen', typ: 'benutzer', lane: 'autor', x: 1074, y: 240, titel: 'Modell anpassen',
-          text: 'Die Autor:in öffnet die BCF-Datei in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.',
-          anleitung: ['BCF-Datei in Revit öffnen.', 'Die Topics abarbeiten und den Status nachführen.', 'Das Modell neu exportieren.'],
+          text: 'Die Autor:in öffnet die BCF-Dateien in Revit, behebt die Mängel und gibt das Modell erneut als IFC aus.',
+          anleitung: ['BCF-Dateien in Revit öffnen.', 'Die Topics abarbeiten und den Status nachführen.', 'Das Modell neu exportieren.'],
           werkzeuge: ['Autodesk Revit', 'BCF-Plugin für Revit'] },
 
         { id: 'zusammen-bcf', typ: 'gateway', lane: 'im', x: 1180, y: 354, titel: 'Zusammenführung', ohneBeschriftung: true,
