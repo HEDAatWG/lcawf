@@ -132,6 +132,8 @@ const version = require('crypto').createHash('sha1')
 const indexPfad = path.join(wurzel, 'index.html');
 let index = fs.readFileSync(indexPfad, 'utf8');
 const neu = DATEIEN.reduce((h, d) => h.replace(new RegExp('"' + d.replace(/[./]/g, '\\$&') + '(\\?v=[0-9a-f]*)?"'), '"' + d + '?v=' + version + '"'), index);
+// Dateien im Download-Menü
+for (const [, d] of index.matchAll(/href="([^"]+)" download/g)) if (!fs.existsSync(path.join(wurzel, d))) F('index.html: Download fehlt: ' + d);
 if (neu !== index) {
   fs.writeFileSync(indexPfad, neu);
   console.log('GESETZT  Versionsnummer in index.html: ' + version);

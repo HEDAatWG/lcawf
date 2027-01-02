@@ -541,7 +541,16 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themaKnopf);
   themaKnopf();
   if (P.pdf) $('pdf').href = P.pdf;
-  $('pdf').title = 'BPMN-Modell mit Beschreibung aller Schritte als PDF (Stand ' + P.stand + ')';
+
+  // Download-Menü: schliesst nach der Wahl, bei einem Klick daneben und mit Escape
+  const menue = $('download');
+  document.addEventListener('click', ev => { if (!menue.contains(ev.target) || ev.target.closest('a')) menue.open = false; });
+  menue.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || !menue.open) return;
+    ev.stopPropagation();   // sonst schliesst Escape auch das gewählte Element
+    menue.open = false;
+    menue.querySelector('summary').focus();
+  });
 
   // Start: Element oder Teilprozess aus der Adresse
   function ausAdresse() {

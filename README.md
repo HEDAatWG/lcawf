@@ -45,10 +45,13 @@ python werkzeuge/pdf_erstellen.py
 python werkzeuge/bilder_erstellen.py
 ```
 
-Das PDF (`dokumente/lca-workflow-bpmn.pdf`, Knopf «PDF ↓» auf der Seite) entsteht aus derselben
+Das PDF (`dokumente/lca-workflow-bpmn.pdf`, auf der Seite im Menü «Download») entsteht aus derselben
 Datendatei: Diagramme mit nummerierten Schritten, Legende und eine Beschreibung aller Schritte.
 So lässt sich der Prozess auch nur mit dem PDF verstehen. Das Skript braucht Node.js und
 `pip install reportlab`. `pruefen.js` meldet, wenn das PDF älter ist als die Daten.
+
+Im selben Menü stehen die vier BPMN-Dateien aus `dokumente/bpmn/`. Kommt ein Diagramm dazu, in
+`index.html` eine Zeile ergänzen.
 
 `pruefen.js` setzt ausserdem die Versionsnummer `?v=…` in `index.html`. So lädt der Browser nach
 einer Änderung die neuen Dateien und nicht alte aus seinem Zwischenspeicher.

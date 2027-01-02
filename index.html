@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/style.css?v=07fcb169">
+  <link rel="stylesheet" href="assets/css/style.css?v=cb0a4a7e">
 </head>
 <body>
   <div class="app">
@@ -25,7 +25,17 @@
         <button class="tbtn" id="zin" type="button" aria-label="Vergrössern">+</button>
         <button class="tbtn" id="zfit" type="button">Einpassen</button>
         <span class="trenn" aria-hidden="true"></span>
-        <a class="tbtn" id="pdf" href="dokumente/lca-workflow-bpmn.pdf" download="LCA-Workflow-BPMN.pdf" target="_blank" rel="noopener">PDF ↓</a>
+        <details class="menue" id="download">
+          <summary class="tbtn">Download <span class="pfeil" aria-hidden="true">▾</span></summary>
+          <ul>
+            <li><a id="pdf" href="dokumente/lca-workflow-bpmn.pdf" download="LCA-Workflow-BPMN.pdf"><span>Alles als PDF</span><small>Diagramme und Beschreibung aller Schritte</small></a></li>
+            <li class="gruppe">BPMN-Dateien, z. B. für bpmn.io oder Camunda Modeler</li>
+            <li><a href="dokumente/bpmn/lca-workflow.bpmn" download="lca-workflow.bpmn"><span>LCA Workflow</span><small>Ablauf pro Modellstand</small></a></li>
+            <li><a href="dokumente/bpmn/projekt.bpmn" download="projekt.bpmn"><span>Projekt vorbereiten</span><small>einmal pro Projekt</small></a></li>
+            <li><a href="dokumente/bpmn/grundlagen.bpmn" download="grundlagen.bpmn"><span>Grundlagen</span><small>Materialdatenbank und Bauteilliste</small></a></li>
+            <li><a href="dokumente/bpmn/office-skript.bpmn" download="office-skript.bpmn"><span>Office-Skript</span><small>Ablauf von «Aktualisieren»</small></a></li>
+          </ul>
+        </details>
         <button class="tbtn" id="thema" type="button" aria-label="Dunkles Design">☾</button>
       </div>
     </header>
@@ -57,7 +67,7 @@
     <div class="dinhalt" id="dinhalt"></div>
   </dialog>
 
-  <script src="daten/prozess.js?v=07fcb169"></script>
-  <script src="assets/js/app.js?v=07fcb169"></script>
+  <script src="daten/prozess.js?v=cb0a4a7e"></script>
+  <script src="assets/js/app.js?v=cb0a4a7e"></script>
 </body>
 </html>
